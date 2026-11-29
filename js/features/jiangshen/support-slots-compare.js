@@ -740,7 +740,7 @@
   function recommendCard(metric, plan, idx){
     return `<article class="jsRecCard">
       <div class="jsRecHead"><b>${idx + 1}. ${E(metric.title)}</b><span class="muted">分數 ${fmt(plan.score)}</span><button type="button" data-rec-apply="${idx}">套用到降神模擬</button></div>
-      <div class="jsRecPicks">${plan.picks.map((p,i)=>`<div class="jsRecPick ${i===0?'main':''}"><span class="jsCardFace">${headImg(p.n,'')}<span class="jsCardStar">${p.s} 星</span></span><b>${E(p.n)}</b><small>${E(REC_SLOTS[i])}${i===0?'・100%':'・10%'}</small></div>`).join('')}</div>
+      <div class="jsRecPicks">${plan.picks.map((p,i)=>`<div class="jsRecPick ${i===0?'main':''}"><span class="jsCardFace">${headImg(p.n,'')}<span class="jsCardStar">${p.s}★</span></span><b>${E(p.n)}</b><small>${E(REC_SLOTS[i])}${i===0?'・100%':'・10%'}</small></div>`).join('')}</div>
       <div class="jsRecFoot"><span>${statLine(plan.total, metric.keys)}</span><span>成立連結：${plan.combos?.length ? plan.combos.map(c=>`<i>${E(c)}</i>`).join('') : '無'}</span></div>
     </article>`;
   }
