@@ -167,7 +167,7 @@ offline.write_text(render('offline','<script>const D='+data_json(heads)+';',{
     '__LOGO__':b64((data.parent/'assets/title_logo_desktop_white.webp').read_bytes(),'image/webp'),
     '__INK__':b64((data.parent/'assets/header_bg_desktop_fast.webp').read_bytes(),'image/webp'),
     '__PANEL__':b64((ui/'panel.png').read_bytes(),'image/png'),
-    '__GODPANEL__':b64((ui/'god_panel.png').read_bytes(),'image/png'),
+    '__GODPANEL__':b64((ui/'god_panel2.png').read_bytes(),'image/png'),
     '__GEMART__':json.dumps({f.stem:b64(f.read_bytes(),'image/png') for f in gem_files}),
     '__ICONBASE__':'https://leonmax78.github.io/assets/test-media/item-icons/i',
     '<!--__SITE__-->':''}),encoding='utf8')
@@ -178,14 +178,14 @@ site_dir=os.environ.get('SZO_SITE_OUT') or (data.parent/'sim' if here.parent.nam
 if site_dir:
     import shutil,hashlib
     out=pathlib.Path(site_dir); (out/'img/gem').mkdir(parents=True,exist_ok=True)
-    for f in ['panel.png','god_panel.png']: shutil.copyfile(ui/f,out/'img'/f)
+    for f in ['panel.png','god_panel2.png']: shutil.copyfile(ui/f,out/'img'/f)
     for f in gem_files: shutil.copyfile(f,out/'img/gem'/f.name)
     js='window.SZO_SIM_DATA='+data_json({str(h):f'../assets/test-media/jiangshen-heads/h{h}.webp' for h in head_ids})+';\n'
     (out/'machine-data.js').write_text(js,encoding='utf8')
     ver=hashlib.sha1(js.encode()).hexdigest()[:10]
     (out/'machine.html').write_text(render('site',f'<script src="machine-data.js?v={ver}"></script>\n<script>const D=window.SZO_SIM_DATA;',{
         '__LOGO__':'../assets/title_logo_desktop_white.webp','__INK__':'../assets/header_bg_desktop_fast.webp',
-        '__PANEL__':'img/panel.png','__GODPANEL__':'img/god_panel.png',
+        '__PANEL__':'img/panel.png','__GODPANEL__':'img/god_panel2.png',
         '__GEMART__':json.dumps({f.stem:'img/gem/'+f.name for f in gem_files}),
         '__ICONBASE__':'../assets/test-media/item-icons/i',
         '<!--__SITE__-->':(here/'site_embed.html').read_text('utf8')}),encoding='utf8')
