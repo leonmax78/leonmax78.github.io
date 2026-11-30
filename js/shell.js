@@ -391,6 +391,8 @@
 
 // V680: header search shows grouped suggestions (items / monsters / maps / NPCs) while typing.
 (function(){
+  // V915：站長決定拿掉輸入時的下拉建議，直接按「搜尋」或 Enter 看完整結果（含任務、取得、用途）
+  if(true) return;
   const LIMIT = { item: 5, monster: 5, map: 3, npc: 4, quest: 4, skill: 3, talk: 4 };
   let talkIndex = null, iconIndex = null, dismissed = false;
   // V790: thumbnails — item icons / monster portraits by ID, line icons for the other groups
