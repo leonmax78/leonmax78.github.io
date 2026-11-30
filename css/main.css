@@ -4997,7 +4997,7 @@ html body button.beastLvTab:focus-visible{outline:2px solid #56cee0;outline-offs
 .jsSupportPage .jsCards,.jsSupportPage .jsNearBox,.jsSupportPage .jsStat{display:none}
 .jsSupportPage .jsLayout{grid-template-columns:1fr!important;grid-template-areas:"main"!important}
 .jsSticky{display:none!important}
-.jsGame{position:relative;width:100%;aspect-ratio:623/322;container-type:inline-size;background:url(../assets/test-media/ui/god_panel.png) 0 0/100% 100% no-repeat;border-radius:6px;box-shadow:0 10px 26px rgba(0,0,0,.4);margin-bottom:10px}
+.jsGame{position:relative;width:100%;aspect-ratio:623/322;container-type:inline-size;background:url(../assets/test-media/ui/god_panel2.png) 0 0/100% 100% no-repeat;border-radius:6px;box-shadow:0 10px 26px rgba(0,0,0,.4);margin-bottom:10px}
 .jsPage .jsGameFace{position:absolute;padding:0;border:0;background:transparent;border-radius:2px;cursor:pointer;overflow:hidden;min-height:0}
 .jsGameFace img{position:absolute;inset:5.5%;width:89%;height:89%;object-fit:cover}
 .jsGameFace.empty span{position:absolute;inset:0;display:grid;place-items:center;font-size:4cqw;color:rgba(255,255,255,.35)}
