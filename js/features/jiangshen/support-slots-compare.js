@@ -248,7 +248,7 @@
         return cells.join('');})()}
       <label class="jsGameTxt total" style="${GP(212,213,195,20)}">全降神總等級：<input id="jsGodLv" type="number" min="0" max="20000" inputmode="numeric" value="${godTotalLevel()}" title="與寶石試算的「降神總等級」同步"></label>
       <div class="jsGameNear" style="${GP(10,10,188,218)}"><div class="jsGameNearHead">差 1 隻就成立</div>
-        ${!plan.some(p=>p.n) ? '<p>點下方頭像框放入降神，這裡會提示還差誰。</p>' : near.length ? near.map(([c,miss])=>`<button type="button" data-js-fill="${E(miss)}" ${freeSlot<0?'disabled':''} title="${E((typeof comboText==='function'?comboText(c):'')+(target?'｜點一下放進'+target:'｜五格都滿了'))}">${headImg(miss,'')}<span><b>${E(c)}</b><small>缺 ${E(miss)}</small>${typeof comboText==='function'?`<em>${comboText(c).split('、').map(t=>`<i>${E(t)}</i>`).join('')}</em>`:''}</span></button>`).join('') : '<p>目前沒有差 1 隻的連結。</p>'}
+        ${!plan.some(p=>p.n) ? '<p>點下方頭像框放入降神，這裡會提示還差誰。</p>' : near.length ? near.map(([c,miss])=>`<button type="button" data-js-fill="${E(miss)}" ${freeSlot<0?'disabled':''} title="${E((typeof comboText==='function'?comboText(c):'')+(target?'｜點一下放進'+target:'｜五格都滿了'))}">${headImg(miss,'')}<span><b>${E(c)}</b><small>缺 ${E(miss)}</small>${(()=>{const b=(D().comboBonuses||{})[c]||{};const ks=[['力量','力'],['智慧','智'],['靈敏','敏']].filter(([k])=>b[k]);return ks.length?`<em>${ks.map(([k,l])=>`<i>${l}+${fmt(b[k])}</i>`).join('')}</em>`:'';})()}</span></button>`).join('') : '<p>目前沒有差 1 隻的連結。</p>'}
       </div>
     </div>`;
   }
