@@ -703,10 +703,16 @@
   // V880: 收購價（data/item_trade.json：最高收購價與收購 NPC，只列地圖上找得到的 NPC）
   function tradeMoney(n){ n = Number(n) || 0; return n >= 10000 ? (Math.round(n / 100) / 100).toString().replace(/\.?0+$/, '') + '萬' : n.toLocaleString(); }
   function tradeNpcBtn(r){ return `<button type="button" class="qaLink" data-qa-map="${html(r[1])}" data-qa-map-query="${html(r[0])}">${html(r[0])}＠${html(r[1])}</button>${r[5] ? `<small class="qaSellCond">${html(r[5])}</small>` : ''}${r[6] ? `<small class="qaSellCond">${html(r[6])}</small>` : ''}`; }
+  // V919：三洞府、三大營特殊商人收購（t.v）：銀兩直接存入錢莊，不受身上 50 萬兩上限，排在最前面
+  function bankSellLine(t){
+    if(!t || !t.v) return '';
+    const [price, where] = t.v;
+    return `<div class="qaSell qaSellBank">🏦 特殊商人收購 <b>${tradeMoney(price)}</b>｜${where.map(tradeNpcBtn).join('、')}<small class="qaSellBankNote">銀兩直接存入錢莊，不受身上 50 萬兩上限</small></div>`;
+  }
   function sellLine(t){
-    if(!t || !t.s) return '';
+    if(!t || !t.s) return bankSellLine(t);
     const [price, where] = t.s;
-    return `<div class="qaSell">💰 NPC 最高收購 <b>${tradeMoney(price)}</b>｜${tradeNpcBtn(where[0])}${where.length > 1 ? `<details class="qaMore qaSellMore"><summary>等 ${where.length} 處</summary>${where.slice(1).map(tradeNpcBtn).join('、')}</details>` : ''}</div>`;
+    return bankSellLine(t) + `<div class="qaSell">💰 NPC 最高收購 <b>${tradeMoney(price)}</b>｜${tradeNpcBtn(where[0])}${where.length > 1 ? `<details class="qaMore qaSellMore"><summary>等 ${where.length} 處</summary>${where.slice(1).map(tradeNpcBtn).join('、')}</details>` : ''}</div>`;
   }
   // 編輯距離 ≤ 1（少打、多打或打錯一個字）
   function nearOne(a, b){
