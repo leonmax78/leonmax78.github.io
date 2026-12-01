@@ -528,6 +528,8 @@ function itemTradeNpc(r){return `<button type="button" class="itemTradeNpc" data
 function itemTradeHTML(t){
  if(!t)return '<div class="itemTrade"><span class="itemTradeNone">無 NPC 收購</span></div>';
  let h='';
+ // V919：特殊商人收購：銀兩直接存入錢莊，不受 50 萬兩上限，排最前面
+ if(t.v){const [bp,bw]=t.v;h+=`<div class="itemTradeSell itemTradeBank">🏦 特殊商人收購 <b>${itemTradeMoney(bp)}</b>｜${bw.map(itemTradeNpc).join('')}<small class="itemTradeBankNote">銀兩直接存入錢莊，不受 50 萬兩上限</small></div>`;}
  if(t.s){const [price,where]=t.s;h+=`<div class="itemTradeSell">💰 最高賣 <b>${itemTradeMoney(price)}</b>｜${itemTradeNpc(where[0])}${where.length>1?`<details class="itemTradeMore"><summary>等 ${where.length} 處</summary>${where.slice(1).map(itemTradeNpc).join('')}</details>`:''}</div>`;}
  else h+='<div class="itemTradeNone">無 NPC 收購</div>';
  for(const d of t.d||[]){

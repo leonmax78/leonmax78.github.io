@@ -38,6 +38,7 @@ for sh in json.load(open(P('data/shop_all.json'), encoding='utf-8'))['shops']:
         if it.get('buyPercent') and it.get('buyPrice') and it['itemId'] in wanted:
             buy.setdefault(it['itemId'], []).append((int(it['buyPrice']), int(sh['shopId'])))
 
+BANK_NPCS = [6098, 6096, 6097, 6099, 6084, 6085]  # 怒雪、火雲、蠱毒洞府，古北、統萬、蒼狼大營 特殊商人
 out = {}
 for iid, offers in buy.items():
     # 人人都能賣的 NPC 優先；只有限制條件的（例如「限佔領此洞府的幫會」「限勇士」）才退而列出，並標明條件
@@ -53,6 +54,16 @@ for iid, offers in buy.items():
         row = [r[0], r[1], r[2], r[3], r[4]] + ([r[5]] if r[5] or r[6] else []) + ([r[6]] if r[6] else [])
         if not any(w[0] == row[0] and w[1] == row[1] for w in where): where.append(row)
     out.setdefault(str(iid), {})['s'] = [best, where]
+    # 三洞府、三大營的特殊商人：賣出的銀兩直接存入錢莊，不受身上 50 萬兩上限（站長實測）→ 另列 v，前端排最前面
+    bank = [(price, r) for price, r in rows if r[2] in BANK_NPCS]
+    if bank:
+        bp = max(price for price, _ in bank)
+        vw = []
+        for price, r in sorted(bank, key=lambda x: BANK_NPCS.index(x[1][2])):
+            if price != bp: continue
+            row = [r[0], r[1], r[2], r[3], r[4]] + ([r[5]] if r[5] or r[6] else []) + ([r[6]] if r[6] else [])
+            if not any(w[0] == row[0] and w[1] == row[1] for w in vw): vw.append(row)
+        out[str(iid)]['v'] = [bp, vw]
 
 ex = json.load(open(P('data/exchanges.json'), encoding='utf-8'))
 for r in ex['rows']:
