@@ -65,6 +65,11 @@ for iid, offers in buy.items():
             if not any(w[0] == row[0] and w[1] == row[1] for w in vw): vw.append(row)
         out[str(iid)]['v'] = [bp, vw]
 
+# 官方公告暫停收購（[到期日, 說明]）：前端在到期日前把收購價標成暫停
+PAUSED = {32877: ['2026-12-17', '12/02～12/17 錢莊出納限時販售期間，各地當鋪暫停收購金葉子，12/17 更新後恢復（官方 12/02 公告）']}
+for iid, note in PAUSED.items():
+    if str(iid) in out: out[str(iid)]['n'] = note
+
 ex = json.load(open(P('data/exchanges.json'), encoding='utf-8'))
 for r in ex['rows']:
     if r.get('k') != '拆解': continue

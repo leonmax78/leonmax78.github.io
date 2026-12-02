@@ -712,7 +712,8 @@
   function sellLine(t){
     if(!t || !t.s) return bankSellLine(t);
     const [price, where] = t.s;
-    return bankSellLine(t) + `<div class="qaSell">💰 NPC 最高收購 <b>${tradeMoney(price)}</b>｜${tradeNpcBtn(where[0])}${where.length > 1 ? `<details class="qaMore qaSellMore"><summary>等 ${where.length} 處</summary>${where.slice(1).map(tradeNpcBtn).join('、')}</details>` : ''}</div>`;
+    const paused = t.n && new Date().toISOString().slice(0, 10) < t.n[0] ? `<small class="qaSellPaused">⏸ ${html(t.n[1])}</small>` : '';
+    return bankSellLine(t) + `<div class="qaSell${paused ? ' isPaused' : ''}">💰 NPC 最高收購 <b>${tradeMoney(price)}</b>｜${tradeNpcBtn(where[0])}${where.length > 1 ? `<details class="qaMore qaSellMore"><summary>等 ${where.length} 處</summary>${where.slice(1).map(tradeNpcBtn).join('、')}</details>` : ''}${paused}</div>`;
   }
   // 編輯距離 ≤ 1（少打、多打或打錯一個字）
   function nearOne(a, b){
