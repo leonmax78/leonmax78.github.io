@@ -380,11 +380,14 @@
     const server = shopServer();
     return list.filter(s => !s.server || s.server === 'both' || s.server === server);
   }
+  // 已結束的聯動地圖（霹靂、侍魂、幻三、東離、幻三鳳凰、活俠）：進不去了，不列入販賣／收購回答；地圖仍在地圖頁的聯動區
+  const ENDED_COLLAB_STAGES = new Set([190,202,227,325,326,327,328,351,352,353,354,355,370,371,372,373,374,375,376,377,378,379,380]);
   async function shopLocations(){
     const [shopData, maps] = await Promise.all([json('shops'), json('maps')]);
     const shops = new Map((shopData.shops || []).map(shop => [String(shop.shopId), shop]));
     const rows = [];
     for(const stage of maps.stages || []){
+      if(ENDED_COLLAB_STAGES.has(Number(stage.stageId))) continue;
       for(const npc of stage.npcs || []){
         for(const entry of npcShopEntries(npc)){
           const shopId = String(entry.id ?? '').trim();

@@ -24,7 +24,10 @@ wanted = {int(x['ID']) for x in json.load(open(P('data/items.json'), encoding='u
 
 # NPC → shops placed on maps (data/stage_maps.json: npc.shops [{id, conds, server}] or npc.shop)
 placed = {}   # shopId → [(npc name, map, npc id, x, y, conds text, server)]
+# 已結束的聯動地圖（霹靂、侍魂、幻三、東離、幻三鳳凰、活俠）進不去了，不列入收購地點（js/pages/qa-page.js 同一份清單）
+ENDED_COLLAB_STAGES = {190,202,227,325,326,327,328,351,352,353,354,355,370,371,372,373,374,375,376,377,378,379,380}
 for st in json.load(open(P('data/stage_maps.json'), encoding='utf-8'))['stages']:
+    if int(st['stageId']) in ENDED_COLLAB_STAGES: continue
     for p in st.get('npcs', []):
         for e in (p.get('shops') or [{'id': p.get('shop')}]):
             if not e or e.get('id') in (None, ''): continue
