@@ -5362,3 +5362,6 @@ html.mapExitLabelsHidden .mapExit:hover .mapExitName,html.mapExitLabelsHidden .m
 /* V919 特殊商人收購：銀兩直接存入錢莊 */
 .qaSellBank,.itemTradeBank{border-left:3px solid #e8c062;padding-left:8px;background:rgba(232,192,98,.07);border-radius:4px}
 .qaSellBankNote,.itemTradeBankNote{display:block;color:#e8c062;font-size:12px;margin-top:2px}
+/* V920 官方公告暫停收購 */
+.qaSell.isPaused>b{text-decoration:line-through;opacity:.6}
+.qaSellPaused{display:block;margin-top:2px;color:#c0392b;font-size:.85em}
