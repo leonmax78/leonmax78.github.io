@@ -163,8 +163,8 @@
     if(card.note){ ctx.fillStyle = C.dim; ctx.font = font(12); ctx.fillText(fit(ctx, card.note, W - PAD * 2), PAD, y + 12); y += 30; }
     // 頁尾
     y = H - 34;
-    ctx.fillStyle = C.gold; ctx.font = font(12, 700); ctx.fillText('神州Online 資料站', PAD, y);
-    const lw2 = ctx.measureText('神州Online 資料站').width;
+    ctx.fillStyle = C.gold; ctx.font = font(12, 700); ctx.fillText('四海同舟', PAD, y);
+    const lw2 = ctx.measureText('四海同舟').width;
     ctx.fillStyle = C.dim; ctx.font = font(12); ctx.fillText('leonmax78.github.io', PAD + lw2 + 10, y);
     ctx.textAlign = 'right'; ctx.fillText(card.date, W - PAD, y); ctx.textAlign = 'left';
     return canvas;
@@ -240,6 +240,50 @@
     };
   }
 
+  // 畫面截圖卡：把頁面上的結果區（降神面板、推薦、寶石）截下來，上下加標題與網站資訊
+  const SKIP = n => !(n.classList && (n.classList.contains('shareCardBtn') || n.classList.contains('noCapture') || n.tagName === 'DETAILS' || n.matches?.('.gemBatch,#gemRecNote,[data-rec-apply],.jsRecApply')));
+  async function captureCard(selector, title, kicker){
+    const el = typeof selector === 'string' ? document.querySelector(selector) : selector;
+    if(!el || !window.htmlToImage) return null;
+    // 截圖時先藏起按鈕、展開表格捲軸，讓整張表都入鏡、底部也不留空白
+    document.documentElement.classList.add('shareCapturing');
+    const oldW = el.style.width;
+    let shot;
+    try {
+      const w = Math.max(el.scrollWidth, el.offsetWidth);
+      el.style.width = w + 'px';
+      const opts = { pixelRatio: S, backgroundColor: '#0b1220', filter: SKIP, cacheBust: false, width: w, height: el.scrollHeight };
+      await window.htmlToImage.toCanvas(el, opts).catch(() => null);          // Safari 第一次常漏圖，先跑一次暖身
+      shot = await window.htmlToImage.toCanvas(el, opts);
+    } finally {
+      el.style.width = oldW;
+      document.documentElement.classList.remove('shareCapturing');
+    }
+    const cw = Math.min(900, Math.max(W, shot.width / S + PAD * 2));
+    const iw = cw - PAD * 2, ih = shot.height / shot.width * iw;
+    const H = PAD + 18 + 12 + 36 + 14 + ih + 46;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(cw * S); canvas.height = Math.ceil(H * S);
+    const ctx = canvas.getContext('2d'); ctx.scale(S, S);
+    const g = ctx.createRadialGradient(cw / 2, 0, 10, cw / 2, 0, H);
+    g.addColorStop(0, '#1d2b44'); g.addColorStop(.55, '#0f1828'); g.addColorStop(1, '#0b1220');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, cw, H);
+    ctx.strokeStyle = C.goldLine; rr(ctx, 10.5, 10.5, cw - 21, H - 21, 14); ctx.stroke();
+    ctx.textBaseline = 'top';
+    let y = PAD;
+    ctx.fillStyle = C.gold; ctx.font = font(13, 600); ctx.fillText(kicker.split('').join(' '), PAD, y);
+    y += 30;
+    ctx.fillStyle = C.white; ctx.font = font(26, 800); ctx.fillText(fit(ctx, title, cw - PAD * 2), PAD, y);
+    y += 36 + 14;
+    ctx.drawImage(shot, PAD, y, iw, ih);
+    y = H - 34;
+    ctx.fillStyle = C.gold; ctx.font = font(12, 700); ctx.fillText('四海同舟', PAD, y);
+    const lw = ctx.measureText('四海同舟').width;
+    ctx.fillStyle = C.dim; ctx.font = font(12); ctx.fillText('leonmax78.github.io', PAD + lw + 10, y);
+    ctx.textAlign = 'right'; ctx.fillText(footDate(), cw - PAD, y); ctx.textAlign = 'left';
+    return canvas;
+  }
+
   function boxCard(id){
     const it = itemIdx()[String(id)];
     const contents = window.SZO_ITEM_CONTENTS?.[String(id)];
@@ -295,7 +339,7 @@
   }
   async function build(){
     const el = sheet();
-    const card = state.kind === 'monster' ? monsterCard(state.id, state.mode) : state.kind === 'beast' ? beastCard(state.id) : boxCard(state.id);
+    const card = state.kind === 'capture' ? { title: state.capture.title } : state.kind === 'monster' ? monsterCard(state.id, state.mode) : state.kind === 'beast' ? beastCard(state.id) : boxCard(state.id);
     const modes = el.querySelector('.shareCardModes');
     modes.innerHTML = state.kind === 'monster'
       ? [['all', '數值＋掉落'], ['drops', '只有掉落'], ['stats', '只有數值']].map(([k, l]) => `<button type="button" data-share-mode="${k}" class="${state.mode === k ? 'on' : ''}">${l}</button>`).join('')
@@ -305,7 +349,10 @@
     if(!card){ box.innerHTML = '<div class="shareCardLoading">找不到資料，請重新整理後再試。</div>'; return; }
     state.card = card;
     box.innerHTML = '<div class="shareCardLoading">圖卡產生中…</div>';
-    const canvas = await render(card);
+    let canvas;
+    try { canvas = state.kind === 'capture' ? await captureCard(state.capture.selector, state.capture.title, state.capture.kicker) : await render(card); }
+    catch(e) { console.warn('[share-card]', e); canvas = null; }
+    if(!canvas){ box.innerHTML = '<div class="shareCardLoading">圖卡產生失敗，請重新整理後再試。</div>'; return; }
     state.blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
     if(state.url) URL.revokeObjectURL(state.url);
     state.url = URL.createObjectURL(state.blob);
@@ -326,6 +373,7 @@
       save();
     }
   }
+  function capture(selector, title, kicker){ state.capture = { selector, title, kicker: kicker || '神州圖卡' }; return open('capture', ''); }
   async function open(kind, id){
     Object.assign(state, { kind, id: String(id), mode: 'all' });
     const el = sheet();
@@ -343,5 +391,5 @@
     await build();
   }
 
-  window.SZO_SHARE_CARD = { open, render, monsterCard, beastCard, boxCard };
+  window.SZO_SHARE_CARD = { open, capture, render, monsterCard, beastCard, boxCard };
 })();
