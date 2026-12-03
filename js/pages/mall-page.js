@@ -98,6 +98,14 @@
       </div>
       <div class="mallSlots" hidden></div>
     </section>`;
+    // 圖示照原尺寸畫（遊戲裡小圖示不會放大），只把像素換算成底圖比例
+    reader.querySelector('.mallList').addEventListener('load', event => {
+      const img = event.target;
+      if(img.tagName !== 'IMG' || !img.closest('.mallIcon')) return;
+      img.style.width = `calc(var(--u) * ${Math.min(32, img.naturalWidth)})`;
+      img.style.height = `calc(var(--u) * ${Math.min(32, img.naturalHeight)})`;
+      img.classList.add('sized');
+    }, true);
     reader.querySelector('.mallTabs').addEventListener('click', event => {
       const tab = event.target.closest('[data-mall-tab]');
       if(!tab) return;
