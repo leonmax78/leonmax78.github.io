@@ -126,7 +126,7 @@
    else if(kind==='quest')actions.innerHTML='<button type="button" data-preview-quest-page>前往任務查詢頁</button>';
    else if(['collect','shops','beast','monster-drops'].includes(kind))actions.replaceChildren();
    // V936 圖卡：視窗也能直接做（怪物、怪物掉落、有內容物的寶箱／錦囊）
-   const cardKind=kind==='monster'||kind==='monster-drops'?'monster':kind==='item'&&window.SZO_ITEM_CONTENTS?.[String(id)]?'box':'';
+   const cardKind=kind==='monster'||kind==='monster-drops'?'monster':kind==='beast'?'beast':kind==='item'&&window.SZO_ITEM_CONTENTS?.[String(id)]?'box':'';
    // V937 這隻怪物也是封獸的話，直接開封獸資料（封獸區比較完整）
    if(kind==='monster'&&Array.isArray(window.SZO_BEASTS))window.SZO_BEASTS.forEach((row,idx)=>{if(String(row.monsterId||'')!==String(id))return;const b=document.createElement('button');b.type='button';b.textContent=`封獸資料・${row.stars}星甕`;b.onclick=()=>open('beast',String(idx));actions.appendChild(b);});
    if(cardKind&&window.openShareCard){
