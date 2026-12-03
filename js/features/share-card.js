@@ -338,6 +338,7 @@
 
   // ---- 底部選單 ----
   const state = { kind: '', id: '', mode: 'all', blob: null, url: '' };
+  const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function sheet(){
     let el = document.querySelector('.shareCardSheet');
     if(el) return el;
@@ -350,8 +351,8 @@
         <div class="shareCardHead"><h2>分享圖卡</h2><button type="button" class="shareCardX" data-share-close aria-label="關閉">✕</button></div>
         <div class="shareCardPreview"><div class="shareCardLoading">圖卡產生中…</div></div>
         <div class="shareCardModes"></div>
-        <div class="shareCardActs"><button type="button" class="shareCardSave" data-share-save>⬇ 儲存圖片</button><button type="button" class="shareCardShare" data-share-send>↗ 分享</button></div>
-        <p class="shareCardTip">也可以長按上方圖片，選「加入照片」或「儲存影像」。</p>
+        <div class="shareCardActs"><button type="button" class="shareCardSave" data-share-save>${IOS ? '⬇ 存到照片' : '⬇ 儲存圖片'}</button><button type="button" class="shareCardShare" data-share-send>↗ 分享</button></div>
+        <p class="shareCardTip">${IOS ? '按「存到照片」後，在選單點「儲存影像」就會存進照片 App；也可以長按上方圖片選「加入照片」。' : '也可以長按上方圖片，選「加入照片」或「儲存影像」。'}</p>
       </div>`;
     el.addEventListener('click', event => {
       if(event.target.closest('[data-share-close]')) return close();
@@ -392,7 +393,19 @@
     state.url = URL.createObjectURL(state.blob);
     box.innerHTML = `<img src="${state.url}" alt="${esc(card.title)} 圖卡">`;
   }
-  function save(){
+  async function save(){
+    if(!state.url) return;
+    // iPhone / iPad：用系統分享選單，選「儲存影像」直接進照片 App（下載只會存到「檔案」）
+    if(IOS && state.blob){
+      const file = new File([state.blob], fileName(), { type: 'image/png' });
+      if(navigator.canShare?.({ files: [file] })){
+        try { await navigator.share({ files: [file] }); } catch(e) {}
+        return;
+      }
+    }
+    downloadFile();
+  }
+  function downloadFile(){
     if(!state.url) return;
     const a = document.createElement('a');
     a.href = state.url; a.download = fileName();
@@ -404,7 +417,7 @@
     if(navigator.canShare?.({ files: [file] })){
       try { await navigator.share({ files: [file], title: state.card?.title || '神州圖卡' }); } catch(e) {}
     } else {
-      save();
+      downloadFile();
     }
   }
   function capture(selector, title, kicker){ state.capture = { selector, title, kicker: kicker || '神州圖卡' }; return open('capture', ''); }
