@@ -75,6 +75,7 @@ window.SZO_SCRIPT_GROUPS = {
     "js/pages/item-filter-search.js",
     "js/pages/item-equipment-compare.js",
     "js/pages/monster-page.js",
+    "js/data/item-notes.js",
     "js/pages/item-page.js",
     "js/pages/reverse-page.js",
     "js/pages/compound-page.js",
@@ -101,6 +102,7 @@ window.SZO_SCRIPT_GROUPS = {
     "js/pages/item-equipment-filters.js",
     "js/pages/item-filter-search.js",
     "js/pages/item-equipment-compare.js",
+    "js/data/item-notes.js",
     "js/pages/item-page.js",
     "js/pages/reverse-page.js"
   ],

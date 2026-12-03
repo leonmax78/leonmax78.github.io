@@ -586,7 +586,15 @@ function itemDetailBodyHTML(it){
  groups.element.sort((a,b)=>elementOrder.indexOf(a[0])-elementOrder.indexOf(b[0]));
  const section=(key,title)=>groups[key].length?`<section class="itemDetailSection itemSection-${key}" data-item-section="${key}" aria-label="${title}"><h2>${title}</h2><div class="itemSectionGrid">${groups[key].map(([k,v])=>`<div class="kv"><div class="k${key==='special'&&k===title?' itemRepeatedLabel':''}">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join('')}</div>${key==='special'?itemApprovedStatusHTML(it):''}</section>`:'';
  const hero=itemThumbHTML(it).replace('assetThumb itemThumb','assetHero itemHero');
- return `<div class="itemGroupedDetail"><header class="itemIdentity">${hero}<h1>${esc(nameOf(it))}</h1></header>${window.SZO_EQUIPMENT_COMPARE?.toolbar(it)||''}${section('basic','基本資料')}${section('ability','能力數值')}${section('element','屬性傷害與抗性')}${section('special',window.SZO_DISPLAY.label(itemRemovesStatus(it)?'RemoveStatus':'ExtraStatus'))}${section('help','道具說明')}${window.SZO_ABYSS_ITEM_HTML?.(it)||''}${itemContentsHTML(it)}${itemRecipeFlowHTML(it)}${itemUsedInRecipesHTML(it)}</div>`;
+ return `<div class="itemGroupedDetail"><header class="itemIdentity">${hero}<h1>${esc(nameOf(it))}</h1></header>${window.SZO_EQUIPMENT_COMPARE?.toolbar(it)||''}${section('basic','基本資料')}${section('ability','能力數值')}${section('element','屬性傷害與抗性')}${section('special',window.SZO_DISPLAY.label(itemRemovesStatus(it)?'RemoveStatus':'ExtraStatus'))}${section('help','道具說明')}${itemNotesHTML(it)}${window.SZO_ABYSS_ITEM_HTML?.(it)||''}${itemContentsHTML(it)}${itemRecipeFlowHTML(it)}${itemUsedInRecipesHTML(it)}</div>`;
+}
+
+// 道具功用整理（js/data/item-notes.js）
+function itemNotesHTML(it){
+ const n=window.SZO_ITEM_NOTES?.[String(it&&it.ID)];
+ if(!n)return '';
+ const table=n.rows?.length?`<div class="itemNotesTableWrap"><table class="itemNotesTable"><thead><tr>${n.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${n.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'';
+ return `<section class="itemDetailSection itemNotes" aria-label="${esc(n.title)}"><h2>${esc(n.title)}</h2>${n.intro?`<p>${esc(n.intro)}</p>`:''}${table}${n.foot?`<p class="itemNotesFoot">${esc(n.foot)}</p>`:''}</section>`;
 }
 
 function showItem(id,skipPush){
