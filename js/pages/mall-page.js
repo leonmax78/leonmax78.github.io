@@ -75,7 +75,8 @@
     page.querySelectorAll('[data-mall-tab]').forEach(btn => btn.classList.toggle('on', Number(btn.dataset.mallTab) === state.tab));
     const rows = rowsFor(state.tab);
     const list = page.querySelector('.mallList');
-    list.innerHTML = rows.length ? rows.map(cell).join('') : '<p class="mallEmpty">這一區目前沒有商品</p>';
+    const fill = Math.max(16, rows.length + (rows.length % 2)) - rows.length;
+    list.innerHTML = rows.length ? rows.map(cell).join('') + '<span class="mallFill" aria-hidden="true"></span>'.repeat(fill) : '<p class="mallEmpty">這一區目前沒有商品</p>';
     list.scrollTop = 0;
     page.querySelector('.mallCount').textContent = `共 ${rows.length} 項`;
     const notes = slotNotes(rows);
