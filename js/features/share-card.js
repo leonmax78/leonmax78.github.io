@@ -46,8 +46,20 @@
     const rows = card.rows || [];
     const shown = rows.slice(0, MAX_ROWS);
     const more = rows.length - shown.length;
+    const groups = card.statGroups || (card.stats?.length ? [{ title: '', stats: card.stats }] : []);
+    // 技能標籤：先量好換行，才知道要多高
+    const meas = document.createElement('canvas').getContext('2d');
+    meas.font = font(13.5);
+    const skillLines = [];
+    for(const sk of card.skills || []){
+      const w = meas.measureText(sk).width + 22;
+      const line = skillLines[skillLines.length - 1];
+      if(line && line.w + w + 6 <= W - PAD * 2){ line.items.push([sk, w]); line.w += w + 6; }
+      else skillLines.push({ w, items: [[sk, w]] });
+    }
     let H = PAD + 18 + 10 + heroBox;                       // kicker + head
-    if(card.stats?.length) H += 18 + Math.ceil(card.stats.length / 4) * 62;
+    for(const gp of groups) H += 18 + (gp.title ? 24 : 0) + Math.ceil(gp.stats.length / 4) * 62 - 8;
+    if(card.skills) H += 20 + 30 + Math.max(1, skillLines.length) * 36;
     if(card.rows) H += 20 + 24 + 8 + Math.max(1, shown.length) * rowH + (more > 0 ? 30 : 0);
     if(card.note) H += 30;
     H += 46;                                                // footer
@@ -83,11 +95,12 @@
       cx += w + 6;
     }
     y += heroBox;
-    // 數值格
-    if(card.stats?.length){
+    // 數值格（可分組，例如封獸的 Lv.1／Lv.100）
+    for(const gp of groups){
       y += 18;
+      if(gp.title){ ctx.fillStyle = C.gold; ctx.font = font(15, 700); ctx.fillText(gp.title, PAD, y); if(gp.note){ ctx.fillStyle = C.dim; ctx.font = font(12); ctx.textAlign = 'right'; ctx.fillText(gp.note, W - PAD, y + 2); ctx.textAlign = 'left'; } y += 24; }
       const cw = (W - PAD * 2 - 8 * 3) / 4;
-      card.stats.forEach(([k, v], i) => {
+      gp.stats.forEach(([k, v], i) => {
         const x = PAD + (i % 4) * (cw + 8), yy = y + Math.floor(i / 4) * 62;
         ctx.fillStyle = 'rgba(255,255,255,.04)'; rr(ctx, x, yy, cw, 54, 10); ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.stroke();
@@ -96,7 +109,25 @@
         ctx.fillStyle = C.muted; ctx.font = font(11.5); ctx.fillText(k, x + cw / 2, yy + 33);
         ctx.textAlign = 'left';
       });
-      y += Math.ceil(card.stats.length / 4) * 62 - 8;
+      y += Math.ceil(gp.stats.length / 4) * 62 - 8;
+    }
+    // 技能
+    if(card.skills){
+      y += 20;
+      ctx.fillStyle = C.gold; ctx.font = font(15, 700); ctx.fillText('技能', PAD, y);
+      y += 30;
+      ctx.font = font(13.5);
+      if(!skillLines.length){ ctx.fillStyle = C.muted; ctx.fillText('沒有技能資料', PAD, y + 6); }
+      skillLines.forEach((line, li) => {
+        let x = PAD;
+        for(const [sk, w] of line.items){
+          ctx.fillStyle = 'rgba(126,200,255,.10)'; rr(ctx, x, y + li * 36, w, 28, 8); ctx.fill();
+          ctx.strokeStyle = 'rgba(126,200,255,.35)'; ctx.stroke();
+          ctx.fillStyle = '#cfe8ff'; ctx.fillText(sk, x + 11, y + li * 36 + 6);
+          x += w + 6;
+        }
+      });
+      y += Math.max(1, skillLines.length) * 36 - 8;
     }
     // 清單
     if(card.rows){
@@ -158,6 +189,7 @@
     const stats = [['生命', m.HP], ['精力', m.MP], ['體魄', m.Con], ['力量', m.Str], ['智慧', m.Int], ['靈敏', m.Dex], ['物理防禦', m.ExtraDef], ['術法防禦', m.MagicDef]]
       .filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '')
       .map(([k, v]) => [k, num(v) !== null ? num(v).toLocaleString('en-US') : String(v)]);
+    const skills = skillNames(m);
     let rows = null;
     if(mode !== 'stats' && typeof monsterDropRows === 'function'){
       const idx = itemIdx();
@@ -169,8 +201,42 @@
     }
     return {
       kicker: '怪物資料卡', title: name, sub: [m.Level ? `Lv ${m.Level}` : '', loc].filter(Boolean).join('　｜　'),
-      img: media().monsterPortraitSrc?.(m) || '', chips, stats: mode === 'drops' ? null : stats,
+      img: media().monsterPortraitSrc?.(m) || '', chips, stats: mode === 'drops' ? null : stats, skills: mode === 'drops' || !skills.length ? null : skills,
       rows, listTitle: '掉落道具', listNote: '每次擊殺的掉落機率・稀有在前', date: footDate()
+    };
+  }
+
+  function skillNames(m){
+    const out = [];
+    for(const k of ['Skill1', 'Skill2', 'Skill3', 'Skill4']){
+      const t = typeof monsterSkillText === 'function' ? monsterSkillText(m?.[k]) : '';
+      for(const n of String(t || '').split('、').map(x => x.trim()).filter(Boolean)) if(!out.includes(n)) out.push(n);
+    }
+    return out;
+  }
+
+  // 封獸：數值算法同封獸頁（beastDetailHTML）；有 Lv.100 實測就一起列
+  function beastCard(index){
+    const row = (Array.isArray(window.SZO_BEASTS) ? window.SZO_BEASTS : [])[Number(index)];
+    if(!row) return null;
+    const m = monsterList().find(x => String(x.ID || '') === String(row.monsterId || ''));
+    const n = v => Number(v) || 0;
+    const fmtN = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v))) ? String(v ?? '待補') : Math.round(Number(v)).toLocaleString('en-US');
+    const speed = { 1: '最慢', 2: '次慢', 3: '普通', 4: '次快', 5: '最快' };
+    const lv1 = m ? [['生命', fmtN(m.HP)], ['攻擊', row.attack == null ? '待補' : fmtN(row.attack)], ['防禦', fmtN(n(m.ExtraDef) + n(m.Con) * 0.2 + n(m.Dex) * 0.1)],
+      ['術攻', fmtN(n(m.MagicAttack) + n(m.Int) * 2.4)], ['術防', fmtN(n(m.MagicDef) + n(m.Int) * 0.8)], ['攻擊速度', speed[m.Attack] || '待補'], ['移動速度', speed[m.Move] || '待補'], ['攻擊距離', m.AttackRange ?? '待補']]
+      : [['攻擊', row.attack == null ? '待補' : fmtN(row.attack)]];
+    const groups = [{ title: 'Lv.1 能力', stats: lv1 }];
+    const lv = row.lv100;
+    if(lv) groups.push({ title: 'Lv.100 能力', note: '遊戲內實測', stats: [['生命', fmtN(lv.hp)], ['攻擊', fmtN(lv.attack)], ['防禦', fmtN(lv.def)], ['術攻', fmtN(lv.matk)], ['術防', fmtN(lv.mdef)]] });
+    if(m) groups.push({ title: '四圍', stats: [['體魄', fmtN(m.Con)], ['力量', fmtN(m.Str)], ['智慧', fmtN(m.Int)], ['靈敏', fmtN(m.Dex)]] });
+    const race = m && typeof raceName === 'function' ? [raceName(m.Type), typeof subtypeName === 'function' ? subtypeName(m.Type, m.SubType) : ''].filter(Boolean).join('・') : '';
+    const skills = m ? skillNames(m) : (row.skills || []).filter(Boolean);
+    const chips = (row.captureLocations || []).map(p => p.stageName).filter(Boolean).slice(0, 3).map(s => `捕捉：${s}`);
+    return {
+      kicker: '封獸資料卡', title: row.name, sub: [`${row.stars} 星甕`, race].filter(Boolean).join('　｜　'),
+      img: (m && media().monsterPortraitSrc?.(m)) || row.portrait || '', chips, statGroups: groups, skills: skills.length ? skills : null,
+      note: row.note || '', date: footDate()
     };
   }
 
@@ -229,7 +295,7 @@
   }
   async function build(){
     const el = sheet();
-    const card = state.kind === 'monster' ? monsterCard(state.id, state.mode) : boxCard(state.id);
+    const card = state.kind === 'monster' ? monsterCard(state.id, state.mode) : state.kind === 'beast' ? beastCard(state.id) : boxCard(state.id);
     const modes = el.querySelector('.shareCardModes');
     modes.innerHTML = state.kind === 'monster'
       ? [['all', '數值＋掉落'], ['drops', '只有掉落'], ['stats', '只有數值']].map(([k, l]) => `<button type="button" data-share-mode="${k}" class="${state.mode === k ? 'on' : ''}">${l}</button>`).join('')
@@ -277,5 +343,5 @@
     await build();
   }
 
-  window.SZO_SHARE_CARD = { open, render, monsterCard, boxCard };
+  window.SZO_SHARE_CARD = { open, render, monsterCard, beastCard, boxCard };
 })();
