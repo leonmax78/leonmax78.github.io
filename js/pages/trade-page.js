@@ -196,19 +196,58 @@
     renderImagePicks();
   }
 
-  function openViewer(src){
+  // 看大圖：同一則貼文的圖片可左右滑動（或點左右箭頭、鍵盤方向鍵）切換
+  const viewerState = { list: [], index: 0 };
+  function showViewerImage(){
+    const viewer = document.querySelector('.tradeViewer');
+    const { list, index } = viewerState;
+    viewer.querySelector('img').src = list[index];
+    const many = list.length > 1;
+    viewer.querySelector('.tradeViewerCount').textContent = many ? `${index + 1} / ${list.length}` : '';
+    viewer.querySelector('.tradeViewerPrev').hidden = !many || index === 0;
+    viewer.querySelector('.tradeViewerNext').hidden = !many || index === list.length - 1;
+  }
+  function stepViewer(delta){
+    const next = viewerState.index + delta;
+    if(next < 0 || next >= viewerState.list.length) return;
+    viewerState.index = next;
+    showViewerImage();
+  }
+  function openViewer(list, index){
     let viewer = document.querySelector('.tradeViewer');
     if(!viewer){
       viewer = document.createElement('div');
       viewer.className = 'tradeViewer';
       viewer.setAttribute('role', 'dialog');
       viewer.setAttribute('aria-label', '查看圖片');
-      viewer.innerHTML = '<img alt="交易圖片"><button type="button" aria-label="關閉">✕</button>';
-      viewer.addEventListener('click', () => { viewer.hidden = true; });
-      document.addEventListener('keydown', event => { if(event.key === 'Escape') viewer.hidden = true; });
+      viewer.innerHTML = '<img alt="交易圖片"><button type="button" class="tradeViewerClose" aria-label="關閉">✕</button>' +
+        '<button type="button" class="tradeViewerPrev" aria-label="上一張">‹</button><button type="button" class="tradeViewerNext" aria-label="下一張">›</button>' +
+        '<span class="tradeViewerCount" aria-live="polite"></span>';
+      let startX = 0, startY = 0, swiped = false;
+      viewer.addEventListener('touchstart', event => {
+        const t = event.touches[0]; startX = t.clientX; startY = t.clientY; swiped = false;
+      }, { passive: true });
+      viewer.addEventListener('touchend', event => {
+        const t = event.changedTouches[0], dx = t.clientX - startX, dy = t.clientY - startY;
+        if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3){ swiped = true; stepViewer(dx < 0 ? 1 : -1); }
+      });
+      viewer.addEventListener('click', event => {
+        if(swiped){ swiped = false; return; }
+        if(event.target.closest('.tradeViewerPrev')) return stepViewer(-1);
+        if(event.target.closest('.tradeViewerNext')) return stepViewer(1);
+        viewer.hidden = true;
+      });
+      document.addEventListener('keydown', event => {
+        if(viewer.hidden) return;
+        if(event.key === 'Escape') viewer.hidden = true;
+        else if(event.key === 'ArrowLeft') stepViewer(-1);
+        else if(event.key === 'ArrowRight') stepViewer(1);
+      });
       document.body.append(viewer);
     }
-    viewer.querySelector('img').src = src;
+    viewerState.list = list;
+    viewerState.index = Math.max(0, Math.min(index, list.length - 1));
+    showViewerImage();
     viewer.hidden = false;
   }
 
@@ -444,7 +483,11 @@
         renderList(); return;
       }
       const view = event.target.closest('[data-trade-view]');
-      if(view){ openViewer(view.dataset.tradeView); return; }
+      if(view){
+        const thumbs = [...(view.closest('.tradeImages') || view.parentElement).querySelectorAll('[data-trade-view]')];
+        openViewer(thumbs.map(el => el.dataset.tradeView), thumbs.indexOf(view));
+        return;
+      }
       const drop = event.target.closest('[data-trade-image-drop]');
       if(drop){
         const index = Number(drop.dataset.tradeImageDrop);
