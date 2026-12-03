@@ -1,7 +1,6 @@
 // 神州商城：照遊戲商城介面（wnd3/7-1、7-3 與分頁按鈕）排出 MALL.INI 的一般～熱賣區商品。
 (function(){
   const TABS = [[1, '一般'], [2, '藥品'], [3, '功能'], [4, '錦囊'], [5, '熱賣區']];
-  const FLAG_TEXT = { hot: '好評熱賣！', limit: '限時搶購！', new: '新品上市！' };
   const WEEK = '日一二三四五六';
   const state = { tab: 1, data: null };
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -33,12 +32,9 @@
     const price = row.sp
       ? `<span class="mallPrice"><s>單價：${row.p.toLocaleString()}</s><b>特價：${row.sp.toLocaleString()}</b></span>`
       : `<span class="mallPrice">單價：${row.p.toLocaleString()}</span>`;
-    const tag = FLAG_TEXT[row.f] || '';
-    const time = '';
     return `<button type="button" class="mallCell" data-item="${row.item}" title="${esc(row.name)}">
       <span class="mallIcon">${icon(row)}<i>${row.n}</i></span>
       <span class="mallName" translate="no">${esc(row.name)}</span>${price}
-      <span class="mallTag">${time || (tag ? `<em>${tag}</em>` : '')}</span>
     </button>`;
   }
 
