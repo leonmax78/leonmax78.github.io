@@ -263,6 +263,9 @@
   async function open(kind, id){
     Object.assign(state, { kind, id: String(id), mode: 'all' });
     const el = sheet();
+    // 從彈出視窗（<dialog>）按的話，要放進視窗裡才會蓋在視窗上面
+    const host = document.querySelector('dialog[open]') || document.body;
+    if(el.parentElement !== host) host.append(el);
     el.hidden = false;
     document.documentElement.classList.add('shareCardOpen');
     el.querySelector('.shareCardPreview').innerHTML = '<div class="shareCardLoading">圖卡產生中…</div>';
