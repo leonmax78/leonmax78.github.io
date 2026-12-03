@@ -317,9 +317,15 @@
   function mapChip(mapName, query){
     return chip(`${mapName} 地圖`, `data-qa-map="${html(mapName)}" data-qa-map-query="${html(query || '')}"`);
   }
+  // V937：同一隻怪物如果也是封獸，多一顆「封獸資料」（封獸區的資料比較完整）
+  function beastChips(monster){
+    const id = String(monsterId(monster));
+    const rows = Array.isArray(window.SZO_BEASTS) ? window.SZO_BEASTS : [];
+    return rows.map((row, idx) => String(row.monsterId || '') === id ? chip(`封獸資料・${row.stars}星甕`, `data-qa-beast="${idx}"`) : '').join('');
+  }
   function monsterChip(monster){
     const id = monsterId(monster);
-    return chip(`查看 ${monsterName(monster)}`, `data-qa-monster="${html(id)}"`);
+    return chip(`查看 ${monsterName(monster)}`, `data-qa-monster="${html(id)}"`) + beastChips(monster);
   }
   function itemChip(item){
     const id = itemId(item);
@@ -1011,6 +1017,12 @@
       if(typeof window.openMapSearchLocation !== 'function' && typeof window.ensureMapPageLoaded === 'function') await window.ensureMapPageLoaded();
       const point = map.dataset.qaMapX ? { x: map.dataset.qaMapX, y: map.dataset.qaMapY } : undefined;
       if(typeof window.openMapSearchLocation === 'function') await window.openMapSearchLocation(mapName, queryName, undefined, point);
+      return;
+    }
+    const beast = ev.target.closest?.('[data-qa-beast]');
+    if(beast){
+      if(typeof window.ensureMonsterPageLoaded === 'function') await window.ensureMonsterPageLoaded();
+      window.SZO_PREVIEW?.open('beast', beast.dataset.qaBeast);
       return;
     }
     const monster = ev.target.closest?.('[data-qa-monster]');
