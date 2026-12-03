@@ -125,6 +125,13 @@
    else if(kind==='npc'){actions.innerHTML=((await window.npcPreviewHasShop(id))?`<button type="button" data-preview-open="npcshop" data-id="${esc(id)}">看商店</button>`:'')+(String(id).startsWith(':')?'':`<button type="button" data-preview-npc-map="${esc(id)}">地圖位置</button>`);}
    else if(kind==='quest')actions.innerHTML='<button type="button" data-preview-quest-page>前往任務查詢頁</button>';
    else if(['collect','shops','beast','monster-drops'].includes(kind))actions.replaceChildren();
+   // V936 圖卡：視窗也能直接做（怪物、怪物掉落、有內容物的寶箱／錦囊）
+   const cardKind=kind==='monster'||kind==='monster-drops'?'monster':kind==='item'&&window.SZO_ITEM_CONTENTS?.[String(id)]?'box':'';
+   if(cardKind&&window.openShareCard){
+    const card=document.createElement('button');card.type='button';card.className='previewShareCard';card.textContent='📷 存成圖卡';
+    card.onclick=()=>window.openShareCard(cardKind,id);
+    actions.appendChild(card);
+   }
    if(['item','monster','quest','npc','npcshop'].includes(kind)){
     const link=location.origin+location.pathname+'#/'+kind+'/'+encodeURIComponent(id);
     const share=document.createElement('button');share.type='button';share.className='previewShare';share.textContent='複製連結';share.title=link;

@@ -8,6 +8,8 @@
   const num = v => { const n = Number(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : null; };
   const big = v => { const n = num(v); if(n === null) return String(v ?? '—'); return n >= 1e8 ? `${+(n / 1e8).toFixed(2)} 億` : n >= 1e4 ? `${+(n / 1e4).toFixed(2)} 萬` : n.toLocaleString('en-US'); };
   const pct = r => Number.isFinite(r) ? r.toFixed(6).replace(/\.?0+$/, '') + '%' : '—';
+  // 機率低到高：最稀有的排最前面；沒有機率的（改版待確認）放最後
+  const rareFirst = (a, b) => (Number.isFinite(a.rate) ? a.rate : Infinity) - (Number.isFinite(b.rate) ? b.rate : Infinity);
   const font = (size, weight = 400) => `${weight} ${size}px ${FONT}`;
 
   function loadImg(src){
@@ -125,7 +127,7 @@
       ctx.restore();
       ctx.strokeStyle = 'rgba(255,255,255,.08)'; rr(ctx, PAD + .5, y + .5, lw - 1, Math.max(1, shown.length) * rowH - 1, 12); ctx.stroke();
       y += Math.max(1, shown.length) * rowH;
-      if(more > 0){ ctx.fillStyle = C.muted; ctx.font = font(13); ctx.fillText(`其餘 ${more} 項請見網站`, PAD + 4, y + 10); y += 30; }
+      if(more > 0){ ctx.fillStyle = C.muted; ctx.font = font(13); ctx.fillText(`其餘 ${more} 項（機率較高）請見網站`, PAD + 4, y + 10); y += 30; }
     }
     if(card.note){ ctx.fillStyle = C.dim; ctx.font = font(12); ctx.fillText(fit(ctx, card.note, W - PAD * 2), PAD, y + 12); y += 30; }
     // 頁尾
@@ -163,12 +165,12 @@
         const rate = parseFloat(rateText);
         const it = idx[String(iid).trim()];
         return { name: iname, rate: Number.isFinite(rate) ? rate : NaN, rateText: Number.isFinite(rate) ? '' : rateText, icon: it ? media().itemIconSrc?.(it) : '' };
-      }).sort((a, b) => (Number.isFinite(b.rate) ? b.rate : -1) - (Number.isFinite(a.rate) ? a.rate : -1));
+      }).sort(rareFirst);
     }
     return {
       kicker: '怪物資料卡', title: name, sub: [m.Level ? `Lv ${m.Level}` : '', loc].filter(Boolean).join('　｜　'),
       img: media().monsterPortraitSrc?.(m) || '', chips, stats: mode === 'drops' ? null : stats,
-      rows, listTitle: '掉落道具', listNote: '每次擊殺的掉落機率', date: footDate()
+      rows, listTitle: '掉落道具', listNote: '每次擊殺的掉落機率・稀有在前', date: footDate()
     };
   }
 
@@ -181,7 +183,7 @@
       const e = idx[cid];
       const rate = contents.rates?.[cid];
       return { name: e ? (e.Name || e.name) : `道具 ID ${cid}`, rate: Number.isFinite(rate) ? rate : NaN, rateText: Number.isFinite(rate) ? '' : '資料未提供', icon: e ? media().itemIconSrc?.(e) : '' };
-    }).sort((a, b) => (Number.isFinite(b.rate) ? b.rate : -1) - (Number.isFinite(a.rate) ? a.rate : -1));
+    }).sort(rareFirst);
     const total = rows.reduce((s, r) => s + (Number.isFinite(r.rate) ? r.rate : 0), 0);
     return {
       kicker: '寶箱內容卡', title: it.Name || it.name, sub: '開啟後隨機獲得下列其中一項',
@@ -261,6 +263,9 @@
   async function open(kind, id){
     Object.assign(state, { kind, id: String(id), mode: 'all' });
     const el = sheet();
+    // 從彈出視窗（<dialog>）按的話，要放進視窗裡才會蓋在視窗上面
+    const host = document.querySelector('dialog[open]') || document.body;
+    if(el.parentElement !== host) host.append(el);
     el.hidden = false;
     document.documentElement.classList.add('shareCardOpen');
     el.querySelector('.shareCardPreview').innerHTML = '<div class="shareCardLoading">圖卡產生中…</div>';

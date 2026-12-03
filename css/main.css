@@ -5430,3 +5430,9 @@ html.mapExitLabelsHidden .mapExit:hover .mapExitName,html.mapExitLabelsHidden .m
 .shareCardShare{background:#123033;color:#d9fbf6;border:1px solid #2e6f6a}
 .shareCardTip{margin:8px 0 0;font-size:12px;color:#7f90a3;text-align:center}
 html.shareCardOpen,html.shareCardOpen body{overflow:hidden}
+.detailPreview footer .previewShareCard{border-color:#d8bd84;background:linear-gradient(180deg,#3a2f17,#2a2311);color:#ffe7b0}
+.shareCardSheet .shareCardActs .shareCardSave{background:#d8bd84;color:#241c08;border:0}
+.shareCardSheet .shareCardActs .shareCardShare{background:#123033;color:#d9fbf6;border:1px solid #2e6f6a}
+.shareCardSheet .shareCardHead .shareCardX{border:0;background:none;color:#cfd8e3;width:auto;min-height:0}
+.shareCardSheet .shareCardModes button{border:0;background:#ffffff0d;color:#9fb0c0;min-height:0}
+.shareCardSheet .shareCardModes button.on{background:#d8bd8433;color:#ffe7b0}
