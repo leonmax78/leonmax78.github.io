@@ -40,6 +40,26 @@
     ctx.imageSmoothingEnabled = true;
   }
 
+  // 頁尾：網站標題字「神州-四海同舟」＋網址＋製圖日期
+  let logoP = null;
+  const LOGO = 'assets/title_logo_mobile_white.png?v=2606251';
+  async function drawFoot(ctx, cw, H, date){
+    logoP = logoP || loadImg(LOGO);
+    const logo = await logoP;
+    const y = H - 34;
+    let x = PAD;
+    if(logo){
+      const h = 24, w = logo.width / logo.height * h;
+      ctx.drawImage(logo, x, y - 6, w, h);
+      x += w + 10;
+    } else {
+      ctx.fillStyle = C.gold; ctx.font = font(12, 700); ctx.fillText('神州-四海同舟', x, y);
+      x += ctx.measureText('神州-四海同舟').width + 10;
+    }
+    ctx.fillStyle = C.dim; ctx.font = font(12); ctx.fillText('leonmax78.github.io', x, y);
+    ctx.textAlign = 'right'; ctx.fillText(date, cw - PAD, y); ctx.textAlign = 'left';
+  }
+
   // ---- 版面：先算高度，再畫 ----
   async function render(card){
     const heroBox = 96, rowH = 42;
@@ -162,11 +182,7 @@
     }
     if(card.note){ ctx.fillStyle = C.dim; ctx.font = font(12); ctx.fillText(fit(ctx, card.note, W - PAD * 2), PAD, y + 12); y += 30; }
     // 頁尾
-    y = H - 34;
-    ctx.fillStyle = C.gold; ctx.font = font(12, 700); ctx.fillText('四海同舟', PAD, y);
-    const lw2 = ctx.measureText('四海同舟').width;
-    ctx.fillStyle = C.dim; ctx.font = font(12); ctx.fillText('leonmax78.github.io', PAD + lw2 + 10, y);
-    ctx.textAlign = 'right'; ctx.fillText(card.date, W - PAD, y); ctx.textAlign = 'left';
+    await drawFoot(ctx, W, H, card.date);
     return canvas;
   }
 
@@ -276,11 +292,7 @@
     ctx.fillStyle = C.white; ctx.font = font(26, 800); ctx.fillText(fit(ctx, title, cw - PAD * 2), PAD, y);
     y += 36 + 14;
     ctx.drawImage(shot, PAD, y, iw, ih);
-    y = H - 34;
-    ctx.fillStyle = C.gold; ctx.font = font(12, 700); ctx.fillText('四海同舟', PAD, y);
-    const lw = ctx.measureText('四海同舟').width;
-    ctx.fillStyle = C.dim; ctx.font = font(12); ctx.fillText('leonmax78.github.io', PAD + lw + 10, y);
-    ctx.textAlign = 'right'; ctx.fillText(footDate(), cw - PAD, y); ctx.textAlign = 'left';
+    await drawFoot(ctx, cw, H, footDate());
     return canvas;
   }
 
