@@ -5367,16 +5367,16 @@ html.mapExitLabelsHidden .mapExit:hover .mapExitName,html.mapExitLabelsHidden .m
 .qaSellPaused{display:block;margin-top:2px;color:#c0392b;font-size:.85em}
 /* V925 神州商城：遊戲商城介面（478×359 底圖，位置都以底圖像素換算） */
 .mallPage .mallNote{color:var(--muted,#9fb0c0);font-size:14px;margin:4px 0 12px}
-.mallFrame{position:relative;width:100%;max-width:640px;aspect-ratio:478/359;container-type:inline-size;background:url(../assets/test-media/ui/mall/bg.webp) 0 0/100% 100% no-repeat;border-radius:6px;user-select:none;-webkit-user-select:none}
+.mallFrame{position:relative;width:100%;max-width:640px;aspect-ratio:478/331;container-type:inline-size;background:url(../assets/test-media/ui/mall/bg.webp) 0 0/100% 100% no-repeat;border-radius:6px;user-select:none;-webkit-user-select:none}
 .mallFrame{--u:calc(100cqw/478)}
 .mallTabs{position:absolute;left:calc(var(--u)*22);top:calc(var(--u)*33);display:flex;gap:calc(var(--u)*1)}
 .mallTab{position:relative;width:calc(var(--u)*50);height:calc(var(--u)*20);padding:0;border:0;background:none;cursor:pointer}
 .mallTab img{position:absolute;inset:0;width:100%;height:100%}
 .mallTab .d,.mallTab.on .n{display:none}.mallTab.on .d{display:block}
-.mallList{position:absolute;left:calc(var(--u)*8);top:calc(var(--u)*52);width:calc(var(--u)*466);height:calc(var(--u)*266);overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(2,calc(var(--u)*225));grid-auto-rows:calc(var(--u)*33.25);align-content:start;scrollbar-width:thin;scrollbar-color:#b89a5a #2a2a26}
+.mallList{position:absolute;left:calc(var(--u)*8);top:calc(var(--u)*53);width:calc(var(--u)*466);height:calc(var(--u)*265);overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(2,calc(var(--u)*225));grid-auto-rows:calc(var(--u)*33);background:url(../assets/test-media/ui/mall/row.png) 0 0/calc(var(--u)*450) calc(var(--u)*33) repeat-y local;align-content:start;scrollbar-width:thin;scrollbar-color:#b89a5a #2a2a26}
 .mallCell{position:relative;display:block;margin:0;padding:0;border:0;background:none;color:#f4f1e6;text-align:left;cursor:pointer;font-size:calc(var(--u)*12.5);line-height:1.15;font-family:inherit}
 .mallCell:hover,.mallCell:focus-visible{background:#d8bd8433;outline:none}
-.mallIcon{position:absolute;left:calc(var(--u)*0.5);top:calc(var(--u)*0.6);width:calc(var(--u)*32);height:calc(var(--u)*32)}
+.mallIcon{position:absolute;left:calc(var(--u)*0.5);top:calc(var(--u)*1);width:calc(var(--u)*32);height:calc(var(--u)*32)}
 .mallIcon img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 .mallIcon i{position:absolute;left:calc(var(--u)*1);bottom:0;font-style:normal;font-size:calc(var(--u)*10);color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
 .mallName{position:absolute;left:calc(var(--u)*37);top:calc(var(--u)*3);right:calc(var(--u)*62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
