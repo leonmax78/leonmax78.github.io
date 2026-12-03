@@ -34,7 +34,7 @@
       ? `<span class="mallPrice"><s>單價：${row.p.toLocaleString()}</s><b>特價：${row.sp.toLocaleString()}</b></span>`
       : `<span class="mallPrice">單價：${row.p.toLocaleString()}</span>`;
     const tag = FLAG_TEXT[row.f] || '';
-    const time = row.from ? `<span class="mallTime">${esc(when(row))}</span>` : '';
+    const time = '';
     return `<button type="button" class="mallCell" data-item="${row.item}" title="${esc(row.name)}">
       <span class="mallIcon">${icon(row)}<i>${row.n}</i></span>
       <span class="mallName" translate="no">${esc(row.name)}</span>${price}
@@ -44,8 +44,33 @@
 
   function rowsFor(tab){
     const now = Date.now();
-    // 限時商品過了結束時間就不列；還沒開賣的照遊戲資料先列出，並標出販售時段
-    return (state.rows || []).filter(row => row.t === tab && !(row.to && new Date(row.to).getTime() < now));
+    // 限時商品：過了結束時間就不列；同一商品同數量同價格的多個時段併成一格，時段寫在下方說明
+    const groups = new Map();
+    for(const row of state.rows || []){
+      if(row.t !== tab || (row.to && new Date(row.to).getTime() < now)) continue;
+      const key = row.from ? [row.item, row.n, row.p, row.sp || ''].join('|') : 'id' + row.id;
+      const hit = groups.get(key);
+      if(hit){ if(row.from) hit.slots.push(row); }
+      else groups.set(key, { ...row, slots: row.from ? [row] : [] });
+    }
+    return [...groups.values()];
+  }
+
+  function slotNotes(rows){
+    const byItem = new Map();
+    for(const row of rows){
+      if(!row.slots.length) continue;
+      const list = byItem.get(row.name) || new Set();
+      row.slots.forEach(slot => list.add(when(slot)));
+      byItem.set(row.name, list);
+    }
+    return [...byItem].map(([name, set]) => {
+      const times = [...set];
+      const hours = times.map(t => t.split(' ')[1]);
+      const sameHours = hours.every(h => h === hours[0]);
+      const text = sameHours ? `${times.map(t => t.split(' ')[0]).join('、')} ${hours[0]}` : times.join('、');
+      return `<li><b translate="no">${esc(name)}</b>：限 ${esc(text)} 販售</li>`;
+    }).join('');
   }
 
   function paint(){
@@ -57,6 +82,10 @@
     list.innerHTML = rows.length ? rows.map(cell).join('') : '<p class="mallEmpty">這一區目前沒有商品</p>';
     list.scrollTop = 0;
     page.querySelector('.mallCount').textContent = `共 ${rows.length} 項`;
+    const notes = slotNotes(rows);
+    const box = page.querySelector('.mallSlots');
+    box.innerHTML = notes ? `<h2>限時販售時段</h2><ul>${notes}</ul>` : '';
+    box.hidden = !notes;
   }
 
   async function renderMallPage(){
@@ -71,6 +100,7 @@
         <div class="mallList" role="list"></div>
         <span class="mallCount"></span>
       </div>
+      <div class="mallSlots" hidden></div>
     </section>`;
     reader.querySelector('.mallTabs').addEventListener('click', event => {
       const tab = event.target.closest('[data-mall-tab]');
