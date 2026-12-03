@@ -5436,3 +5436,5 @@ html.shareCardOpen,html.shareCardOpen body{overflow:hidden}
 .shareCardSheet .shareCardHead .shareCardX{border:0;background:none;color:#cfd8e3;width:auto;min-height:0}
 .shareCardSheet .shareCardModes button{border:0;background:#ffffff0d;color:#9fb0c0;min-height:0}
 .shareCardSheet .shareCardModes button.on{background:#d8bd8433;color:#ffe7b0}
+button.beastTag{cursor:pointer;font-family:inherit}
+button.beastTag:hover{filter:brightness(1.15)}

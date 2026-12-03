@@ -619,7 +619,7 @@ function showMonster(id,skipPush){
  const skillVisible=skills.some(x=>x[1]!==''&&x[1]!==undefined&&x[1]!==null&&String(x[1]).trim()!=='0');
  const breakNote=m.ExtraDef?`<div class="muted" style="margin-top:10px;font-weight:800">${esc(monsterBreakSuggestText(m.ExtraDef))}</div>`:'';
  const hero=monsterThumbHTML(m).replace('assetThumb monsterThumb','assetHero monsterHero');
- const beastTags=beastByMonsterId(id).map(row=>`<span class="beastTag">封獸 · ${esc(row.stars)}星甕</span>`).join('');
+ const beastTags=beastByMonsterId(id).map(row=>`<button type="button" class="beastTag" title="查看封獸資料" onclick="showBeastDetail(${beastRows().indexOf(row)})">封獸 · ${esc(row.stars)}星甕 ›</button>`).join('');
  byId('reader').innerHTML=`<section class="card monsterCompact">
   <button class="backBtn" type="button" onclick="goBackToPrevious()">← 返回怪物、封獸查詢</button>
   <div class="assetPreviewPanel monsterPreviewPanel">
