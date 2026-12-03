@@ -628,6 +628,7 @@ function showMonster(id,skipPush){
       <div class="monsterTopActions">
         <button type="button" class="mapJumpBtn" onclick="showMonsterMapLocations('${esc(id)}','${esc(nameOf(m))}')">查看地圖位置<small>顯示出現地圖與點位</small></button>
         <button type="button" class="primary" onclick="showMonsterDropPage('${esc(id)}')">查看掉落資訊<small>${drops.length?`共 ${drops.length} 筆掉落資料`:'沒有掉落資料'}</small></button>
+        <button type="button" class="shareCardBtn" onclick="openShareCard('monster','${esc(id)}')">📷 存成圖卡<small>數值與掉落做成一張圖</small></button>
       </div>
       <div class="monsterPanel"><h3>怪物資料</h3>${monsterRowsHTML(basic,'monsterDataGrid')}</div>
       <div class="monsterPanel"><h3>能力資訊</h3>${monsterRowsHTML(stats,'monsterStatGrid')}</div>

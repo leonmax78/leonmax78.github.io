@@ -5405,3 +5405,28 @@ html.mapExitLabelsHidden .mapExit:hover .mapExitName,html.mapExitLabelsHidden .m
 .mallCell:nth-child(2n),.mallFill:nth-child(2n){background-position:calc(var(--u)*-225) 0}
 .mallCell:hover,.mallCell:focus-visible{background-color:transparent;box-shadow:inset 0 0 0 999px #d8bd8433}
 .mallIcon{overflow:hidden}
+/* V934 一頁式圖卡 */
+.shareCardBtn{border:1px solid #d8bd84;background:linear-gradient(180deg,#3a2f17,#2a2311);color:#ffe7b0;border-radius:12px;padding:10px 14px;font-weight:800;cursor:pointer;text-align:left}
+.shareCardBtn small{display:block;font-weight:400;font-size:12px;color:#d9c79b;margin-top:2px}
+.shareCardBtn.inline{display:inline-block;margin:6px 0 8px;border-radius:999px;padding:7px 14px;font-size:14px}
+.shareCardSheet{position:fixed;inset:0;z-index:9999}
+.shareCardSheet[hidden]{display:none}
+.shareCardDim{position:absolute;inset:0;background:#000b}
+.shareCardPanel{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(560px,100%);max-height:92vh;display:flex;flex-direction:column;background:#141c2b;border-radius:22px 22px 0 0;border-top:1px solid #d8bd8455;padding:10px 16px calc(16px + env(safe-area-inset-bottom));color:#e9eef5}
+.shareCardGrab{width:42px;height:5px;border-radius:3px;background:#ffffff33;margin:0 auto 6px}
+.shareCardHead{display:flex;justify-content:space-between;align-items:center}
+.shareCardHead h2{font-size:17px;margin:4px 0 10px}
+.shareCardX{border:0;background:none;color:#cfd8e3;font-size:20px;cursor:pointer;padding:4px 8px}
+.shareCardPreview{flex:1 1 auto;min-height:160px;overflow:auto;border-radius:12px;border:1px solid #ffffff1a;background:#0b1220;-webkit-overflow-scrolling:touch}
+.shareCardPreview img{display:block;width:100%;height:auto;-webkit-touch-callout:default}
+.shareCardLoading{padding:60px 0;text-align:center;color:#9fb0c0}
+.shareCardModes{display:flex;gap:6px;margin:10px 0 0}
+.shareCardModes[hidden]{display:none}
+.shareCardModes button{flex:1;border:0;border-radius:8px;padding:8px 0;background:#ffffff0d;color:#9fb0c0;font-size:13px;cursor:pointer}
+.shareCardModes button.on{background:#d8bd8433;color:#ffe7b0}
+.shareCardActs{display:flex;gap:10px;margin-top:10px}
+.shareCardActs button{flex:1;border-radius:12px;padding:12px 0;font-weight:800;font-size:15px;cursor:pointer}
+.shareCardSave{background:#d8bd84;color:#241c08;border:0}
+.shareCardShare{background:#123033;color:#d9fbf6;border:1px solid #2e6f6a}
+.shareCardTip{margin:8px 0 0;font-size:12px;color:#7f90a3;text-align:center}
+html.shareCardOpen,html.shareCardOpen body{overflow:hidden}
