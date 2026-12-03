@@ -5438,3 +5438,7 @@ html.shareCardOpen,html.shareCardOpen body{overflow:hidden}
 .shareCardSheet .shareCardModes button.on{background:#d8bd8433;color:#ffe7b0}
 button.beastTag{cursor:pointer;font-family:inherit}
 button.beastTag:hover{filter:brightness(1.15)}
+/* V939 截圖卡：截圖瞬間藏按鈕、展開表格 */
+html.shareCapturing .shareCardBtn,html.shareCapturing .gemBatch,html.shareCapturing #gemRecNote:empty,html.shareCapturing [data-rec-apply],html.shareCapturing .jsRecTable{display:none!important}
+html.shareCapturing .tableWrap{overflow:visible!important;max-height:none!important}
+html.shareCapturing .jsGameNear{display:none!important}

@@ -122,6 +122,12 @@ async function openShareCard(kind,id){
  window.SZO_SHARE_CARD?.open(kind,id);
 }
 window.openShareCard = openShareCard;
+// 降神、寶石等畫面直接截成圖卡
+async function openShareCapture(selector,title,kicker){
+ if(!window.SZO_SHARE_CARD)await loadScriptGroupOnce('share_card');
+ window.SZO_SHARE_CARD?.capture(selector,title,kicker);
+}
+window.openShareCapture = openShareCapture;
 
 async function ensureMapPageLoaded(){
  if(typeof window.renderStageMapPage==='function')return true;

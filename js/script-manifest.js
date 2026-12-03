@@ -149,6 +149,7 @@ window.SZO_SCRIPT_GROUPS = {
     "js/pages/trade-page.js"
   ],
   "share_card": [
+    "js/vendor/html-to-image.js",
     "js/features/share-card.js"
   ],
   "page_mall": [

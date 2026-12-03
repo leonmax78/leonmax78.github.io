@@ -332,6 +332,7 @@
         </div>
         <div class="jsMain">
           ${gamePanelHTML(plan,res,near,freeSlot)}
+          ${res.picks.length ? `<button type="button" class="shareCardBtn inline" onclick="openShareCapture('.jsSupportPage .jsGame','降神模擬','降神模擬卡')">📷 降神面板存成圖卡</button>` : ''}
           ${near.length ? `<div class="jsNearBox"><div class="jsNearHead">再放 1 隻就能成立的連結<small>點一下直接放進空格</small></div><div class="jsNear">${near.map(([c,miss])=>`<button type="button" data-js-fill="${E(miss)}" title="${E(typeof comboText === 'function' ? comboText(c) : '')}">${headImg(miss,'jsHeroFace')}<span><b>${E(c)}</b><small>缺 ${E(miss)}・點一下放進${freeSlot>=0 ? (freeSlot===0?'主降神':'副降神 '+freeSlot) : '目前欄位'}</small></span></button>`).join('')}</div></div>` : ''}
           <div class="jsCards">${plan.map((p,i)=>{
             const a = res.picks.find(x=>x.i===i)?.a || {};
@@ -473,7 +474,8 @@
       }).join('')}
       <tr><td>成立連結</td>${cols.map(c=>`<td class="jsCmpLinks">${c.res.combos.length ? c.res.combos.map(x=>`<i title="${E(typeof comboText === 'function' ? comboText(x) : '')}">${E(x)}</i>`).join('') : '<span class="muted">無</span>'}</td>`).join('')}</tr>
     </tbody></table></div>
-    <div class="muted" style="margin-top:8px">每列最高值以醒目顏色標示；滑鼠移到連結名稱可看加成。</div>`;
+    <div class="muted" style="margin-top:8px">每列最高值以醒目顏色標示；滑鼠移到連結名稱可看加成。</div>
+    <button type="button" class="shareCardBtn inline" onclick="openShareCapture('#supportCompareResult','降神存檔比較','降神比較卡')">📷 比較表存成圖卡</button>`;
   }
 
   const REC_STAR_KEY = 'szo_jiang_recommend_stars_v1';
@@ -756,7 +758,7 @@
     setTimeout(()=>{
       const plans = topRecommendPlans(metric.kind, stars, fixedMain);
       lastRecPlans = plans;
-      box.innerHTML = plans.length ? `<h2 class="jsRecTitle">${E(metric.title)}<small>${E(metric.desc)}，列出前 ${plans.length} 個候補</small></h2>
+      box.innerHTML = plans.length ? `<button type="button" class="shareCardBtn inline" onclick="openShareCapture('#jiangRecommendResults','${E(metric.title)}','降神推薦卡')">📷 推薦結果存成圖卡</button><h2 class="jsRecTitle">${E(metric.title)}<small>${E(metric.desc)}，列出前 ${plans.length} 個候補</small></h2>
         ${plans.map((p,i)=>recommendCard(metric,p,i)).join('')}
         <details class="jsRecTable"><summary>展開候補數值比較表</summary>${recommendCompareTable(plans)}</details>` : '<div class="empty">沒有可用的降神資料。</div>';
       box.querySelectorAll('[data-rec-apply]').forEach(b=>b.onclick=()=>{
