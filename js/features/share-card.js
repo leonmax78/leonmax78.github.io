@@ -258,6 +258,23 @@
 
   // 畫面截圖卡：把頁面上的結果區（降神面板、推薦、寶石）截下來，上下加標題與網站資訊
   const SKIP = n => !(n.classList && (n.classList.contains('shareCardBtn') || n.classList.contains('noCapture') || n.tagName === 'DETAILS' || n.matches?.('.gemBatch,#gemRecNote,[data-rec-apply],.jsRecApply')));
+  function trimBottom(c){
+    const ctx = c.getContext('2d'), w = c.width, h = c.height;
+    const data = ctx.getImageData(0, 0, w, h).data;
+    const bg = [data[(h - 1) * w * 4], data[(h - 1) * w * 4 + 1], data[(h - 1) * w * 4 + 2]];
+    let y = h - 1;
+    rows: for(; y > 0; y--){
+      for(let x = 0; x < w; x += 3){
+        const i = (y * w + x) * 4;
+        if(Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]) > 24) break rows;
+      }
+    }
+    const keep = Math.min(h, y + 1 + 12 * S);
+    if(keep >= h - 2) return c;
+    const out = document.createElement('canvas'); out.width = w; out.height = keep;
+    out.getContext('2d').drawImage(c, 0, 0);
+    return out;
+  }
   async function captureCard(selector, title, kicker){
     const el = typeof selector === 'string' ? document.querySelector(selector) : selector;
     if(!el || !window.htmlToImage) return null;
@@ -268,21 +285,26 @@
     try {
       const w = Math.max(el.scrollWidth, el.offsetWidth);
       el.style.width = w + 'px';
-      const opts = { pixelRatio: S, backgroundColor: '#0b1220', filter: SKIP, cacheBust: false, width: w, height: el.scrollHeight };
+      // 降神面板、寶石面板是固定比例的遊戲圖，高度不能加
+      const fixedBox = getComputedStyle(el).aspectRatio !== 'auto';
+      // iPhone 的 Safari 截圖時字型行高常比畫面高，先多留 8% 高度，截完再把底部空白裁掉
+      const opts = { pixelRatio: S, backgroundColor: '#14130f', filter: SKIP, cacheBust: false, width: w, height: fixedBox ? el.scrollHeight : Math.ceil(el.scrollHeight * 1.08) + 24 };
       await window.htmlToImage.toCanvas(el, opts).catch(() => null);          // Safari 第一次常漏圖，先跑一次暖身
       shot = await window.htmlToImage.toCanvas(el, opts);
     } finally {
       el.style.width = oldW;
       document.documentElement.classList.remove('shareCapturing');
     }
+    shot = trimBottom(shot);
     const cw = Math.min(900, Math.max(W, shot.width / S + PAD * 2));
     const iw = cw - PAD * 2, ih = shot.height / shot.width * iw;
     const H = PAD + 18 + 12 + 36 + 14 + ih + 46;
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(cw * S); canvas.height = Math.ceil(H * S);
     const ctx = canvas.getContext('2d'); ctx.scale(S, S);
-    const g = ctx.createRadialGradient(cw / 2, 0, 10, cw / 2, 0, H);
-    g.addColorStop(0, '#1d2b44'); g.addColorStop(.55, '#0f1828'); g.addColorStop(1, '#0b1220');
+    // 截圖卡多半是遊戲介面，底色用接近遊戲石紋的炭黑，不用網站的藍
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#24211c'); g.addColorStop(1, '#100f0d');
     ctx.fillStyle = g; ctx.fillRect(0, 0, cw, H);
     ctx.strokeStyle = C.goldLine; rr(ctx, 10.5, 10.5, cw - 21, H - 21, 14); ctx.stroke();
     ctx.textBaseline = 'top';
