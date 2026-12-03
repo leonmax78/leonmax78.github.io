@@ -5386,6 +5386,9 @@ html.mapExitLabelsHidden .mapExit:hover .mapExitName,html.mapExitLabelsHidden .m
 .mallTag{position:absolute;left:calc(var(--u)*37);bottom:calc(var(--u)*3);right:calc(var(--u)*62);white-space:nowrap;overflow:hidden}
 .mallTag em{font-style:normal;color:#ff3b30;display:block;text-align:right}
 .mallTime{color:#7fd7ff;font-size:calc(var(--u)*9.5)}
-.mallCell:has(.mallPrice s) .mallTag{right:calc(var(--u)*6)}
+.mallCell:has(.mallPrice s) .mallTag{right:calc(var(--u)*74)}
 .mallEmpty{grid-column:1/-1;color:#ddd;text-align:center;font-size:calc(var(--u)*13);margin-top:calc(var(--u)*40)}
 .mallCount{position:absolute;right:calc(var(--u)*10);top:calc(var(--u)*37);font-size:calc(var(--u)*11);color:#e9dcb8}
+.mallSlots{max-width:640px;margin-top:12px;padding:10px 14px;border:1px solid #b89a5a66;border-radius:10px;background:#0006}
+.mallSlots h2{margin:0 0 6px;font-size:15px;color:#e9dcb8}
+.mallSlots ul{margin:0;padding-left:18px}.mallSlots li{margin:3px 0;color:#cfe8ff}
