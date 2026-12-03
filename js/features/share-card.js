@@ -1,0 +1,276 @@
+// V934 一頁式圖卡：怪物（數值＋掉落）與寶箱／錦囊（內容機率）畫成一張圖，手機可直接儲存或分享。
+// 全部在瀏覽器用 canvas 畫，不經伺服器；機率照網站資料原樣顯示（不四捨五入，只去掉尾端的 0）。
+(function(){
+  const W = 540, S = 2, PAD = 24, MAX_ROWS = 20;
+  const C = { gold: '#d8bd84', goldLine: 'rgba(201,168,92,.45)', text: '#e9eef5', white: '#ffffff', muted: '#9fb0c0', dim: '#7f90a3', rate: '#ffe08a' };
+  const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",sans-serif';
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const num = v => { const n = Number(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : null; };
+  const big = v => { const n = num(v); if(n === null) return String(v ?? '—'); return n >= 1e8 ? `${+(n / 1e8).toFixed(2)} 億` : n >= 1e4 ? `${+(n / 1e4).toFixed(2)} 萬` : n.toLocaleString('en-US'); };
+  const pct = r => Number.isFinite(r) ? r.toFixed(6).replace(/\.?0+$/, '') + '%' : '—';
+  const font = (size, weight = 400) => `${weight} ${size}px ${FONT}`;
+
+  function loadImg(src){
+    return new Promise(resolve => {
+      if(!src) return resolve(null);
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
+  function rr(ctx, x, y, w, h, r){
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function fit(ctx, text, max){
+    text = String(text ?? '');
+    if(ctx.measureText(text).width <= max) return text;
+    while(text && ctx.measureText(text + '…').width > max) text = text.slice(0, -1);
+    return text + '…';
+  }
+  function drawPixel(ctx, img, x, y, box){
+    if(!img) return;
+    const k = Math.min(box / img.width, box / img.height, img.width <= 40 ? 2 : 1.4);
+    const w = img.width * k, h = img.height * k;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, x + (box - w) / 2, y + (box - h) / 2, w, h);
+    ctx.imageSmoothingEnabled = true;
+  }
+
+  // ---- 版面：先算高度，再畫 ----
+  async function render(card){
+    const heroBox = 96, rowH = 42;
+    const rows = card.rows || [];
+    const shown = rows.slice(0, MAX_ROWS);
+    const more = rows.length - shown.length;
+    let H = PAD + 18 + 10 + heroBox;                       // kicker + head
+    if(card.stats?.length) H += 18 + Math.ceil(card.stats.length / 4) * 62;
+    if(card.rows) H += 20 + 24 + 8 + Math.max(1, shown.length) * rowH + (more > 0 ? 30 : 0);
+    if(card.note) H += 30;
+    H += 46;                                                // footer
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W * S; canvas.height = Math.ceil(H * S);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(S, S);
+    const g = ctx.createRadialGradient(W / 2, 0, 10, W / 2, 0, H);
+    g.addColorStop(0, '#1d2b44'); g.addColorStop(.55, '#0f1828'); g.addColorStop(1, '#0b1220');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = C.goldLine; ctx.lineWidth = 1; rr(ctx, 10.5, 10.5, W - 21, H - 21, 14); ctx.stroke();
+
+    const [hero, ...icons] = await Promise.all([loadImg(card.img), ...shown.map(r => loadImg(r.icon))]);
+    let y = PAD;
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = C.gold; ctx.font = font(13, 600); ctx.fillText(card.kicker.split('').join(' '), PAD, y);
+    y += 28;
+    // 頭像框
+    ctx.fillStyle = 'rgba(0,0,0,.33)'; rr(ctx, PAD, y, heroBox, heroBox, 14); ctx.fill();
+    ctx.strokeStyle = 'rgba(201,168,92,.35)'; ctx.stroke();
+    drawPixel(ctx, hero, PAD + 4, y + 4, heroBox - 8);
+    const tx = PAD + heroBox + 16, tw = W - tx - PAD;
+    ctx.fillStyle = C.white; ctx.font = font(card.title.length > 9 ? 24 : 30, 800); ctx.fillText(fit(ctx, card.title, tw), tx, y + 2);
+    ctx.fillStyle = C.muted; ctx.font = font(14); ctx.fillText(fit(ctx, card.sub, tw), tx, y + 42);
+    let cx = tx; ctx.font = font(12.5);
+    for(const chip of card.chips || []){
+      const w = ctx.measureText(chip).width + 18;
+      if(cx + w > W - PAD) break;
+      ctx.fillStyle = 'rgba(201,168,92,.14)'; rr(ctx, cx, y + 66, w, 24, 12); ctx.fill();
+      ctx.strokeStyle = 'rgba(201,168,92,.35)'; ctx.stroke();
+      ctx.fillStyle = '#f1dcae'; ctx.fillText(chip, cx + 9, y + 71);
+      cx += w + 6;
+    }
+    y += heroBox;
+    // 數值格
+    if(card.stats?.length){
+      y += 18;
+      const cw = (W - PAD * 2 - 8 * 3) / 4;
+      card.stats.forEach(([k, v], i) => {
+        const x = PAD + (i % 4) * (cw + 8), yy = y + Math.floor(i / 4) * 62;
+        ctx.fillStyle = 'rgba(255,255,255,.04)'; rr(ctx, x, yy, cw, 54, 10); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = C.white; ctx.font = font(String(v).length > 9 ? 13 : 17, 700); ctx.fillText(fit(ctx, v, cw - 8), x + cw / 2, yy + 9);
+        ctx.fillStyle = C.muted; ctx.font = font(11.5); ctx.fillText(k, x + cw / 2, yy + 33);
+        ctx.textAlign = 'left';
+      });
+      y += Math.ceil(card.stats.length / 4) * 62 - 8;
+    }
+    // 清單
+    if(card.rows){
+      y += 20;
+      ctx.fillStyle = C.gold; ctx.font = font(15, 700); ctx.fillText(card.listTitle, PAD, y + 2);
+      ctx.fillStyle = C.dim; ctx.font = font(12); ctx.textAlign = 'right'; ctx.fillText(card.listNote || '', W - PAD, y + 4); ctx.textAlign = 'left';
+      y += 32;
+      const lw = W - PAD * 2;
+      ctx.save(); rr(ctx, PAD, y, lw, Math.max(1, shown.length) * rowH, 12); ctx.clip();
+      const maxRate = Math.max(...shown.map(r => Number.isFinite(r.rate) ? r.rate : 0), 0) || 1;
+      if(!shown.length){
+        ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fillRect(PAD, y, lw, rowH);
+        ctx.fillStyle = C.muted; ctx.font = font(14); ctx.fillText('沒有資料', PAD + 14, y + 12);
+      }
+      shown.forEach((r, i) => {
+        const yy = y + i * rowH;
+        ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.025)'; ctx.fillRect(PAD, yy, lw, rowH);
+        drawPixel(ctx, icons[i], PAD + 10, yy + 5, 32);
+        ctx.fillStyle = C.text; ctx.font = font(15); ctx.fillText(fit(ctx, r.name, lw - 190), PAD + 54, yy + 11);
+        ctx.fillStyle = C.rate; ctx.font = font(14); ctx.textAlign = 'right';
+        ctx.fillText(r.rateText || pct(r.rate), W - PAD - 12, yy + 11); ctx.textAlign = 'left';
+        if(Number.isFinite(r.rate)){
+          const bw = Math.max(4, r.rate / maxRate * 116);
+          const bg = ctx.createLinearGradient(W - PAD - 12 - bw, 0, W - PAD - 12, 0); bg.addColorStop(0, '#c9a85c'); bg.addColorStop(1, '#ffe08a');
+          ctx.fillStyle = bg; rr(ctx, W - PAD - 12 - bw, yy + 32, bw, 3, 1.5); ctx.fill();
+        }
+      });
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(255,255,255,.08)'; rr(ctx, PAD + .5, y + .5, lw - 1, Math.max(1, shown.length) * rowH - 1, 12); ctx.stroke();
+      y += Math.max(1, shown.length) * rowH;
+      if(more > 0){ ctx.fillStyle = C.muted; ctx.font = font(13); ctx.fillText(`其餘 ${more} 項請見網站`, PAD + 4, y + 10); y += 30; }
+    }
+    if(card.note){ ctx.fillStyle = C.dim; ctx.font = font(12); ctx.fillText(fit(ctx, card.note, W - PAD * 2), PAD, y + 12); y += 30; }
+    // 頁尾
+    y = H - 34;
+    ctx.fillStyle = C.gold; ctx.font = font(12, 700); ctx.fillText('神州Online 資料站', PAD, y);
+    const lw2 = ctx.measureText('神州Online 資料站').width;
+    ctx.fillStyle = C.dim; ctx.font = font(12); ctx.fillText('leonmax78.github.io', PAD + lw2 + 10, y);
+    ctx.textAlign = 'right'; ctx.fillText(card.date, W - PAD, y); ctx.textAlign = 'left';
+    return canvas;
+  }
+
+  // ---- 資料 ----
+  const media = () => window.SZO_ASSET_MEDIA || {};
+  // itemIndex／monsters 是 app-core 的全域 let，不在 window 上，直接取用
+  const itemIdx = () => (typeof itemIndex !== 'undefined' && itemIndex) || window.itemIndex || {};
+  const monsterList = () => (typeof monsters !== 'undefined' && monsters) || window.monsters || [];
+  const today = () => { const d = new Date(); return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`; };
+  const footDate = () => `製圖 ${today()}`;
+
+  function monsterCard(id, mode){
+    const m = monsterList().find(x => String(x.ID).trim() === String(id).trim());
+    if(!m) return null;
+    const name = m.Name || m.name || `怪物 ${id}`;
+    const loc = typeof locOf === 'function' ? locOf(name) : '';
+    const chips = [];
+    if(num(m.DropExp)) chips.push(`經驗 ${big(m.DropExp)}`);
+    if(m.DropMoneyMin || m.DropMoneyMax) chips.push(`銀兩 ${num(m.DropMoneyMin) || 0}～${num(m.DropMoneyMax) || 0}`);
+    const stats = [['生命', m.HP], ['精力', m.MP], ['體魄', m.Con], ['力量', m.Str], ['智慧', m.Int], ['靈敏', m.Dex], ['物理防禦', m.ExtraDef], ['術法防禦', m.MagicDef]]
+      .filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== '')
+      .map(([k, v]) => [k, num(v) !== null ? num(v).toLocaleString('en-US') : String(v)]);
+    let rows = null;
+    if(mode !== 'stats' && typeof monsterDropRows === 'function'){
+      const idx = itemIdx();
+      rows = monsterDropRows(m).map(([iid, iname, rateText]) => {
+        const rate = parseFloat(rateText);
+        const it = idx[String(iid).trim()];
+        return { name: iname, rate: Number.isFinite(rate) ? rate : NaN, rateText: Number.isFinite(rate) ? '' : rateText, icon: it ? media().itemIconSrc?.(it) : '' };
+      }).sort((a, b) => (Number.isFinite(b.rate) ? b.rate : -1) - (Number.isFinite(a.rate) ? a.rate : -1));
+    }
+    return {
+      kicker: '怪物資料卡', title: name, sub: [m.Level ? `Lv ${m.Level}` : '', loc].filter(Boolean).join('　｜　'),
+      img: media().monsterPortraitSrc?.(m) || '', chips, stats: mode === 'drops' ? null : stats,
+      rows, listTitle: '掉落道具', listNote: '每次擊殺的掉落機率', date: footDate()
+    };
+  }
+
+  function boxCard(id){
+    const it = itemIdx()[String(id)];
+    const contents = window.SZO_ITEM_CONTENTS?.[String(id)];
+    if(!it || !contents) return null;
+    const idx = itemIdx();
+    const rows = contents.ids.map(cid => {
+      const e = idx[cid];
+      const rate = contents.rates?.[cid];
+      return { name: e ? (e.Name || e.name) : `道具 ID ${cid}`, rate: Number.isFinite(rate) ? rate : NaN, rateText: Number.isFinite(rate) ? '' : '資料未提供', icon: e ? media().itemIconSrc?.(e) : '' };
+    }).sort((a, b) => (Number.isFinite(b.rate) ? b.rate : -1) - (Number.isFinite(a.rate) ? a.rate : -1));
+    const total = rows.reduce((s, r) => s + (Number.isFinite(r.rate) ? r.rate : 0), 0);
+    return {
+      kicker: '寶箱內容卡', title: it.Name || it.name, sub: '開啟後隨機獲得下列其中一項',
+      img: media().itemIconSrc?.(it) || '', chips: [`共 ${rows.length} 種`],
+      rows, listTitle: '內容與機率', listNote: total ? `合計 ${+total.toFixed(4)}%` : '', note: contents.revision || '', date: footDate()
+    };
+  }
+
+  // ---- 底部選單 ----
+  const state = { kind: '', id: '', mode: 'all', blob: null, url: '' };
+  function sheet(){
+    let el = document.querySelector('.shareCardSheet');
+    if(el) return el;
+    el = document.createElement('div');
+    el.className = 'shareCardSheet';
+    el.hidden = true;
+    el.innerHTML = `<div class="shareCardDim" data-share-close></div>
+      <div class="shareCardPanel" role="dialog" aria-label="分享圖卡">
+        <div class="shareCardGrab"></div>
+        <div class="shareCardHead"><h2>分享圖卡</h2><button type="button" class="shareCardX" data-share-close aria-label="關閉">✕</button></div>
+        <div class="shareCardPreview"><div class="shareCardLoading">圖卡產生中…</div></div>
+        <div class="shareCardModes"></div>
+        <div class="shareCardActs"><button type="button" class="shareCardSave" data-share-save>⬇ 儲存圖片</button><button type="button" class="shareCardShare" data-share-send>↗ 分享</button></div>
+        <p class="shareCardTip">也可以長按上方圖片，選「加入照片」或「儲存影像」。</p>
+      </div>`;
+    el.addEventListener('click', event => {
+      if(event.target.closest('[data-share-close]')) return close();
+      const mode = event.target.closest('[data-share-mode]');
+      if(mode){ state.mode = mode.dataset.shareMode; return build(); }
+      if(event.target.closest('[data-share-save]')) return save();
+      if(event.target.closest('[data-share-send]')) return send();
+    });
+    document.addEventListener('keydown', event => { if(event.key === 'Escape' && !el.hidden) close(); });
+    document.body.append(el);
+    return el;
+  }
+  function close(){
+    const el = sheet(); el.hidden = true; document.documentElement.classList.remove('shareCardOpen');
+  }
+  function fileName(){
+    const t = (state.card?.title || '圖卡').replace(/[\\/:*?"<>|\s]+/g, '');
+    return `神州_${t}.png`;
+  }
+  async function build(){
+    const el = sheet();
+    const card = state.kind === 'monster' ? monsterCard(state.id, state.mode) : boxCard(state.id);
+    const modes = el.querySelector('.shareCardModes');
+    modes.innerHTML = state.kind === 'monster'
+      ? [['all', '數值＋掉落'], ['drops', '只有掉落'], ['stats', '只有數值']].map(([k, l]) => `<button type="button" data-share-mode="${k}" class="${state.mode === k ? 'on' : ''}">${l}</button>`).join('')
+      : '';
+    modes.hidden = state.kind !== 'monster';
+    const box = el.querySelector('.shareCardPreview');
+    if(!card){ box.innerHTML = '<div class="shareCardLoading">找不到資料，請重新整理後再試。</div>'; return; }
+    state.card = card;
+    box.innerHTML = '<div class="shareCardLoading">圖卡產生中…</div>';
+    const canvas = await render(card);
+    state.blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+    if(state.url) URL.revokeObjectURL(state.url);
+    state.url = URL.createObjectURL(state.blob);
+    box.innerHTML = `<img src="${state.url}" alt="${esc(card.title)} 圖卡">`;
+  }
+  function save(){
+    if(!state.url) return;
+    const a = document.createElement('a');
+    a.href = state.url; a.download = fileName();
+    document.body.append(a); a.click(); a.remove();
+  }
+  async function send(){
+    if(!state.blob) return;
+    const file = new File([state.blob], fileName(), { type: 'image/png' });
+    if(navigator.canShare?.({ files: [file] })){
+      try { await navigator.share({ files: [file], title: state.card?.title || '神州圖卡' }); } catch(e) {}
+    } else {
+      save();
+    }
+  }
+  async function open(kind, id){
+    Object.assign(state, { kind, id: String(id), mode: 'all' });
+    const el = sheet();
+    el.hidden = false;
+    document.documentElement.classList.add('shareCardOpen');
+    el.querySelector('.shareCardPreview').innerHTML = '<div class="shareCardLoading">圖卡產生中…</div>';
+    // 掉落／內容物要用道具名稱與圖示，先確定道具資料已載入
+    try {
+      if(kind === 'monster' && typeof syncMonsterItemDataForDrops === 'function' && !syncMonsterItemDataForDrops() && typeof ensureMonsterDropItemNames === 'function') await ensureMonsterDropItemNames(id);
+      else if(typeof ensureItemDataLoaded === 'function' && !Object.keys(itemIdx()).length) await ensureItemDataLoaded();
+    } catch(e) {}
+    await build();
+  }
+
+  window.SZO_SHARE_CARD = { open, render, monsterCard, boxCard };
+})();

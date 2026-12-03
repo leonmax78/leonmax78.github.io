@@ -148,6 +148,9 @@ window.SZO_SCRIPT_GROUPS = {
   "page_trade": [
     "js/pages/trade-page.js"
   ],
+  "share_card": [
+    "js/features/share-card.js"
+  ],
   "page_mall": [
     "js/pages/mall-page.js"
   ],
