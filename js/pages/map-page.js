@@ -383,6 +383,27 @@
     document.querySelectorAll('.mapShopBackdrop').forEach(el => el.remove());
   }
 
+  // 圖卡用：目前地圖（或終末之塔某一樓）的怪物分布，已勾選的另外列出
+  window.szoMapShareData = function(){
+    const stage = currentStage();
+    if(!stage) return null;
+    const pack = g => ({ name: g.name || '未命名', level: g.level || '', area: markerAreaLabel(g), portrait: markerImage(Object.assign({ kind: 'monster' }, g)), points: g.points.map(p => [Number(p.x) || 0, Number(p.y) || 0]) });
+    const groups = monsterGroups(stage, 'monsters');
+    const w = Number(stage.width) || 1, h = Number(stage.height) || 1;
+    let crop = null;
+    if(stage.mapCategory === 'tower' && state.floorStageId === Number(stage.stageId) && state.floor){
+      const xy = [...(stage.monsters || []), ...(stage.npcs || []), ...(stage.areas || [])].map(m => [Number(m.x), Number(m.y)]).filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
+      if(xy.length){
+        const pad = 90;
+        const x0 = Math.max(0, Math.min(...xy.map(p => p[0])) - pad), y0 = Math.max(0, Math.min(...xy.map(p => p[1])) - pad);
+        const x1 = Math.min(w, Math.max(...xy.map(p => p[0])) + pad), y1 = Math.min(h, Math.max(...xy.map(p => p[1])) + pad);
+        crop = [x0, y0, Math.max(60, x1 - x0), Math.max(60, y1 - y0)];
+      }
+    }
+    return { stageName: stage.stageName || '', image: withAssetVersion(stage.image), width: w, height: h, crop,
+      all: groups.map(pack), selected: groups.filter(g => state.monsters.has(monsterGroupKey(g))).map(pack) };
+  };
+
   function markerAreaLabel(marker){
     return String(marker?.areaName || marker?.areaLabel || '').trim();
   }
@@ -1111,6 +1132,7 @@
               <button type="button" class="ghost mapToolBtn" data-map-fit title="整張地圖縮放到可見範圍">整張地圖</button>
               <button type="button" class="ghost mapToolBtn" data-map-fill title="地圖填滿整個框，超出部分可拖曳查看">填滿畫面</button>
               <button type="button" class="ghost mapToolBtn mapMaxBtn" data-map-max aria-pressed="${state.maximized ? 'true' : 'false'}" title="${state.maximized ? '結束放大（Esc）' : '地圖佔滿整個視窗'}">${state.maximized ? '結束放大' : '放大地圖'}</button>
+              <button type="button" class="ghost mapToolBtn" data-map-card title="把這張地圖的怪物分布做成一張圖，可存到手機或分享">📷 存成圖卡</button>
               <details class="mapLegend"><summary class="ghost mapToolBtn">圖例</summary><div class="mapLegendBox">
                 <div><span class="mlIcon">${EXIT_ARROW}</span><b>往○○</b>走過去就換地圖，點一下開啟那張地圖</div>
                 <div><span class="mlIcon">${PORTAL_ICON}</span><b>傳送：○○</b>對話後傳送的地點</div>
@@ -1462,6 +1484,7 @@
   });
 
   document.addEventListener('click', ev => {
+    if(ev.target?.closest?.('[data-map-card]')){ if(typeof window.openShareCard === 'function') window.openShareCard('map', ''); return; }
     const tool = ev.target?.closest?.('[data-map-max],[data-map-fit],[data-map-fill],[data-map-list-toggle]');
     if(!tool || !tool.closest('.mapPage')) return;
     ev.preventDefault();
