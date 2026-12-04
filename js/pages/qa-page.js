@@ -520,7 +520,8 @@
     const lv = m ? Number(m[1]) : 0;
     return lv >= 1 && lv <= 3000 && /(練|經驗|升級|適合|去哪|哪裡|推薦|打怪|等|級)/.test(q) ? lv : 0;
   }
-  const trainState = { filter: 'all' };
+  // noRepair：用無限暗器、法術等不扣耐久度的打法，不需要修裝，怪物不掉錢的地點不用排到後面（記在這台裝置）
+  const trainState = { filter: 'all', noRepair: (() => { try { return localStorage.getItem('szoTrainNoRepair') === '1'; } catch(e) { return false; } })() };
   // V850: 掛機路線。出生點位置、重生秒數取自遊戲地圖檔；data/training_walk.json 是地圖可走格
   // （8×8 圖上單位一格，樹、水、建築、牆都不能走），所有距離都照真的走得到的路算，牆後的怪打不到。
   // 角色跑速：一般玩家 185% 跑速，通寶花園實測每秒約 3.8～4.7 個遊戲座標（1 座標＝32 原始像素＝4 圖上單位），
@@ -660,7 +661,7 @@
       const noMoney = !inst && ms.every(m => !m[5]);
       rows.push({ s, ms, n, exp, spot, alts, noMoney, score: inst ? exp : spot.v });
     }
-    rows.sort((a, b) => (a.noMoney - b.noMoney) || b.score - a.score);
+    rows.sort((a, b) => (trainState.noRepair ? 0 : a.noMoney - b.noMoney) || b.score - a.score);
     const top = rows.slice(0, 10);
     const tabs = [['all', '全部'], ['normal', '一般地圖'], ['tower', '終末之塔'], ['inst', '副本（不重生）']].map(([k, t]) => `<button type="button" class="qaChip${trainState.filter === k ? ' active' : ''}" data-qa-train-filter="${k}" data-qa-train-lv="${lv}">${t}</button>`).join('');
     const mapName = r => r.s.n.replace(/\s*\d+樓$/, '');
@@ -715,8 +716,9 @@
     return `<section class="qaGroup qaTraining"><h3>${lv} 等練功推薦</h3>
       <p class="muted">角色只能從等級 ${lv}～${hi} 的怪物拿到經驗。${intro}魔王不列入。</p>
       <div class="qaTrainTabs">${tabs}</div>
+      ${inst ? '' : `<div class="qaTrainTabs qaTrainRepair"><span>修裝：</span><button type="button" class="qaChip${trainState.noRepair ? '' : ' active'}" data-qa-train-repair="0" data-qa-train-lv="${lv}">需要修裝（不掉錢的排後面）</button><button type="button" class="qaChip${trainState.noRepair ? ' active' : ''}" data-qa-train-repair="1" data-qa-train-lv="${lv}">不用修裝（無限暗器、法術）</button></div>`}
       ${top.length ? top.map(card).join('') : '<div class="empty">這個分類沒有等級在範圍內的怪物。</div>'}
-      <p class="muted qaTrainNote"><b>推薦練功位置僅供參考。</b>標「可能出現守關妖將」的終末之塔樓層，守關妖將會隨機出現，出現後約 1 小時不能掛，實際經驗會比顯示的少。有些地圖的怪在王被打死後就不再出現（例如終末之塔 36、63 樓），這些怪已從練功計算中排除，改列在「副本（不重生）」；標「有怪王死後消失」的地圖表示有部分怪是這樣。標「怪物不掉錢」的地點不能用修裝助手、難以長期掛機，排在其他地點後面。重生時間、出生點位置、障礙物與能否定點、能否自動掛機取自遊戲地圖檔與地圖設定；跑速以一般 185% 跑速計算（每秒約 4 個座標，實測值），打怪時間是大概值（每隻約 1 秒秒殺），實際會依職業、裝備與技能不同。免服經驗 ×0.75、經驗符與活動倍率沒有算進去；終末之塔按樓層計算。點座標可在地圖上看位置；推薦點有人在掛時，可切到「同張地圖其他點」的備選點。</p></section>`;
+      <p class="muted qaTrainNote"><b>推薦練功位置僅供參考。</b>標「可能出現守關妖將」的終末之塔樓層，守關妖將會隨機出現，出現後約 1 小時不能掛，實際經驗會比顯示的少。有些地圖的怪在王被打死後就不再出現（例如終末之塔 36、63 樓），這些怪已從練功計算中排除，改列在「副本（不重生）」；標「有怪王死後消失」的地圖表示有部分怪是這樣。標「怪物不掉錢」的地點不能用修裝助手、難以長期掛機，預設排在其他地點後面；用無限暗器、法術等不扣耐久度的打法可選「不用修裝」，照經驗排。重生時間、出生點位置、障礙物與能否定點、能否自動掛機取自遊戲地圖檔與地圖設定；跑速以一般 185% 跑速計算（每秒約 4 個座標，實測值），打怪時間是大概值（每隻約 1 秒秒殺），實際會依職業、裝備與技能不同。免服經驗 ×0.75、經驗符與活動倍率沒有算進去；終末之塔按樓層計算。點座標可在地圖上看位置；推薦點有人在掛時，可切到「同張地圖其他點」的備選點。</p></section>`;
   }
   // V880: 收購價（data/item_trade.json：最高收購價與收購 NPC，只列地圖上找得到的 NPC）
   function tradeMoney(n){ n = Number(n) || 0; return n >= 10000 ? (Math.round(n / 100) / 100).toString().replace(/\.?0+$/, '') + '萬' : n.toLocaleString(); }
@@ -1018,6 +1020,8 @@
     const alt = ev.target.closest?.('[data-qa-train-alt]');
     if(alt){ const card = alt.closest('.qaTrain'); const k = alt.dataset.qaTrainAlt; card?.querySelectorAll('[data-qa-train-alt]').forEach(b => b.classList.toggle('active', b === alt)); card?.querySelectorAll('[data-qa-train-pane]').forEach(p => { p.hidden = p.dataset.qaTrainPane !== k; }); return; }
     const tf = ev.target.closest?.('[data-qa-train-filter]');
+    const tr = ev.target.closest?.('[data-qa-train-repair]');
+    if(tr){ trainState.noRepair = tr.dataset.qaTrainRepair === '1'; try { localStorage.setItem('szoTrainNoRepair', trainState.noRepair ? '1' : '0'); } catch(e) {} const target = by('qaResults'); if(target) target.innerHTML = await answerTraining(Number(tr.dataset.qaTrainLv)); return; }
     if(tf){ trainState.filter = tf.dataset.qaTrainFilter; const target = by('qaResults'); if(target) target.innerHTML = await answerTraining(Number(tf.dataset.qaTrainLv)); return; }
     const map = ev.target.closest?.('[data-qa-map]');
     if(map){
