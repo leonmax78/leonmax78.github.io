@@ -63,7 +63,8 @@ def respawns(game, overlay=None):
     for sid, data in files.items():
         h = struct.unpack_from('<16I', data)
         W, H = h[1], h[2]
-        walk[sid] = np.frombuffer(data[64:64 + W * H * 8], dtype=np.uint8).reshape(H, W, 8)[:, :, 3] == 0
+        tiles = np.frombuffer(data[64:64 + W * H * 8], dtype=np.uint8).reshape(H, W, 8)
+        walk[sid] = (tiles[:, :, 3] == 0, tiles[:, :, 4].copy())  # (可走, 地表貼圖) → main() 用 terrain_walk() 補擋山
         # 物件第 6 個欄位＝群組；某隻怪死亡觸發的事件裡有「隱藏群組」（動作 47），而整張圖沒有任何事件
         # 會再「顯示」這個群組（動作 48）＝王打死後這群怪就不再出現（例如終末之塔 36 樓）
         import tempfile, os
@@ -88,6 +89,47 @@ def respawns(game, overlay=None):
                     out[k] = 0
                     gone.add(k)
     return out, flags, walk, gone, lock
+
+
+def terrain_walk(walkable, tex, pts):
+    """地圖格第 4 位元組只擋樹、水、建築、牆；有些地圖（例如托勒密山麓）的山頂、山坡在這裡標成可走，
+    實際上走不上去。補擋：某種地表貼圖在這張圖裡六成以上的格子本來就不能走、而且出生點不在它上面（≤1 個）
+    ＝山壁、峭壁類；這種貼圖連成一大片（開運算 5×5 去掉橋、階梯等細長的部分，剩下 ≥80 格）的可走格改成不能走。
+    pts＝出生點 [(圖上x, 圖上y)]（1 格＝4 圖上單位）。"""
+    import numpy as np
+    from scipy import ndimage as nd
+    H, W = walkable.shape
+    blocked = ~walkable
+    on = {}
+    for x, y in pts:
+        v = int(tex[min(H - 1, int(y / 4)), min(W - 1, int(x / 4))]); on[v] = on.get(v, 0) + 1
+    bad = [int(v) for v in np.unique(tex) if (tex == v).sum() >= 50 and blocked[tex == v].mean() >= 0.6 and on.get(int(v), 0) <= 1]
+    if not bad:
+        return walkable
+    cand = walkable & np.isin(tex, bad)
+    box = np.ones((5, 5), bool)
+    rem = nd.binary_dilation(nd.binary_erosion(cand, structure=box), structure=box) & cand
+    lab, n = nd.label(rem)
+    if not n:
+        return walkable
+    sizes = nd.sum(rem, lab, range(1, n + 1))
+    rem = np.isin(lab, [i + 1 for i, z in enumerate(sizes) if z >= 80])
+    return walkable & ~rem
+
+
+def coarse_walk(g):
+    """粗格（8×8 圖上單位＝2×2 地圖格）：2×2 細格中至少 2 格可走就算可走；以連續長度編碼（36 進位，從不可走開始）。"""
+    import numpy as np
+    H2, W2 = g.shape[0] // 2, g.shape[1] // 2
+    c = g[:H2 * 2, :W2 * 2].reshape(H2, 2, W2, 2).sum(axis=(1, 3)) >= 2
+    runs, cur, n = [], False, 0
+    for v in c.ravel():
+        if v == cur:
+            n += 1
+        else:
+            runs.append(n); cur = v; n = 1
+    runs.append(n)
+    return [int(W2), int(H2), ','.join(np.base_repr(r, 36).lower() for r in runs)]
 
 
 def main():
@@ -145,23 +187,15 @@ def main():
                 'm': [[mons[i]['Name'], num(mons[i]['Level']), num(mons[i]['DropExp']), cnt[(i, r)], r, 1 if num(mons[i].get('DropMoneyMax')) > 0 else 0] for i, r in keys],
                 'p': [[ki[k], x, y] for k, x, y in pts]})
     import numpy as np
-    # 粗格（8×8 圖上單位）：2×2 細格中至少 2 格可走就算可走；以連續長度編碼（36 進位，從不可走開始）
+    # 粗格：見 coarse_walk()；山壁補擋：見 terrain_walk()
     used = {sp['s'] for sp in spots}
     wj = {}
     for sid in sorted(used):
         g = walk.get(sid)
         if g is None:
             continue
-        H2, W2 = g.shape[0] // 2, g.shape[1] // 2
-        c = g[:H2 * 2, :W2 * 2].reshape(H2, 2, W2, 2).sum(axis=(1, 3)) >= 2
-        runs, cur, n = [], False, 0
-        for v in c.ravel():
-            if v == cur:
-                n += 1
-            else:
-                runs.append(n); cur = v; n = 1
-        runs.append(n)
-        wj[str(sid)] = [int(W2), int(H2), ','.join(np.base_repr(r, 36).lower() for r in runs)]
+        pts = [(x, y) for sp in spots if sp['s'] == sid for _, x, y in sp['p']]
+        wj[str(sid)] = coarse_walk(terrain_walk(g[0], g[1], pts))
     wp = ROOT / 'data/training_walk.json'
     wp.write_text(json.dumps(wj, separators=(',', ':')), encoding='utf-8')
     print('walk', len(wj), 'bytes', wp.stat().st_size)
