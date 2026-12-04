@@ -190,7 +190,30 @@
   // 每種怪物一個圈的顏色（照圖例順序），顏色彼此差很多，深色地圖上也看得清楚
   const MAP_COLORS = ['#ff4d4d', '#ffd23f', '#3ddc97', '#4cc9f0', '#c77dff', '#ff8c42', '#f72585', '#a3e635', '#ffffff', '#4361ee', '#ff99c8', '#00f5d4', '#e0b07a', '#9b5de5', '#fee440', '#2ec4b6', '#ff6b6b', '#b8f2e6', '#f15bb5', '#8ac926'];
   // 樣式：ring＝細彩色圈；foot＝不畫框，腳下墊一塊同色橢圓（兩種都可在分享視窗切換）
+  // 描邊（墊底法）：把怪物圖剪成同色剪影，往八個方向各挪一點墊在下面，等於沿著怪物外形描一圈色邊
+  const silCache = new Map();
+  function silhouette(img, color){
+    const key = img.src + color;
+    if(silCache.has(key)) return silCache.get(key);
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+    silCache.set(key, c); return c;
+  }
   function drawFace(ctx, img, dx, dy, R, color = '#e8c97a', style = 'ring'){
+    if(style === 'outline' && img){
+      const s = Math.min((R * 2.5) / img.width, (R * 2.5) / img.height), w = img.width * s, h = img.height * s;
+      const sil = silhouette(img, color), t = Math.max(1.4, R * .14);
+      ctx.imageSmoothingEnabled = true;
+      for(let a = 0; a < 8; a++){
+        const ox = Math.cos(a * Math.PI / 4) * t, oy = Math.sin(a * Math.PI / 4) * t;
+        ctx.drawImage(sil, dx - w / 2 + ox, dy - h / 2 + oy, w, h);
+      }
+      ctx.imageSmoothingEnabled = img.width > R * 3;
+      ctx.drawImage(img, dx - w / 2, dy - h / 2, w, h);
+      ctx.imageSmoothingEnabled = true;
+      return;
+    }
     if(style === 'foot'){
       ctx.save(); ctx.globalAlpha = .9;
       ctx.beginPath(); ctx.ellipse(dx, dy + R * .85, R * .95, R * .38, 0, 0, Math.PI * 2);
@@ -483,7 +506,7 @@
     document.body.append(el);
     return el;
   }
-  function mapStyle(){ try { return localStorage.getItem('szoMapCardStyle') === 'foot' ? 'foot' : 'ring'; } catch(e) { return 'ring'; } }
+  function mapStyle(){ try { const v = localStorage.getItem('szoMapCardStyle'); return v === 'foot' || v === 'outline' ? v : 'ring'; } catch(e) { return 'ring'; } }
   function close(){
     const el = sheet(); el.hidden = true; document.documentElement.classList.remove('shareCardOpen');
   }
@@ -499,7 +522,7 @@
     const modeList = state.kind === 'monster' ? [['all', '數值＋掉落'], ['drops', '只有掉落'], ['stats', '只有數值']]
       : mapModes ? [['sel', `已勾選 ${state.map.selected.length} 種`], ['all', `全部 ${state.map.all.length} 種`]] : [];
     modes.innerHTML = modeList.map(([k, l]) => `<button type="button" data-share-mode="${k}" class="${state.mode === k ? 'on' : ''}">${l}</button>`).join('')
-      + (state.kind === 'map' ? `${modeList.length ? '<i class="shareCardModeGap"></i>' : ''}${[['ring', '細彩色圈'], ['foot', '腳下色點']].map(([k, l]) => `<button type="button" data-share-style="${k}" class="${mapStyle() === k ? 'on' : ''}">${l}</button>`).join('')}` : '');
+      + (state.kind === 'map' ? `${modeList.length ? '<i class="shareCardModeGap"></i>' : ''}${[['ring', '細彩色圈'], ['foot', '腳下色點'], ['outline', '描邊']].map(([k, l]) => `<button type="button" data-share-style="${k}" class="${mapStyle() === k ? 'on' : ''}">${l}</button>`).join('')}` : '');
     modes.hidden = !modeList.length && state.kind !== 'map';
     const box = el.querySelector('.shareCardPreview');
     if(!card){ box.innerHTML = '<div class="shareCardLoading">找不到資料，請重新整理後再試。</div>'; return; }
