@@ -546,9 +546,15 @@ function monsterDropRows(m){
  for(const iid of m.AnnouncedDrops||[])if(!drops.some(([id])=>String(id)===String(iid)))drops.push([iid,null]);
  return drops.map(([iid,rate])=>{
   const it=itemIndex[String(iid).trim()]||{};
-  return [iid,it.Name||it.name||`道具 ID ${iid}`,m.DropRevision?'改版機率待確認':rate.toFixed(6)+'%'];
+  // 10/29 改版的怪物：新機率官方沒公布、新版客戶端也沒有掉落資料，列出改版前（舊客戶端）的機率供參考
+  const txt=rate==null?'新增・機率未公布':rate.toFixed(6)+'%';
+  return [iid,it.Name||it.name||`道具 ID ${iid}`,m.DropRevision&&rate!=null?txt+'（改版前）':txt];
  });
 }
+function monsterDropRevisionNote(m){
+ return m&&m.DropRevision?'10/29 改版後官方沒有公布新的掉落機率；標「改版前」的是改版前客戶端的機率，僅供參考，「新增」的是改版加入的道具。':'';
+}
+window.monsterDropRevisionNote=monsterDropRevisionNote;
 
 function monsterDropsTableHTML(drops){
  const val=r=>{const n=parseFloat(r);return Number.isFinite(n)?n:Infinity;};
@@ -568,7 +574,7 @@ function showMonsterDropPage(id){
   closeDrawer();window.scrollTo({top:0,behavior:'smooth'});
   return;
  }
- byId('reader').innerHTML=`<section class="card monsterDropPage"><button class="backBtn" type="button" onclick="showMonster('${esc(id)}')">← 返回怪物資料</button><h1>${esc(nameOf(m))}：掉落資料</h1>${monsterDropsTableHTML(monsterDropRows(m))}</section>`;
+ byId('reader').innerHTML=`<section class="card monsterDropPage"><button class="backBtn" type="button" onclick="showMonster('${esc(id)}')">← 返回怪物資料</button><h1>${esc(nameOf(m))}：掉落資料</h1>${m.DropRevision?`<p class="notice">${esc(monsterDropRevisionNote(m))}</p>`:''}${monsterDropsTableHTML(monsterDropRows(m))}</section>`;
  closeDrawer();window.scrollTo({top:0,behavior:'smooth'});
 }
 

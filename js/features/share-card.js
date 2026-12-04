@@ -351,13 +351,15 @@
       rows = monsterDropRows(m).map(([iid, iname, rateText]) => {
         const rate = parseFloat(rateText);
         const it = idx[String(iid).trim()];
-        return { name: iname, rate: Number.isFinite(rate) ? rate : NaN, rateText: Number.isFinite(rate) ? '' : rateText, icon: it ? media().itemIconSrc?.(it) : '' };
+        const prev = /改版前/.test(rateText);
+        return { name: iname, rate: Number.isFinite(rate) ? rate : NaN, rateText: Number.isFinite(rate) ? (prev ? `${pct(rate)}（改版前）` : '') : rateText, icon: it ? media().itemIconSrc?.(it) : '' };
       }).sort(rareFirst);
     }
     return {
       kicker: '怪物資料卡', title: name, sub: [m.Level ? `Lv ${m.Level}` : '', loc].filter(Boolean).join('　｜　'),
       img: media().monsterPortraitSrc?.(m) || '', chips, stats: mode === 'drops' ? null : stats, skills: mode === 'drops' || !skills.length ? null : skills,
-      rows, listTitle: '掉落道具', listNote: '每次擊殺的掉落機率・稀有在前', date: footDate()
+      rows, listTitle: '掉落道具', listNote: '每次擊殺的掉落機率・稀有在前', date: footDate(),
+      note: m.DropRevision ? '10/29 改版後新機率未公布，「改版前」為舊客戶端機率，僅供參考' : ''
     };
   }
 
