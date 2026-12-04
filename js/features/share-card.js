@@ -190,21 +190,18 @@
   // 每種怪物一個圈的顏色（照圖例順序），顏色彼此差很多，深色地圖上也看得清楚
   const MAP_COLORS = ['#ff4d4d', '#ffd23f', '#3ddc97', '#4cc9f0', '#c77dff', '#ff8c42', '#f72585', '#a3e635', '#ffffff', '#4361ee', '#ff99c8', '#00f5d4', '#e0b07a', '#9b5de5', '#fee440', '#2ec4b6', '#ff6b6b', '#b8f2e6', '#f15bb5', '#8ac926'];
   function drawFace(ctx, img, dx, dy, R, color = '#e8c97a'){
-    ctx.save();
+    // 細彩色圈當底，頭像畫在圈上面、不裁切，怪物外形看得完整
     ctx.beginPath(); ctx.arc(dx, dy, R, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(10,14,22,.78)'; ctx.fill();
-    ctx.clip();
+    ctx.fillStyle = 'rgba(10,14,22,.45)'; ctx.fill();
+    ctx.lineWidth = 1.3; ctx.strokeStyle = color; ctx.stroke(); ctx.lineWidth = 1;
     if(img){
-      const s = Math.min((R * 2.3) / img.width, (R * 2.3) / img.height);
+      const s = Math.min((R * 2.5) / img.width, (R * 2.5) / img.height);
       ctx.imageSmoothingEnabled = img.width > R * 3;
-      ctx.drawImage(img, dx - img.width * s / 2, dy - img.height * s / 2 + R * .1, img.width * s, img.height * s);
+      ctx.drawImage(img, dx - img.width * s / 2, dy - img.height * s / 2, img.width * s, img.height * s);
       ctx.imageSmoothingEnabled = true;
     }
-    ctx.restore();
-    ctx.beginPath(); ctx.arc(dx, dy, R, 0, Math.PI * 2);
-    ctx.lineWidth = Math.max(2.2, R * .24); ctx.strokeStyle = color; ctx.stroke();
-    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.beginPath(); ctx.arc(dx, dy, R + ctx.lineWidth + .6, 0, Math.PI * 2); ctx.stroke();
   }
+
   async function renderMap(data, mode){
     // 同名同等級（只是分在不同區域／樓層）的併成一列，點數加總
     const merged = new Map();
