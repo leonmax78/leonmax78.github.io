@@ -187,7 +187,9 @@
   }
 
   // ---- 地圖怪物分布（橫式）：左邊地圖只畫怪物頭像縮圖，右邊列圖例（頭像、名字、等級、點數） ----
-  function drawFace(ctx, img, dx, dy, R){
+  // 每種怪物一個圈的顏色（照圖例順序），顏色彼此差很多，深色地圖上也看得清楚
+  const MAP_COLORS = ['#ff4d4d', '#ffd23f', '#3ddc97', '#4cc9f0', '#c77dff', '#ff8c42', '#f72585', '#a3e635', '#ffffff', '#4361ee', '#ff99c8', '#00f5d4', '#e0b07a', '#9b5de5', '#fee440', '#2ec4b6', '#ff6b6b', '#b8f2e6', '#f15bb5', '#8ac926'];
+  function drawFace(ctx, img, dx, dy, R, color = '#e8c97a'){
     ctx.save();
     ctx.beginPath(); ctx.arc(dx, dy, R, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(10,14,22,.78)'; ctx.fill();
@@ -200,7 +202,8 @@
     }
     ctx.restore();
     ctx.beginPath(); ctx.arc(dx, dy, R, 0, Math.PI * 2);
-    ctx.lineWidth = 1.6; ctx.strokeStyle = '#e8c97a'; ctx.stroke(); ctx.lineWidth = 1;
+    ctx.lineWidth = Math.max(2.2, R * .24); ctx.strokeStyle = color; ctx.stroke();
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.beginPath(); ctx.arc(dx, dy, R + ctx.lineWidth + .6, 0, Math.PI * 2); ctx.stroke();
   }
   async function renderMap(data, mode){
     // 同名同等級（只是分在不同區域／樓層）的併成一列，點數加總
@@ -211,14 +214,16 @@
       if(hit) hit.points = hit.points.concat(r.points); else merged.set(key, { ...r, points: r.points.slice() });
     }
     const groups = [...merged.values()];
-    const LW = 1400, GAP = 24, COLW = 250, ROWH = 32;
+    const MAXW = 1400, GAP = 24, COLW = 250, ROWH = 32;
     const [cx0, cy0, cw0, ch0] = data.crop || [0, 0, data.width, data.height];
     // 圖例最多兩欄（種類很多才三欄）；地圖高度跟圖例一樣高，地圖盡量放大
     const cols = groups.length <= 14 ? 1 : groups.length <= 44 ? 2 : 3;
     const pw = cols * COLW + (cols - 1) * 12;
     const per = Math.max(1, Math.ceil(groups.length / cols));
     const lh = 30 + per * ROWH;
-    const k = Math.min((LW - PAD * 2 - pw - GAP) / cw0, Math.max(560, lh) / ch0);
+    const k = Math.min((MAXW - PAD * 2 - pw - GAP) / cw0, Math.max(560, lh) / ch0);
+    // 卡片寬度貼著地圖＋圖例，不留多餘空白
+    const LW = Math.ceil(Math.max(PAD * 2 + cw0 * k + GAP + pw, 760));
     const mw = cw0 * k, mh = ch0 * k;
     const top = PAD + 50;
     const body = Math.max(mh, lh);
@@ -255,7 +260,7 @@
       for(const [px, py] of row.points){
         const dx = mx + (px - cx0) * k, dy = y + (py - cy0) * k;
         if(dx < mx - R || dy < y - R || dx > mx + mw + R || dy > y + mh + R) continue;
-        drawFace(ctx, faces[i], dx, dy, R);
+        drawFace(ctx, faces[i], dx, dy, R, MAP_COLORS[i % MAP_COLORS.length]);
       }
     });
     ctx.restore();
@@ -269,7 +274,7 @@
       const c = Math.floor(i / per), r = i % per;
       const x = lx + c * (COLW + 12), yy = y + 30 + r * ROWH;
       ctx.fillStyle = r % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.025)'; rr(ctx, x, yy, COLW, ROWH - 2, 6); ctx.fill();
-      drawFace(ctx, faces[i], x + 16, yy + (ROWH - 2) / 2, 12);
+      drawFace(ctx, faces[i], x + 16, yy + (ROWH - 2) / 2, 11, MAP_COLORS[i % MAP_COLORS.length]);
       const cnt = `×${row.points.length}`;
       ctx.font = font(13, 600); const cw = ctx.measureText(cnt).width;
       ctx.fillStyle = C.rate; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(cnt, x + COLW - 8, yy + (ROWH - 2) / 2); ctx.textAlign = 'left';
