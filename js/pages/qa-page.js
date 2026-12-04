@@ -522,10 +522,11 @@
   const trainState = { filter: 'all' };
   // V850: 掛機路線。出生點位置、重生秒數取自遊戲地圖檔；data/training_walk.json 是地圖可走格
   // （8×8 圖上單位一格，樹、水、建築、牆都不能走），所有距離都照真的走得到的路算，牆後的怪打不到。
-  // 角色跑速與秒殺時間用大概值：跑速每秒約 9 圖上單位（約 2.3 個遊戲座標，依玩家在齊襄道的實際掛機推回），
+  // 角色跑速：一般玩家 185% 跑速，通寶花園實測每秒約 3.8～4.7 個遊戲座標（1 座標＝32 原始像素＝4 圖上單位），
+  // 規劃用每秒 4 座標＝16 圖上單位（V953；原本用齊襄道掛機推回的每秒約 2.3 座標，偏慢）。秒殺時間是大概值，
   // 每隻 1 秒。站樁＝走路一個畫面內打得到的怪；可定點的地圖再算「掛在 A、傳送大法定點在 B、每 60 秒
   // 傳送一次、從 B 沿路打回 A」。
-  const TR = { speed: 9, kill: 1, cycle: 60, stand: 100, reach: 45 };
+  const TR = { speed: 16, kill: 1, cycle: 60, stand: 100, reach: 45 };
   const walkCache = new Map();
   function walkGrid(walk, sid){
     if(walkCache.has(sid)) return walkCache.get(sid);
@@ -539,8 +540,14 @@
     return g;
   }
   // 從一格出發的走路距離（圖上單位，8 方向），超過 max 就停；回傳距離與來源格（畫路線用）
+  // 每個出生點都要算一次，地圖格很多；距離陣列重複使用，只把上次走過的格子還原（不用每次整張重建）
+  const walkBuf = { N: 0, dist: null, prev: null, touched: [] };
   function walkFrom(g, start, max){
-    const N = g.W * g.H, dist = new Float32Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1);
+    const N = g.W * g.H;
+    if(walkBuf.N < N){ walkBuf.N = N; walkBuf.dist = new Float32Array(N).fill(Infinity); walkBuf.prev = new Int32Array(N).fill(-1); walkBuf.touched = []; }
+    const { dist, prev } = walkBuf;
+    for(const c of walkBuf.touched){ dist[c] = Infinity; prev[c] = -1; }
+    const touched = walkBuf.touched = [start];
     const step = [[1, 0, 8], [-1, 0, 8], [0, 1, 8], [0, -1, 8], [1, 1, 11.3], [1, -1, 11.3], [-1, 1, 11.3], [-1, -1, 11.3]];
     const buckets = []; dist[start] = 0; buckets[0] = [start];
     for(let b = 0; b < buckets.length; b++){
@@ -553,6 +560,7 @@
           const n = ny * g.W + nx; if(!g.a[n]) continue;
           if(dx && dy && (!g.a[y * g.W + nx] || !g.a[ny * g.W + x])) continue; // 不切牆角
           const nd = d + w; if(nd > max || nd >= dist[n]) continue;
+          if(dist[n] === Infinity) touched.push(n);
           dist[n] = nd; prev[n] = c; (buckets[Math.floor(nd)] ||= []).push(n);
         }
       }
@@ -707,7 +715,7 @@
       <p class="muted">角色只能從等級 ${lv}～${hi} 的怪物拿到經驗。${intro}魔王不列入。</p>
       <div class="qaTrainTabs">${tabs}</div>
       ${top.length ? top.map(card).join('') : '<div class="empty">這個分類沒有等級在範圍內的怪物。</div>'}
-      <p class="muted qaTrainNote"><b>推薦練功位置僅供參考。</b>標「可能出現守關妖將」的終末之塔樓層，守關妖將會隨機出現，出現後約 1 小時不能掛，實際經驗會比顯示的少。有些地圖的怪在王被打死後就不再出現（例如終末之塔 36、63 樓），這些怪已從練功計算中排除，改列在「副本（不重生）」；標「有怪王死後消失」的地圖表示有部分怪是這樣。標「怪物不掉錢」的地點不能用修裝助手、難以長期掛機，排在其他地點後面。重生時間、出生點位置、障礙物與能否定點、能否自動掛機取自遊戲地圖檔與地圖設定；跑速與打怪時間是大概值（每隻約 1 秒秒殺），實際會依職業、裝備與技能不同。免服經驗 ×0.75、經驗符與活動倍率沒有算進去；終末之塔按樓層計算。點座標可在地圖上看位置；推薦點有人在掛時，可切到「同張地圖其他點」的備選點。</p></section>`;
+      <p class="muted qaTrainNote"><b>推薦練功位置僅供參考。</b>標「可能出現守關妖將」的終末之塔樓層，守關妖將會隨機出現，出現後約 1 小時不能掛，實際經驗會比顯示的少。有些地圖的怪在王被打死後就不再出現（例如終末之塔 36、63 樓），這些怪已從練功計算中排除，改列在「副本（不重生）」；標「有怪王死後消失」的地圖表示有部分怪是這樣。標「怪物不掉錢」的地點不能用修裝助手、難以長期掛機，排在其他地點後面。重生時間、出生點位置、障礙物與能否定點、能否自動掛機取自遊戲地圖檔與地圖設定；跑速以一般 185% 跑速計算（每秒約 4 個座標，實測值），打怪時間是大概值（每隻約 1 秒秒殺），實際會依職業、裝備與技能不同。免服經驗 ×0.75、經驗符與活動倍率沒有算進去；終末之塔按樓層計算。點座標可在地圖上看位置；推薦點有人在掛時，可切到「同張地圖其他點」的備選點。</p></section>`;
   }
   // V880: 收購價（data/item_trade.json：最高收購價與收購 NPC，只列地圖上找得到的 NPC）
   function tradeMoney(n){ n = Number(n) || 0; return n >= 10000 ? (Math.round(n / 100) / 100).toString().replace(/\.?0+$/, '') + '萬' : n.toLocaleString(); }
