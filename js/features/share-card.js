@@ -573,7 +573,10 @@
     }
     const el = sheet();
     // 從彈出視窗（<dialog>）按的話，要放進視窗裡才會蓋在視窗上面
-    const host = document.querySelector('dialog[open]') || document.body;
+    // 同時開著兩個視窗（例如地圖視窗上又開怪物預覽）時，要放進「按下按鈕的那個」視窗，才會蓋在最上面
+    // （iPhone Safari 點按鈕不會給焦點，所以用 app-core 記下的最後點擊位置）
+    const tapped = window.SZO_LAST_TAP?.isConnected ? window.SZO_LAST_TAP : document.activeElement;
+    const host = tapped?.closest?.('dialog[open]') || [...document.querySelectorAll('dialog[open]')].pop() || document.body;
     if(el.parentElement !== host) host.append(el);
     el.hidden = false;
     document.documentElement.classList.add('shareCardOpen');

@@ -117,6 +117,8 @@ async function ensureMallPageLoaded(){
 window.ensureMallPageLoaded = ensureMallPageLoaded;
 
 // V934 一頁式圖卡（js/features/share-card.js，第一次按才載入）
+// 圖卡視窗要放進「按下按鈕的那個」<dialog>，記下最後點擊的元素
+document.addEventListener('pointerdown',e=>{window.SZO_LAST_TAP=e.target;},true);
 async function openShareCard(kind,id){
  if(!window.SZO_SHARE_CARD)await loadScriptGroupOnce('share_card');
  window.SZO_SHARE_CARD?.open(kind,id);
