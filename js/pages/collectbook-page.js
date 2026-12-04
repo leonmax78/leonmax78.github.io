@@ -472,7 +472,7 @@
       if(matches.length){
         matches.forEach(({ d, index }) => {
           usedReverse.add(index);
-          rows.push({ name: d.monster || name, locations: d.locations || [], level: d.level || '', rate: d.rate, fromReverse: true });
+          rows.push({ name: d.monster || name, locations: d.locations || [], level: d.level || '', rate: d.rate, prev: d.prev, fromReverse: true });
         });
       }else{
         rows.push({ name, locations: [] });
@@ -480,7 +480,7 @@
     });
     reverse.forEach((d, index) => {
       if(usedReverse.has(index)) return;
-      rows.push({ name: d.monster || '', locations: d.locations || [], level: d.level || '', rate: d.rate, fromReverse: true });
+      rows.push({ name: d.monster || '', locations: d.locations || [], level: d.level || '', rate: d.rate, prev: d.prev, fromReverse: true });
     });
     const uniqRows = [];
     const seen = new Set();
@@ -490,7 +490,7 @@
       const key = name + '|' + (row.locations || []).join('、') + '|' + (row.level || '') + '|' + (row.rate ?? '');
       if(seen.has(key)) return;
       seen.add(key);
-      uniqRows.push({ name, locations: row.locations || [], level: row.level || '', rate: row.rate });
+      uniqRows.push({ name, locations: row.locations || [], level: row.level || '', rate: row.rate, prev: row.prev });
     });
     uniqRows.sort((a,b) => {
       const ar = Number(a.rate);
@@ -506,6 +506,7 @@
       const loc = (row.locations || []).filter(Boolean).join('、');
       const meta = [];
       if(row.rate !== undefined && row.rate !== null && row.rate !== '') meta.push(Number(row.rate).toFixed(6) + '%');
+      else if(row.prev != null) meta.push(formatRate(null, row.prev));
       return `<div class="collectDropItem"><span class="collectDropName">${escHtml(row.name)}</span>${meta.length ? `<span class="collectDropInfo">${escHtml(meta.join('｜'))}</span>` : ''}${loc ? `<span class="collectDropLoc">${escHtml(loc)}</span>` : ''}</div>`;
     }).join('')}</div>`;
   }
@@ -521,7 +522,9 @@
       <button class="collectReverseBtn primary" type="button" data-collect-reverse="${escHtml(row.itemId)}">查看掉落資訊<small>共 ${dropCount} 筆掉落資料</small></button>
     </div>`;
   }
-  function formatRate(value){
+  function formatRate(value, prev){
+    // 10/29 改版的怪物新機率未公布：列改版前機率參考，沒有舊機率＝改版新增
+    if(value === null || value === undefined) return prev != null && Number.isFinite(Number(prev)) ? Number(prev).toFixed(6) + '%（改版前）' : '-';
     const num = Number(value);
     return Number.isFinite(num) ? num.toFixed(6) + '%' : '-';
   }
@@ -593,6 +596,7 @@
             monster: getDropMonsterName(enriched),
             level: getDropMonsterLevel(enriched),
             rate: drop?.rate,
+            prev: drop?.prev,
             locations: getDropMonsterLocations(enriched)
           };
         }).filter(drop => drop.monster);
@@ -623,7 +627,7 @@
         <tbody>${reverse.map(drop => `<tr>
           <td>${escHtml(drop.monster || '-')}</td>
           <td>${escHtml((drop.locations || []).filter(Boolean).join('、') || '沒有位置資料')}</td>
-          <td>${escHtml(formatRate(drop.rate))}</td>
+          <td>${escHtml(formatRate(drop.rate, drop.prev))}</td>
         </tr>`).join('')}</tbody>
       </table></div>`;
     }
@@ -667,7 +671,7 @@
                 ? `<button type="button" class="collectNestedReverseBtn" data-collect-nested-reverse="${escHtml(sourceItemId)}" data-collect-parent="${escHtml(row.itemId || '')}">掉落位置</button>`
                 : `<div class="collectReverseCompactLoc">${locHtml}</div>`}
             </div>
-            <div class="collectReverseCompactRate">${escHtml(formatRate(drop.rate))}</div>
+            <div class="collectReverseCompactRate">${escHtml(formatRate(drop.rate, drop.prev))}</div>
           </div>`;
         }).join('')}</div>`;
     }

@@ -162,7 +162,7 @@
       if(reader)reader.innerHTML='<section class="card"><button class="backBtn" onclick="goBackToPrevious(\''+escHtml(backView)+'\')">← 返回查詢</button><h1>找不到道具</h1><div class="empty">ID '+escHtml(itemId)+' 不在 ITEM.INI 裡。</div></section>';
       return;
     }
-    const arr=(revObj[itemId]||[]).slice().sort(function(a,b){return (Number(b.rate)||0)-(Number(a.rate)||0)});
+    const arr=(revObj[itemId]||[]).slice().sort(function(a,b){return (Number(b.rate??b.prev)||0)-(Number(a.rate??a.prev)||0)});
     window.v86LastView=backView;
     try{history.pushState({app:'detail',view:'reverse'},'',location.pathname+location.search);}catch(e){}
     const rows=arr.map(function(x){
@@ -171,7 +171,7 @@
       return '<tr data-monster="'+escHtml(m.ID||'')+'">'
         + '<td>'+escHtml(mn)+'</td>'
         + '<td>'+escHtml(m.Level||'')+'</td>'
-        + '<td>'+escHtml((Number(x.rate)||0).toFixed(6))+'%</td>'
+        + '<td>'+escHtml(x.rate==null?(x.prev!=null?Number(x.prev).toFixed(6)+'%（改版前）':'新增・機率未公布'):(Number(x.rate)||0).toFixed(6)+'%')+'</td>'
         + '<td>'+escHtml(locSafe(mn)||'')+'</td>'
         + '</tr>';
     }).join('');
@@ -348,7 +348,7 @@
     }catch(e){}
     const target=shard[id]||[];
     const mapped=(target||[]).map(function(row){
-      return {monster:{ID:row.monsterId,Name:row.monsterName},monsterId:row.monsterId,monsterName:row.monsterName,rate:row.rate==null?null:Number(row.rate),weight:Number(row.weight)||0,revision:row.revision};
+      return {monster:{ID:row.monsterId,Name:row.monsterName},monsterId:row.monsterId,monsterName:row.monsterName,rate:row.rate==null?null:Number(row.rate),prev:row.prev==null?null:Number(row.prev),weight:Number(row.weight)||0,revision:row.revision};
     });
     try{dropReverse[id]=mapped;}catch(e){}
     window.dropReverse=window.dropReverse||{};
@@ -369,8 +369,9 @@
     return true;
   }
   window.ensureReverseItemDataLoaded=ensureReverseItemDataLoaded;
-  function formatRate(rate){
-    if(rate==null)return '改版機率待確認';
+  function formatRate(rate,prev){
+    // 10/29 改版的怪物：新機率未公布，列改版前（舊客戶端）機率參考；沒有舊機率＝改版新增的道具
+    if(rate==null)return prev!=null?Number(prev).toFixed(6)+'%（改版前）':'新增・機率未公布';
     const n=Number(rate)||0;
     return n.toFixed(6)+'%';
   }
@@ -379,7 +380,7 @@
     const name=row.monsterName || nameOfSafe(m);
     const mid=row.monsterId || m.ID || m.id || '';
     const linkedItem=row.boxId ? {ID:row.boxId} : null;
-    const rate=formatRate(row.rate);
+    const rate=formatRate(row.rate,row.prev);
     if(linkedItem){
       return '<div class="reverseDropCard reverseDropCardLinked">'
         + '<div class="reverseDropMain">'
@@ -429,7 +430,7 @@
     await ensureReverseItemDataLoaded(itemId);
     const it=itemLiteById(itemId);
     if(!it)throw Error('找不到這個道具');
-    const rows=window.szoBoxSourceRows(getDropReverse()[itemId]||[]).sort((a,b)=>(Number(b.rate)||0)-(Number(a.rate)||0));
+    const rows=window.szoBoxSourceRows(getDropReverse()[itemId]||[]).sort((a,b)=>(Number(b.rate??b.prev)||0)-(Number(a.rate??a.prev)||0));
     return '<h2>'+escHtml(nameOfSafe(it))+'</h2><p>取得來源｜共 '+rows.length+' 筆</p>'
       +sameMapHtml(rows)
       +'<div class="reverseDropList">'+(rows.map(row=>renderReverseCard(row,itemId,'reverse')).join('')||'<p>沒有掉落資料。</p>')+'</div>';
@@ -446,7 +447,7 @@
       if(reader)reader.innerHTML='<section class="card"><button class="backBtn" onclick="goBackToPrevious(\''+escHtml(backView)+'\')">← 返回查詢</button><h1>找不到道具</h1><div class="empty">ID '+escHtml(itemId)+' 不在 ITEM.INI 資料內。</div></section>';
       return;
     }
-    const arr=window.szoBoxSourceRows(getDropReverse()[itemId]||[]).sort(function(a,b){return (Number(b.rate)||0)-(Number(a.rate)||0)});
+    const arr=window.szoBoxSourceRows(getDropReverse()[itemId]||[]).sort(function(a,b){return (Number(b.rate??b.prev)||0)-(Number(a.rate??a.prev)||0)});
     window.v86LastView=backView;
     if(!skipPush)try{history.pushState({app:'detail',view:'reverse',szoReturn:returnKey,szoDetail:{kind:'reverse',id:itemId}},'',location.pathname+location.search);}catch(e){}
     let parentButton='';
