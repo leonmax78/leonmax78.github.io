@@ -186,102 +186,90 @@
     return canvas;
   }
 
-  // ---- 地圖怪物分布：地圖縮圖＋每種怪物一個顏色的編號點，下方列圖例 ----
-  const MAP_COLORS = ['#ff5d5d', '#ffb547', '#ffe45c', '#7be07b', '#4fd1c5', '#5cb8ff', '#9d8cff', '#e27bff', '#ff7eb6', '#d9b77a', '#b5f04a', '#ff8a3d', '#ffffff', '#00e0ff', '#c0c0c0', '#ffd1a8', '#a8ffcf', '#c8a8ff', '#ff3db8', '#8fd14f'];
-  const MAP_ROWS = 30;
+  // ---- 地圖怪物分布（橫式）：每個出生點畫怪物頭像縮圖，每種怪物在最靠中間的點旁標一次名字 ----
   async function renderMap(data, mode){
     const groups = (mode === 'sel' && data.selected.length ? data.selected : data.all);
-    const shown = groups.slice(0, MAP_ROWS), more = groups.length - shown.length;
-    const crop = data.crop || [0, 0, data.width, data.height];
-    const [cx0, cy0, cw0, ch0] = crop;
-    const k = Math.min((W - PAD * 2) / cw0, 600 / ch0);
-    const mw = cw0 * k, mh = ch0 * k, mx = (W - mw) / 2;
-    const rowH = 42;
-    let H = PAD + 28 + 36 + 24 + 14 + mh;
-    H += 20 + 32 + Math.max(1, shown.length) * rowH + (more > 0 ? 30 : 0) + 30 + 46;
+    const LW = 1000;                                        // 橫式卡寬
+    const [cx0, cy0, cw0, ch0] = data.crop || [0, 0, data.width, data.height];
+    const k = Math.min((LW - PAD * 2) / cw0, 620 / ch0);
+    const mw = cw0 * k, mh = ch0 * k, mx = (LW - mw) / 2;
+    const top = PAD + 50;
+    const H = top + mh + 12 + 22 + 46;
     const canvas = document.createElement('canvas');
-    canvas.width = W * S; canvas.height = Math.ceil(H * S);
+    canvas.width = LW * S; canvas.height = Math.ceil(H * S);
     const ctx = canvas.getContext('2d');
     ctx.scale(S, S);
-    const g = ctx.createRadialGradient(W / 2, 0, 10, W / 2, 0, H);
+    const g = ctx.createRadialGradient(LW / 2, 0, 10, LW / 2, 0, H * 1.4);
     g.addColorStop(0, '#1d2b44'); g.addColorStop(.55, '#0f1828'); g.addColorStop(1, '#0b1220');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = C.goldLine; ctx.lineWidth = 1; rr(ctx, 10.5, 10.5, W - 21, H - 21, 14); ctx.stroke();
-    const [mapImg, ...faces] = await Promise.all([loadImg(data.image), ...shown.map(r => loadImg(r.portrait))]);
-    let y = PAD;
-    ctx.textBaseline = 'top';
-    ctx.fillStyle = C.gold; ctx.font = font(13, 600); ctx.fillText('地圖怪物分布'.split('').join(' '), PAD, y);
-    y += 28;
-    ctx.fillStyle = C.white; ctx.font = font(28, 800); ctx.fillText(fit(ctx, data.stageName, W - PAD * 2), PAD, y);
-    y += 36;
+    ctx.fillStyle = g; ctx.fillRect(0, 0, LW, H);
+    ctx.strokeStyle = C.goldLine; ctx.lineWidth = 1; rr(ctx, 10.5, 10.5, LW - 21, H - 21, 14); ctx.stroke();
+    const [mapImg, ...faces] = await Promise.all([loadImg(data.image), ...groups.map(r => loadImg(r.portrait))]);
+    // 標題列：左邊地圖名，右邊統計
+    ctx.textBaseline = 'alphabetic';
     const pts = groups.reduce((n, r) => n + r.points.length, 0);
-    ctx.fillStyle = C.muted; ctx.font = font(14);
-    ctx.fillText(groups.length ? `怪物 ${groups.length} 種・出生點 ${pts} 個${mode === 'sel' && data.selected.length && data.selected.length < data.all.length ? `（已勾選，全圖共 ${data.all.length} 種）` : ''}` : '這張地圖沒有怪物', PAD, y);
-    y += 24 + 14;
+    ctx.fillStyle = C.gold; ctx.font = font(13, 600); ctx.fillText('地圖怪物分布'.split('').join(' '), PAD, PAD + 14);
+    ctx.fillStyle = C.white; ctx.font = font(26, 800); ctx.fillText(fit(ctx, data.stageName, LW * .55), PAD, PAD + 44);
+    ctx.fillStyle = C.muted; ctx.font = font(14); ctx.textAlign = 'right';
+    ctx.fillText(groups.length ? `怪物 ${groups.length} 種・出生點 ${pts} 個${mode === 'sel' && data.selected.length && data.selected.length < data.all.length ? `（已勾選，全圖 ${data.all.length} 種）` : ''}` : '這張地圖沒有怪物', LW - PAD, PAD + 42);
+    ctx.textAlign = 'left';
     // 地圖
+    const y = top;
     ctx.save(); rr(ctx, mx, y, mw, mh, 10); ctx.clip();
     ctx.fillStyle = '#000'; ctx.fillRect(mx, y, mw, mh);
     if(mapImg){
       const sx = mapImg.width / data.width, sy = mapImg.height / data.height;
       ctx.drawImage(mapImg, cx0 * sx, cy0 * sy, cw0 * sx, ch0 * sy, mx, y, mw, mh);
     }
-    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(mx, y, mw, mh);
-    const dense = pts > 260;
-    const r = dense ? 4 : 7;
-    // 先畫後面的，讓清單前面的怪物點蓋在上面
-    for(let i = shown.length - 1; i >= 0; i--){
-      const color = MAP_COLORS[i % MAP_COLORS.length];
-      for(const [px, py] of shown[i].points){
-        const dx = mx + (px - cx0) * k, dy = y + (py - cy0) * k;
-        if(dx < mx - r || dy < y - r || dx > mx + mw + r || dy > y + mh + r) continue;
-        ctx.beginPath(); ctx.arc(dx, dy, r, 0, Math.PI * 2);
-        ctx.fillStyle = color; ctx.fill();
-        ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.stroke();
-        if(!dense){
-          ctx.fillStyle = '#111'; ctx.font = font(i >= 9 ? 7.5 : 9, 800); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(String(i + 1), dx, dy + .5);
-          ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(mx, y, mw, mh);
+    const R = pts > 260 ? 9 : pts > 120 ? 11 : 13;
+    const at = ([px, py]) => [mx + (px - cx0) * k, y + (py - cy0) * k];
+    const inside = ([dx, dy]) => dx >= mx - R && dy >= y - R && dx <= mx + mw + R && dy <= y + mh + R;
+    // 頭像縮圖：先畫等級高的，讓低等（通常數量多）的不被蓋住也無妨；同一點重疊時後畫的在上
+    groups.forEach((row, i) => {
+      for(const p of row.points){
+        const [dx, dy] = at(p);
+        if(!inside([dx, dy])) continue;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(dx, dy, R, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(10,14,22,.78)'; ctx.fill();
+        ctx.clip();
+        if(faces[i]){
+          const img = faces[i], s = Math.min((R * 2.3) / img.width, (R * 2.3) / img.height);
+          ctx.imageSmoothingEnabled = img.width > R * 3;
+          ctx.drawImage(img, dx - img.width * s / 2, dy - img.height * s / 2 + R * .1, img.width * s, img.height * s);
+          ctx.imageSmoothingEnabled = true;
         }
-      }
-    }
-    ctx.restore();
-    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(201,168,92,.45)'; rr(ctx, mx + .5, y + .5, mw - 1, mh - 1, 10); ctx.stroke();
-    y += mh + 20;
-    // 圖例
-    ctx.fillStyle = C.gold; ctx.font = font(15, 700); ctx.fillText('怪物圖例', PAD, y + 2);
-    ctx.fillStyle = C.dim; ctx.font = font(12); ctx.textAlign = 'right'; ctx.fillText('點的顏色／編號對照下表', W - PAD, y + 4); ctx.textAlign = 'left';
-    y += 32;
-    const lw = W - PAD * 2;
-    ctx.save(); rr(ctx, PAD, y, lw, Math.max(1, shown.length) * rowH, 12); ctx.clip();
-    if(!shown.length){ ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fillRect(PAD, y, lw, rowH); ctx.fillStyle = C.muted; ctx.font = font(14); ctx.fillText('沒有怪物', PAD + 14, y + 12); }
-    shown.forEach((row, i) => {
-      const yy = y + i * rowH;
-      ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.025)'; ctx.fillRect(PAD, yy, lw, rowH);
-      ctx.beginPath(); ctx.arc(PAD + 20, yy + rowH / 2, 10, 0, Math.PI * 2);
-      ctx.fillStyle = MAP_COLORS[i % MAP_COLORS.length]; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.lineWidth = 1;
-      ctx.fillStyle = '#111'; ctx.font = font(11, 800); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), PAD + 20, yy + rowH / 2 + .5);
-      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      drawPixel(ctx, faces[i], PAD + 38, yy + 5, 32);
-      const right = `${row.points.length} 點`;
-      ctx.font = font(14); const rw = ctx.measureText(right).width;
-      ctx.fillStyle = C.rate; ctx.textAlign = 'right'; ctx.fillText(right, W - PAD - 12, yy + 12); ctx.textAlign = 'left';
-      const lv = row.level ? ` Lv.${row.level}` : '';
-      ctx.fillStyle = C.text; ctx.font = font(15);
-      const nameText = fit(ctx, row.name + lv, lw - 90 - rw - 20);
-      ctx.fillText(nameText, PAD + 80, yy + 11);
-      if(row.area){
-        const nx = PAD + 80 + ctx.measureText(nameText).width + 8;
-        ctx.fillStyle = C.dim; ctx.font = font(12);
-        const room = W - PAD - 12 - rw - 10 - nx;
-        if(room > 30) ctx.fillText(fit(ctx, row.area, room), nx, yy + 14);
+        ctx.restore();
+        ctx.beginPath(); ctx.arc(dx, dy, R, 0, Math.PI * 2);
+        ctx.lineWidth = 1.6; ctx.strokeStyle = '#e8c97a'; ctx.stroke();
       }
     });
+    // 名字：每種怪物標一次，放在最靠近該種怪物中心的出生點旁，跟已放的名字重疊就換邊或略過
+    const placed = [];
+    const hit = (a) => placed.some(b => a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1]);
+    ctx.font = font(12.5, 700); ctx.textBaseline = 'middle';
+    groups.forEach(row => {
+      const ps = row.points.map(at).filter(inside);
+      if(!ps.length) return;
+      const cx = ps.reduce((s, p) => s + p[0], 0) / ps.length, cy = ps.reduce((s, p) => s + p[1], 0) / ps.length;
+      const [dx, dy] = ps.reduce((b, p) => Math.hypot(p[0] - cx, p[1] - cy) < Math.hypot(b[0] - cx, b[1] - cy) ? p : b);
+      const text = `${row.name}${row.level ? ' ' + row.level : ''}`;
+      const tw = ctx.measureText(text).width + 10, th = 19;
+      const spots = [[dx - tw / 2, dy + R + 2], [dx - tw / 2, dy - R - 2 - th], [dx + R + 3, dy - th / 2], [dx - R - 3 - tw, dy - th / 2]];
+      const box = spots.map(([x0, y0]) => [Math.max(mx + 2, Math.min(mx + mw - tw - 2, x0)), Math.max(y + 2, Math.min(y + mh - th - 2, y0)), tw, th]).find(b => !hit(b));
+      if(!box) return;
+      placed.push(box);
+      ctx.fillStyle = 'rgba(8,10,16,.82)'; rr(ctx, box[0], box[1], tw, th, 5); ctx.fill();
+      ctx.strokeStyle = 'rgba(232,201,122,.55)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#fff3d0'; ctx.fillText(text, box[0] + 5, box[1] + th / 2 + .5);
+    });
+    ctx.textBaseline = 'top';
     ctx.restore();
-    ctx.strokeStyle = 'rgba(255,255,255,.08)'; rr(ctx, PAD + .5, y + .5, lw - 1, Math.max(1, shown.length) * rowH - 1, 12); ctx.stroke();
-    y += Math.max(1, shown.length) * rowH;
-    if(more > 0){ ctx.fillStyle = C.muted; ctx.font = font(13); ctx.fillText(`其餘 ${more} 種沒畫進來，可在網站地圖勾選要的怪物再做圖卡`, PAD + 4, y + 10); y += 30; }
-    ctx.fillStyle = C.dim; ctx.font = font(12); ctx.fillText('出生點位置依遊戲客戶端資料，實際以遊戲內為準', PAD, y + 12);
-    await drawFoot(ctx, W, H, footDate());
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(201,168,92,.45)'; rr(ctx, mx + .5, y + .5, mw - 1, mh - 1, 10); ctx.stroke();
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = C.dim; ctx.font = font(12); ctx.textAlign = 'center';
+    ctx.fillText('名字旁數字為等級・出生點依遊戲客戶端資料，實際以遊戲內為準', LW / 2, top + mh + 12); ctx.textAlign = 'left';
+    await drawFoot(ctx, LW, H, footDate());
     return canvas;
   }
 
