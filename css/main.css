@@ -5443,3 +5443,7 @@ html.shareCapturing .shareCardBtn,html.shareCapturing .gemBatch,html.shareCaptur
 html.shareCapturing .tableWrap{overflow:visible!important;max-height:none!important}
 html.shareCapturing .jsGameNear{display:none!important}
 html.shareCapturing .jsGameFace.on{box-shadow:none!important}
+.mapTitleRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mapTitleRow h1{margin-bottom:0}
+.mapTitleRow .shareCardBtn.inline{margin:0}
+.shareCardModes .shareCardModeGap{flex:0 0 8px}

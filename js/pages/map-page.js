@@ -1084,7 +1084,7 @@
       return rows.map(r=>`<option value="${r.key}" ${r.key===selectedKey?'selected':''}>${htmlEscape(r.label)}</option>`);
     }).join('')}</optgroup>`;
     reader.innerHTML = `<section class="card mapPage">
-      <h1>地圖查詢</h1>
+      <div class="mapTitleRow"><h1>地圖查詢</h1><button type="button" class="shareCardBtn inline" data-map-card title="把這張地圖的怪物分布做成一張圖，可存到手機或分享">📷 怪物分布圖卡</button></div>
       <div class="mapToolbar">
         <label>搜尋地圖 / 怪物 / NPC
           <input id="mapSearchInput" value="${htmlEscape(state.query)}" placeholder="例如：京城、大山犬、敖姬">
@@ -1132,7 +1132,6 @@
               <button type="button" class="ghost mapToolBtn" data-map-fit title="整張地圖縮放到可見範圍">整張地圖</button>
               <button type="button" class="ghost mapToolBtn" data-map-fill title="地圖填滿整個框，超出部分可拖曳查看">填滿畫面</button>
               <button type="button" class="ghost mapToolBtn mapMaxBtn" data-map-max aria-pressed="${state.maximized ? 'true' : 'false'}" title="${state.maximized ? '結束放大（Esc）' : '地圖佔滿整個視窗'}">${state.maximized ? '結束放大' : '放大地圖'}</button>
-              <button type="button" class="ghost mapToolBtn" data-map-card title="把這張地圖的怪物分布做成一張圖，可存到手機或分享">📷 存成圖卡</button>
               <details class="mapLegend"><summary class="ghost mapToolBtn">圖例</summary><div class="mapLegendBox">
                 <div><span class="mlIcon">${EXIT_ARROW}</span><b>往○○</b>走過去就換地圖，點一下開啟那張地圖</div>
                 <div><span class="mlIcon">${PORTAL_ICON}</span><b>傳送：○○</b>對話後傳送的地點</div>
