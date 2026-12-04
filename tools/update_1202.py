@@ -78,7 +78,7 @@ def rebuild_drop_reverse(monsters):
             entries[:] = [e for e in entries if not (str(e['monsterId']) == row['ID'] and iid in row['RemovedDrops'])]
             for entry in entries:
                 if str(entry['monsterId']) == row['ID']:
-                    entry.update(rate=None, revision=row['DropRevision'])
+                    entry.update(prev=entry.get('rate'), rate=None, revision=row['DropRevision'])  # prev＝改版前機率（參考用）
         for iid in row['AnnouncedDrops']:
             if not any(str(e['monsterId']) == row['ID'] for e in reverse.get(iid, [])):
                 reverse.setdefault(iid, []).append({'monsterId': row['ID'], 'monsterName': row['Name'], 'rate': None, 'weight': None, 'revision': row['DropRevision']})

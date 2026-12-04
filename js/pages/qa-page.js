@@ -53,8 +53,9 @@
     if(wan) return `${wan}萬${rest ? rest : ''}兩`;
     return `${n}兩`;
   }
-  function rateText(rate){
-    if(rate==null)return '改版機率待確認';
+  // 10/29 改版的怪物：新機率未公布，prev＝改版前（舊客戶端）機率，標「改版前」供參考；沒有 prev＝改版新增的道具
+  function rateText(rate, prev){
+    if(rate==null)return prev!=null&&Number.isFinite(Number(prev)) ? `${Number(prev).toFixed(6)}%（改版前）` : '新增・機率未公布';
     const n = Number(rate);
     return Number.isFinite(n) ? `${n.toFixed(6)}%` : '';
   }
@@ -223,8 +224,8 @@
     const [drops, locs, talk, ex, quests] = await Promise.all([safe(dropShard(id)), safe(shopLocations()), safe(json('talk')), safe(json('exchanges')), safe(json('quests'))]);
     const out = { id, name, drops: [], shops: [], gifts: [], exchanges: [], quests: [], crafts: [] };
     // 怪物掉落 (a 錦囊/福袋 "monster" is really an item you open)
-    for(const d of window.szoBoxSourceRows(drops || []).sort((a, b) => (Number(b.rate) || 0) - (Number(a.rate) || 0))){
-      out.drops.push({ mid: String(d.monsterId), name: d.monsterName, rate: d.rate, boxId: d.boxId || '' });
+    for(const d of window.szoBoxSourceRows(drops || []).sort((a, b) => (Number(b.rate ?? b.prev) || 0) - (Number(a.rate ?? a.prev) || 0))){
+      out.drops.push({ mid: String(d.monsterId), name: d.monsterName, rate: d.rate, prev: d.prev, boxId: d.boxId || '' });
     }
     // 商店販賣
     const seenShop = new Set();
@@ -286,7 +287,7 @@
     const lines = {
       drops: r => `<div class="qaLine"><span class="qaLineMain">${r.boxId
           ? `<button type="button" class="qaLink" data-qa-preview-item="${html(r.boxId)}">${html(r.name)}</button><small>開啟取得</small>`
-          : `<button type="button" class="qaLink" data-qa-src-monster="${html(r.mid)}" data-qa-src-item="${html(src.id)}">${html(r.name)}</button>`}</span><span class="qaLineGet">${html(rateText(r.rate))}</span></div>`,
+          : `<button type="button" class="qaLink" data-qa-src-monster="${html(r.mid)}" data-qa-src-item="${html(src.id)}">${html(r.name)}</button>`}</span><span class="qaLineGet">${html(rateText(r.rate, r.prev))}</span></div>`,
       shops: r => `<div class="qaLine"><span class="qaLineMain"><button type="button" class="qaLink" data-qa-src-npcshop="${html(r.stageId)}:${html(r.npcId)}">${html(r.npcName)}</button><small>${html(r.stageName)}</small>${r.conds.length ? `<small class="qaCond">${html(r.conds.join('、'))}</small>` : ''}</span><span class="qaLineGet">${html(money(r.price))}</span></div>`,
       gifts: r => `<div class="qaLine"><span class="qaLineMain"><button type="button" class="qaLink" data-qa-npc-talk="${html(r.key)}">${html(r.npcName)}</button>${r.stageName ? `<small>${html(r.stageName)}</small>` : ''}${r.count > 1 ? `<small>${r.count} 段對話</small>` : ''}</span><span class="qaLineGet">對話取得</span></div>`,
       exchanges: r => {
@@ -367,14 +368,14 @@
       <div class="qaTitleWithIcon">${img ? `<img src="${html(img)}" alt="">` : ''}<div><h2>${html(itemName(item))} 掉落</h2><div class="qaAnswerMeta">ID ${html(id)} / 共 ${rows.length} 筆${rows.length >= 12 ? '（先顯示前 12 筆）' : ''}</div></div></div>
       ${matches.length > 1 ? suggestionBlock('你是不是想找：', matches, itemName, 'qa-item-suggest') : ''}
       ${rows.length ? `<div class="qaList">${await Promise.all(rows.map(async drop => {
-        if(drop.boxId) return `<div class="qaRow"><strong>${html(drop.monsterName)}</strong><span>開箱取得</span><b>${html(rateText(drop.rate))}</b><div class="qaRowActions">${chip('道具資訊', `data-qa-item="${html(drop.boxId)}"`)}</div></div>`;
+        if(drop.boxId) return `<div class="qaRow"><strong>${html(drop.monsterName)}</strong><span>開箱取得</span><b>${html(rateText(drop.rate, drop.prev))}</b><div class="qaRowActions">${chip('道具資訊', `data-qa-item="${html(drop.boxId)}"`)}</div></div>`;
         const monster = byId.get(String(drop.monsterId)) || { ID:drop.monsterId, Name:drop.monsterName };
         const loc = await locationForMonster(monsterName(monster));
         const locs = String(loc || '').split(/[、,]/).map(x => x.trim()).filter(Boolean);
         return `<div class="qaRow">
           <strong>${html(monsterName(monster))}</strong>
           <span>${locs.length ? locs.slice(0,3).map(x => html(x)).join('、') : '沒有位置資料'}</span>
-          <b>${html(rateText(drop.rate))}</b>
+          <b>${html(rateText(drop.rate, drop.prev))}</b>
           <div class="qaRowActions">${locs.slice(0,2).map(x => mapChip(x, monsterName(monster))).join('')}${monsterChip(monster)}</div>
         </div>`;
       })).then(x => x.join(''))}</div>` : '<div class="empty">目前沒有掉落資料。</div>'}

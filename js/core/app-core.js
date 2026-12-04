@@ -781,7 +781,7 @@ function buildDataIndexesFromJson(prebuiltReverse){
   for(const [itemId,rows] of Object.entries(prebuiltReverse)){
    dropReverse[String(itemId)]=(rows||[]).map(row=>{
     const monster=monsterById[String(row.monsterId)]||{ID:row.monsterId,Name:row.monsterName};
-    return {monster,rate:row.rate==null?null:Number(row.rate),weight:Number(row.weight)||0,revision:row.revision};
+    return {monster,rate:row.rate==null?null:Number(row.rate),prev:row.prev==null?null:Number(row.prev),weight:Number(row.weight)||0,revision:row.revision};
    }).filter(x=>x.monster);
   }
  }else{
