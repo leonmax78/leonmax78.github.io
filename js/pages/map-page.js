@@ -387,7 +387,7 @@
   window.szoMapShareData = function(){
     const stage = currentStage();
     if(!stage) return null;
-    const pack = g => ({ name: g.name || '未命名', level: g.level || '', area: markerAreaLabel(g), portrait: markerImage(Object.assign({ kind: 'monster' }, g)), points: g.points.map(p => [Number(p.x) || 0, Number(p.y) || 0]) });
+    const pack = g => ({ id: String(g.id || ''), name: g.name || '未命名', level: g.level || '', area: markerAreaLabel(g), portrait: markerImage(Object.assign({ kind: 'monster' }, g)), points: g.points.map(p => [Number(p.x) || 0, Number(p.y) || 0]) });
     const groups = monsterGroups(stage, 'monsters');
     const w = Number(stage.width) || 1, h = Number(stage.height) || 1;
     let crop = null;
