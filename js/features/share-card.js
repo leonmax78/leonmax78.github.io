@@ -214,7 +214,12 @@
       if(hit) hit.points = hit.points.concat(r.points); else merged.set(key, { ...r, points: r.points.slice() });
     }
     const groups = [...merged.values()];
-    const MAXW = 1400, GAP = 24, COLW = 250, ROWH = 32;
+    const MAXW = 1500, GAP = 24, COLW = 300, ROWH = 32;
+    // 經驗值：從怪物搜尋索引（search_monsters）用怪物 ID 查
+    const idx = window.SZO_DATA_BUNDLES?.search_monsters?.monsters || window.SZO_DATA_BUNDLES?.search_index?.monsters || [];
+    // 經驗寫短：990萬、1.2億（萬以下照原數字）
+    const expShort = v => { const n = num(v); if(n === null) return String(v); return n >= 1e8 ? `${+(n / 1e8).toFixed(2)}億` : n >= 1e4 ? `${+(n / 1e4).toFixed(n >= 1e6 ? 0 : 1)}萬` : n.toLocaleString('en-US'); };
+    const expOf = new Map(idx.map(m => [String(m.id), m.exp]));
     const [cx0, cy0, cw0, ch0] = data.crop || [0, 0, data.width, data.height];
     // 圖例最多兩欄（種類很多才三欄）；地圖高度跟圖例一樣高，地圖盡量放大
     const cols = groups.length <= 14 ? 1 : groups.length <= 44 ? 2 : 3;
@@ -278,7 +283,8 @@
       const cnt = `×${row.points.length}`;
       ctx.font = font(13, 600); const cw = ctx.measureText(cnt).width;
       ctx.fillStyle = C.rate; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(cnt, x + COLW - 8, yy + (ROWH - 2) / 2); ctx.textAlign = 'left';
-      const lv = row.level ? `Lv.${row.level}` : '';
+      const ex = expOf.get(String(row.id));
+      const lv = [row.level ? `Lv.${row.level}` : '', ex != null && ex !== '' ? `經驗 ${expShort(ex)}` : ''].filter(Boolean).join('・');
       ctx.font = font(12); const lvw = lv ? ctx.measureText(lv).width + 6 : 0;
       ctx.fillStyle = C.text; ctx.font = font(14);
       const nm = fit(ctx, row.name, COLW - 36 - cw - 14 - lvw);
@@ -543,7 +549,8 @@
     el.querySelector('.shareCardPreview').innerHTML = '<div class="shareCardLoading">圖卡產生中…</div>';
     // 掉落／內容物要用道具名稱與圖示，先確定道具資料已載入
     try {
-      if(kind === 'monster' && typeof syncMonsterItemDataForDrops === 'function' && !syncMonsterItemDataForDrops() && typeof ensureMonsterDropItemNames === 'function') await ensureMonsterDropItemNames(id);
+      if(kind === 'map'){ if(typeof ensureMonsterSearchIndexLoaded === 'function') await ensureMonsterSearchIndexLoaded(); }
+      else if(kind === 'monster' && typeof syncMonsterItemDataForDrops === 'function' && !syncMonsterItemDataForDrops() && typeof ensureMonsterDropItemNames === 'function') await ensureMonsterDropItemNames(id);
       else if(kind !== 'map' && typeof ensureItemDataLoaded === 'function' && !Object.keys(itemIdx()).length) await ensureItemDataLoaded();
     } catch(e) {}
     await build();
