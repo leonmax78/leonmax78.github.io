@@ -189,11 +189,18 @@
   // ---- 地圖怪物分布（橫式）：左邊地圖只畫怪物頭像縮圖，右邊列圖例（頭像、名字、等級、點數） ----
   // 每種怪物一個圈的顏色（照圖例順序），顏色彼此差很多，深色地圖上也看得清楚
   const MAP_COLORS = ['#ff4d4d', '#ffd23f', '#3ddc97', '#4cc9f0', '#c77dff', '#ff8c42', '#f72585', '#a3e635', '#ffffff', '#4361ee', '#ff99c8', '#00f5d4', '#e0b07a', '#9b5de5', '#fee440', '#2ec4b6', '#ff6b6b', '#b8f2e6', '#f15bb5', '#8ac926'];
-  function drawFace(ctx, img, dx, dy, R, color = '#e8c97a'){
-    // 細彩色圈當底，頭像畫在圈上面、不裁切，怪物外形看得完整
-    ctx.beginPath(); ctx.arc(dx, dy, R, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(10,14,22,.45)'; ctx.fill();
-    ctx.lineWidth = 1.3; ctx.strokeStyle = color; ctx.stroke(); ctx.lineWidth = 1;
+  // 樣式：ring＝細彩色圈；foot＝不畫框，腳下墊一塊同色橢圓（兩種都可在分享視窗切換）
+  function drawFace(ctx, img, dx, dy, R, color = '#e8c97a', style = 'ring'){
+    if(style === 'foot'){
+      ctx.save(); ctx.globalAlpha = .9;
+      ctx.beginPath(); ctx.ellipse(dx, dy + R * .85, R * .95, R * .38, 0, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.beginPath(); ctx.arc(dx, dy, R, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(10,14,22,.45)'; ctx.fill();
+      ctx.lineWidth = 1.3; ctx.strokeStyle = color; ctx.stroke(); ctx.lineWidth = 1;
+    }
     if(img){
       const s = Math.min((R * 2.5) / img.width, (R * 2.5) / img.height);
       ctx.imageSmoothingEnabled = img.width > R * 3;
@@ -202,7 +209,7 @@
     }
   }
 
-  async function renderMap(data, mode){
+  async function renderMap(data, mode, style = 'ring'){
     // 同名同等級（只是分在不同區域／樓層）的併成一列，點數加總
     const merged = new Map();
     for(const r of (mode === 'sel' && data.selected.length ? data.selected : data.all)){
@@ -262,7 +269,7 @@
       for(const [px, py] of row.points){
         const dx = mx + (px - cx0) * k, dy = y + (py - cy0) * k;
         if(dx < mx - R || dy < y - R || dx > mx + mw + R || dy > y + mh + R) continue;
-        drawFace(ctx, faces[i], dx, dy, R, MAP_COLORS[i % MAP_COLORS.length]);
+        drawFace(ctx, faces[i], dx, dy, R, MAP_COLORS[i % MAP_COLORS.length], style);
       }
     });
     ctx.restore();
@@ -276,7 +283,7 @@
       const c = Math.floor(i / per), r = i % per;
       const x = lx + c * (COLW + 12), yy = y + 30 + r * ROWH;
       ctx.fillStyle = r % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.025)'; rr(ctx, x, yy, COLW, ROWH - 2, 6); ctx.fill();
-      drawFace(ctx, faces[i], x + 16, yy + (ROWH - 2) / 2, 11, MAP_COLORS[i % MAP_COLORS.length]);
+      drawFace(ctx, faces[i], x + 16, yy + (ROWH - 2) / 2, 11, MAP_COLORS[i % MAP_COLORS.length], style);
       const cnt = `×${row.points.length}`;
       ctx.font = font(13, 600); const cw = ctx.measureText(cnt).width;
       ctx.fillStyle = C.rate; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(cnt, x + COLW - 8, yy + (ROWH - 2) / 2); ctx.textAlign = 'left';
@@ -467,6 +474,8 @@
       if(event.target.closest('[data-share-close]')) return close();
       const mode = event.target.closest('[data-share-mode]');
       if(mode){ state.mode = mode.dataset.shareMode; return build(); }
+      const st = event.target.closest('[data-share-style]');
+      if(st){ try { localStorage.setItem('szoMapCardStyle', st.dataset.shareStyle); } catch(e) {} return build(); }
       if(event.target.closest('[data-share-save]')) return save();
       if(event.target.closest('[data-share-send]')) return send();
     });
@@ -474,6 +483,7 @@
     document.body.append(el);
     return el;
   }
+  function mapStyle(){ try { return localStorage.getItem('szoMapCardStyle') === 'foot' ? 'foot' : 'ring'; } catch(e) { return 'ring'; } }
   function close(){
     const el = sheet(); el.hidden = true; document.documentElement.classList.remove('shareCardOpen');
   }
@@ -488,14 +498,15 @@
     const mapModes = state.kind === 'map' && state.map && state.map.selected.length && state.map.selected.length < state.map.all.length;
     const modeList = state.kind === 'monster' ? [['all', '數值＋掉落'], ['drops', '只有掉落'], ['stats', '只有數值']]
       : mapModes ? [['sel', `已勾選 ${state.map.selected.length} 種`], ['all', `全部 ${state.map.all.length} 種`]] : [];
-    modes.innerHTML = modeList.map(([k, l]) => `<button type="button" data-share-mode="${k}" class="${state.mode === k ? 'on' : ''}">${l}</button>`).join('');
-    modes.hidden = !modeList.length;
+    modes.innerHTML = modeList.map(([k, l]) => `<button type="button" data-share-mode="${k}" class="${state.mode === k ? 'on' : ''}">${l}</button>`).join('')
+      + (state.kind === 'map' ? `${modeList.length ? '<i class="shareCardModeGap"></i>' : ''}${[['ring', '細彩色圈'], ['foot', '腳下色點']].map(([k, l]) => `<button type="button" data-share-style="${k}" class="${mapStyle() === k ? 'on' : ''}">${l}</button>`).join('')}` : '');
+    modes.hidden = !modeList.length && state.kind !== 'map';
     const box = el.querySelector('.shareCardPreview');
     if(!card){ box.innerHTML = '<div class="shareCardLoading">找不到資料，請重新整理後再試。</div>'; return; }
     state.card = card;
     box.innerHTML = '<div class="shareCardLoading">圖卡產生中…</div>';
     let canvas;
-    try { canvas = state.kind === 'map' ? await renderMap(state.map, state.mode) : state.kind === 'capture' ? await captureCard(state.capture.selector, state.capture.title, state.capture.kicker) : await render(card); }
+    try { canvas = state.kind === 'map' ? await renderMap(state.map, state.mode, mapStyle()) : state.kind === 'capture' ? await captureCard(state.capture.selector, state.capture.title, state.capture.kicker) : await render(card); }
     catch(e) { console.warn('[share-card]', e); canvas = null; }
     if(!canvas){ box.innerHTML = '<div class="shareCardLoading">圖卡產生失敗，請重新整理後再試。</div>'; return; }
     state.blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
