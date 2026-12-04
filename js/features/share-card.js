@@ -186,6 +186,105 @@
     return canvas;
   }
 
+  // ---- 地圖怪物分布：地圖縮圖＋每種怪物一個顏色的編號點，下方列圖例 ----
+  const MAP_COLORS = ['#ff5d5d', '#ffb547', '#ffe45c', '#7be07b', '#4fd1c5', '#5cb8ff', '#9d8cff', '#e27bff', '#ff7eb6', '#d9b77a', '#b5f04a', '#ff8a3d', '#ffffff', '#00e0ff', '#c0c0c0', '#ffd1a8', '#a8ffcf', '#c8a8ff', '#ff3db8', '#8fd14f'];
+  const MAP_ROWS = 30;
+  async function renderMap(data, mode){
+    const groups = (mode === 'sel' && data.selected.length ? data.selected : data.all);
+    const shown = groups.slice(0, MAP_ROWS), more = groups.length - shown.length;
+    const crop = data.crop || [0, 0, data.width, data.height];
+    const [cx0, cy0, cw0, ch0] = crop;
+    const k = Math.min((W - PAD * 2) / cw0, 600 / ch0);
+    const mw = cw0 * k, mh = ch0 * k, mx = (W - mw) / 2;
+    const rowH = 42;
+    let H = PAD + 28 + 36 + 24 + 14 + mh;
+    H += 20 + 32 + Math.max(1, shown.length) * rowH + (more > 0 ? 30 : 0) + 30 + 46;
+    const canvas = document.createElement('canvas');
+    canvas.width = W * S; canvas.height = Math.ceil(H * S);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(S, S);
+    const g = ctx.createRadialGradient(W / 2, 0, 10, W / 2, 0, H);
+    g.addColorStop(0, '#1d2b44'); g.addColorStop(.55, '#0f1828'); g.addColorStop(1, '#0b1220');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = C.goldLine; ctx.lineWidth = 1; rr(ctx, 10.5, 10.5, W - 21, H - 21, 14); ctx.stroke();
+    const [mapImg, ...faces] = await Promise.all([loadImg(data.image), ...shown.map(r => loadImg(r.portrait))]);
+    let y = PAD;
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = C.gold; ctx.font = font(13, 600); ctx.fillText('地圖怪物分布'.split('').join(' '), PAD, y);
+    y += 28;
+    ctx.fillStyle = C.white; ctx.font = font(28, 800); ctx.fillText(fit(ctx, data.stageName, W - PAD * 2), PAD, y);
+    y += 36;
+    const pts = groups.reduce((n, r) => n + r.points.length, 0);
+    ctx.fillStyle = C.muted; ctx.font = font(14);
+    ctx.fillText(groups.length ? `怪物 ${groups.length} 種・出生點 ${pts} 個${mode === 'sel' && data.selected.length && data.selected.length < data.all.length ? `（已勾選，全圖共 ${data.all.length} 種）` : ''}` : '這張地圖沒有怪物', PAD, y);
+    y += 24 + 14;
+    // 地圖
+    ctx.save(); rr(ctx, mx, y, mw, mh, 10); ctx.clip();
+    ctx.fillStyle = '#000'; ctx.fillRect(mx, y, mw, mh);
+    if(mapImg){
+      const sx = mapImg.width / data.width, sy = mapImg.height / data.height;
+      ctx.drawImage(mapImg, cx0 * sx, cy0 * sy, cw0 * sx, ch0 * sy, mx, y, mw, mh);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(mx, y, mw, mh);
+    const dense = pts > 260;
+    const r = dense ? 4 : 7;
+    // 先畫後面的，讓清單前面的怪物點蓋在上面
+    for(let i = shown.length - 1; i >= 0; i--){
+      const color = MAP_COLORS[i % MAP_COLORS.length];
+      for(const [px, py] of shown[i].points){
+        const dx = mx + (px - cx0) * k, dy = y + (py - cy0) * k;
+        if(dx < mx - r || dy < y - r || dx > mx + mw + r || dy > y + mh + r) continue;
+        ctx.beginPath(); ctx.arc(dx, dy, r, 0, Math.PI * 2);
+        ctx.fillStyle = color; ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.stroke();
+        if(!dense){
+          ctx.fillStyle = '#111'; ctx.font = font(i >= 9 ? 7.5 : 9, 800); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(String(i + 1), dx, dy + .5);
+          ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        }
+      }
+    }
+    ctx.restore();
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(201,168,92,.45)'; rr(ctx, mx + .5, y + .5, mw - 1, mh - 1, 10); ctx.stroke();
+    y += mh + 20;
+    // 圖例
+    ctx.fillStyle = C.gold; ctx.font = font(15, 700); ctx.fillText('怪物圖例', PAD, y + 2);
+    ctx.fillStyle = C.dim; ctx.font = font(12); ctx.textAlign = 'right'; ctx.fillText('點的顏色／編號對照下表', W - PAD, y + 4); ctx.textAlign = 'left';
+    y += 32;
+    const lw = W - PAD * 2;
+    ctx.save(); rr(ctx, PAD, y, lw, Math.max(1, shown.length) * rowH, 12); ctx.clip();
+    if(!shown.length){ ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fillRect(PAD, y, lw, rowH); ctx.fillStyle = C.muted; ctx.font = font(14); ctx.fillText('沒有怪物', PAD + 14, y + 12); }
+    shown.forEach((row, i) => {
+      const yy = y + i * rowH;
+      ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.025)'; ctx.fillRect(PAD, yy, lw, rowH);
+      ctx.beginPath(); ctx.arc(PAD + 20, yy + rowH / 2, 10, 0, Math.PI * 2);
+      ctx.fillStyle = MAP_COLORS[i % MAP_COLORS.length]; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.lineWidth = 1;
+      ctx.fillStyle = '#111'; ctx.font = font(11, 800); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), PAD + 20, yy + rowH / 2 + .5);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      drawPixel(ctx, faces[i], PAD + 38, yy + 5, 32);
+      const right = `${row.points.length} 點`;
+      ctx.font = font(14); const rw = ctx.measureText(right).width;
+      ctx.fillStyle = C.rate; ctx.textAlign = 'right'; ctx.fillText(right, W - PAD - 12, yy + 12); ctx.textAlign = 'left';
+      const lv = row.level ? ` Lv.${row.level}` : '';
+      ctx.fillStyle = C.text; ctx.font = font(15);
+      const nameText = fit(ctx, row.name + lv, lw - 90 - rw - 20);
+      ctx.fillText(nameText, PAD + 80, yy + 11);
+      if(row.area){
+        const nx = PAD + 80 + ctx.measureText(nameText).width + 8;
+        ctx.fillStyle = C.dim; ctx.font = font(12);
+        const room = W - PAD - 12 - rw - 10 - nx;
+        if(room > 30) ctx.fillText(fit(ctx, row.area, room), nx, yy + 14);
+      }
+    });
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,.08)'; rr(ctx, PAD + .5, y + .5, lw - 1, Math.max(1, shown.length) * rowH - 1, 12); ctx.stroke();
+    y += Math.max(1, shown.length) * rowH;
+    if(more > 0){ ctx.fillStyle = C.muted; ctx.font = font(13); ctx.fillText(`其餘 ${more} 種沒畫進來，可在網站地圖勾選要的怪物再做圖卡`, PAD + 4, y + 10); y += 30; }
+    ctx.fillStyle = C.dim; ctx.font = font(12); ctx.fillText('出生點位置依遊戲客戶端資料，實際以遊戲內為準', PAD, y + 12);
+    await drawFoot(ctx, W, H, footDate());
+    return canvas;
+  }
+
   // ---- 資料 ----
   const media = () => window.SZO_ASSET_MEDIA || {};
   // itemIndex／monsters 是 app-core 的全域 let，不在 window 上，直接取用
@@ -374,18 +473,19 @@
   }
   async function build(){
     const el = sheet();
-    const card = state.kind === 'capture' ? { title: state.capture.title } : state.kind === 'monster' ? monsterCard(state.id, state.mode) : state.kind === 'beast' ? beastCard(state.id) : boxCard(state.id);
+    const card = state.kind === 'capture' ? { title: state.capture.title } : state.kind === 'map' ? (state.map ? { title: state.map.stageName } : null) : state.kind === 'monster' ? monsterCard(state.id, state.mode) : state.kind === 'beast' ? beastCard(state.id) : boxCard(state.id);
     const modes = el.querySelector('.shareCardModes');
-    modes.innerHTML = state.kind === 'monster'
-      ? [['all', '數值＋掉落'], ['drops', '只有掉落'], ['stats', '只有數值']].map(([k, l]) => `<button type="button" data-share-mode="${k}" class="${state.mode === k ? 'on' : ''}">${l}</button>`).join('')
-      : '';
-    modes.hidden = state.kind !== 'monster';
+    const mapModes = state.kind === 'map' && state.map && state.map.selected.length && state.map.selected.length < state.map.all.length;
+    const modeList = state.kind === 'monster' ? [['all', '數值＋掉落'], ['drops', '只有掉落'], ['stats', '只有數值']]
+      : mapModes ? [['sel', `已勾選 ${state.map.selected.length} 種`], ['all', `全部 ${state.map.all.length} 種`]] : [];
+    modes.innerHTML = modeList.map(([k, l]) => `<button type="button" data-share-mode="${k}" class="${state.mode === k ? 'on' : ''}">${l}</button>`).join('');
+    modes.hidden = !modeList.length;
     const box = el.querySelector('.shareCardPreview');
     if(!card){ box.innerHTML = '<div class="shareCardLoading">找不到資料，請重新整理後再試。</div>'; return; }
     state.card = card;
     box.innerHTML = '<div class="shareCardLoading">圖卡產生中…</div>';
     let canvas;
-    try { canvas = state.kind === 'capture' ? await captureCard(state.capture.selector, state.capture.title, state.capture.kicker) : await render(card); }
+    try { canvas = state.kind === 'map' ? await renderMap(state.map, state.mode) : state.kind === 'capture' ? await captureCard(state.capture.selector, state.capture.title, state.capture.kicker) : await render(card); }
     catch(e) { console.warn('[share-card]', e); canvas = null; }
     if(!canvas){ box.innerHTML = '<div class="shareCardLoading">圖卡產生失敗，請重新整理後再試。</div>'; return; }
     state.blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
@@ -423,6 +523,10 @@
   function capture(selector, title, kicker){ state.capture = { selector, title, kicker: kicker || '神州圖卡' }; return open('capture', ''); }
   async function open(kind, id){
     Object.assign(state, { kind, id: String(id), mode: 'all' });
+    if(kind === 'map'){
+      state.map = typeof window.szoMapShareData === 'function' ? window.szoMapShareData() : null;
+      if(state.map?.selected.length) state.mode = 'sel';
+    }
     const el = sheet();
     // 從彈出視窗（<dialog>）按的話，要放進視窗裡才會蓋在視窗上面
     const host = document.querySelector('dialog[open]') || document.body;
@@ -433,10 +537,10 @@
     // 掉落／內容物要用道具名稱與圖示，先確定道具資料已載入
     try {
       if(kind === 'monster' && typeof syncMonsterItemDataForDrops === 'function' && !syncMonsterItemDataForDrops() && typeof ensureMonsterDropItemNames === 'function') await ensureMonsterDropItemNames(id);
-      else if(typeof ensureItemDataLoaded === 'function' && !Object.keys(itemIdx()).length) await ensureItemDataLoaded();
+      else if(kind !== 'map' && typeof ensureItemDataLoaded === 'function' && !Object.keys(itemIdx()).length) await ensureItemDataLoaded();
     } catch(e) {}
     await build();
   }
 
-  window.SZO_SHARE_CARD = { open, capture, render, monsterCard, beastCard, boxCard };
+  window.SZO_SHARE_CARD = { open, capture, render, renderMap, monsterCard, beastCard, boxCard };
 })();
