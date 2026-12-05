@@ -46,6 +46,10 @@
       document.documentElement.classList.add('szo-ready');
       window.dispatchEvent(new CustomEvent('szo:ready'));
       setStatus('已準備');
+      // V959：註冊快取（sw.js），第二次開網站起 JS／CSS／資料直接用手機裡存好的，背景再確認新版
+      if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+        setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), 3000);
+      }
     }catch(err){
       console.error(err);
       setStatus('模組載入失敗');

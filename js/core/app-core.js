@@ -1763,9 +1763,12 @@ function initAuth(){ if(!AUTH_REQUIRED)return true; try{const key=localStorage.g
 async function init(){
  initEvents();
  adoptPreloadedMonsterBundle();
- renderHome();
+ // V959：重新整理在某一頁時不先畫首頁（之前會閃一下首頁），直接開那一頁；開不起來才回首頁
+ const routed=/^#\/(?!home(?:$|\/))[^/]+/.test(location.hash||'');
+ if(!routed)renderHome();
  const ok=initAuth();
- if(ok!==false)szoOpenRoute();
+ if(ok!==false&&routed){Promise.resolve().then(szoOpenRoute).catch(()=>{}).finally(()=>{if(byId('reader')?.querySelector('.routeLoading'))renderHome();});}
+ else if(routed)renderHome();
  warmLookupDataInBackground();
  warmHeavyLookupPages();
 }
