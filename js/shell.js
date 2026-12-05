@@ -101,10 +101,15 @@
 <button id="collectFloatingTopBtn" class="collectTopBtn globalTopBtn" type="button" data-global-top data-collect-top hidden>↑ 回到頂部</button>
 `;
   // V664：首頁就是這張背景圖；外框建好就先畫出來，不必等全部模組載完（app-core 的 renderHome 之後會畫出相同內容）。
+  // V959：網址帶「#/頁面」（重新整理或分享連結）時，先放「載入中」，不要閃一下首頁大圖
   const firstReader = root.querySelector('#reader');
   if(firstReader && !firstReader.firstChild){
-    document.body.classList.add('isHomeView');
-    firstReader.innerHTML = '<section class="homeBlank" aria-label="首頁"></section>';
+    if(/^#\/(?!home(?:$|\/))[^/]+/.test(location.hash || '')){
+      firstReader.innerHTML = '<section class="card routeLoading" aria-busy="true"><p>載入中…</p></section>';
+    }else{
+      document.body.classList.add('isHomeView');
+      firstReader.innerHTML = '<section class="homeBlank" aria-label="首頁"></section>';
+    }
   }
   // Save-file editing is desktop-only; keep the mobile navigation uncluttered.
   const editorNav = root.querySelector('[data-view="autodata"]');
