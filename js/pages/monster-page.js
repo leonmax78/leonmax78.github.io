@@ -99,8 +99,9 @@ let monsterSpawnPromise=null;
 function ensureMonsterSpawnIds(){
  if(monsterSpawnIds)return Promise.resolve(monsterSpawnIds);
  if(!monsterSpawnPromise){
-  monsterSpawnPromise=Promise.all(['stage_maps','monster_map_categories'].map(key=>fetch('data/'+key+'.json?v='+encodeURIComponent(document.body?.dataset?.version||'dev'),{cache:'force-cache'})
-   .then(res=>{if(!res.ok)throw new Error('Map data load failed');return res.json();})))
+  // V960：只要知道哪張圖有哪些怪，用精簡版地圖資料（沒有怪物座標）
+  monsterSpawnPromise=Promise.all([window.szoLoadStageMapsLite(),fetch('data/monster_map_categories.json?v='+encodeURIComponent(document.body?.dataset?.version||'dev'),{cache:'force-cache'})
+   .then(res=>{if(!res.ok)throw new Error('Map data load failed');return res.json();})])
    .then(([data,categories])=>{
     if(!Array.isArray(data.stages)||!Array.isArray(categories.stages))throw new Error('Invalid map data');
     const excluded=new Set(categories.stages.map(s=>Number(s.stageId)));
@@ -108,9 +109,8 @@ function ensureMonsterSpawnIds(){
     for(const stage of data.stages){
      if(!SZO_MAP_CLASS.visible(stage.stageId))continue;
      const mapIds=new Set();
-     for(const m of stage.monsters||[]){
-      if(m.id==null||!Number.isFinite(m.x)||!Number.isFinite(m.y))continue;
-      const id=String(m.id);all.add(id);
+     for(const id of stage.monsterIds||[]){
+      all.add(id);
       mapIds.add(id);
       (excluded.has(Number(stage.stageId))?inside:outside).add(id);
      }
@@ -118,7 +118,7 @@ function ensureMonsterSpawnIds(){
       monsterMapIds.set(String(stage.stageId),mapIds);
       if(stage.mapCategory==='tower'){
        for(const area of stage.areas||[]){
-        const ids=new Set(stage.monsters.filter(m=>m.floor===area.floor).map(m=>String(m.id)));
+        const ids=new Set((stage.monsterFloors||{})[String(area.floor)]||[]);
         if(!ids.size)continue;
         const id='tower:'+area.floor;monsterMapIds.set(id,ids);
         monsterMapChoices.push({id,stageId:stage.stageId,name:area.floor+'樓',floor:area.floor,category:'終末之塔'});

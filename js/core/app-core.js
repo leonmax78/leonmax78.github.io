@@ -733,6 +733,29 @@ function buildDataIndexes(){
  try{ if(typeof SZO_SYNC_DATA==='function') SZO_SYNC_DATA(); }catch(e){console.warn('reverse sync failed',e)} // V101 reverse sync after buildDataIndexes
 }
 
+// V960：精簡版地圖資料（沒有怪物座標，只有每張圖的 monsterIds / monsterFloors），給搜尋、商店、反查、怪物查詢用。
+// 發布時由 tools/stage_maps_lite.py 產生；讀不到（本機測試）就從完整 stage_maps.json 算出一樣的內容。
+// 每次呼叫都回傳一份新的物件，呼叫的頁面可以自由修改。
+let stageMapsLiteText=null;
+function stageMapsToLite(data){
+ return {...data,stages:(data.stages||[]).map(stage=>{
+  const {monsters,...rest}=stage;const ids=[],floors={};
+  for(const m of monsters||[]){
+   if(m.id==null)continue;const id=String(m.id);if(!ids.includes(id))ids.push(id);
+   if(m.floor!=null){const f=floors[String(m.floor)]||(floors[String(m.floor)]=[]);if(!f.includes(id))f.push(id);}
+  }
+  rest.monsterIds=ids;if(Object.keys(floors).length)rest.monsterFloors=floors;return rest;
+ })};
+}
+async function szoLoadStageMapsLite(){
+ const v=encodeURIComponent(document.body?.dataset?.version||'dev');
+ if(!stageMapsLiteText)stageMapsLiteText=fetch('data/stage_maps.lite.json?v='+v,{cache:'force-cache'})
+  .then(r=>{if(!r.ok)throw new Error('no lite');return r.text();})
+  .catch(()=>fetch('data/stage_maps.json?v='+v,{cache:'force-cache'}).then(r=>{if(!r.ok)throw new Error('stage map data load failed');return r.json();}).then(d=>JSON.stringify(stageMapsToLite(d))));
+ try{return JSON.parse(await stageMapsLiteText);}catch(e){stageMapsLiteText=null;throw e;}
+}
+window.szoLoadStageMapsLite=szoLoadStageMapsLite;
+
 async function loadDataBundle(key){
  window.SZO_DATA_BUNDLES=window.SZO_DATA_BUNDLES||{};
  if(window.SZO_DATA_BUNDLES[key]!==undefined)return window.SZO_DATA_BUNDLES[key];
@@ -796,11 +819,13 @@ function buildDataIndexesFromJson(prebuiltReverse){
 }
 
 async function loadMainDataFromJson(){
- const [mon,item,prebuiltReverse]=await Promise.all([
+ // V960：不再一次載入整份掉落反查（壓縮後約 0.9 MB、解開 6 MB）；反查改成查哪個道具才讀那一小份
+ // （data/drop_reverse_shards/，見 reverse-page.js 的 ensureReverseItemDataLoaded）
+ const [mon,item]=await Promise.all([
   loadDataBundle('monsters'),
-  loadDataBundle('items'),
-  loadDataBundle('drop_reverse')
+  loadDataBundle('items')
  ]);
+ const prebuiltReverse={};
  if(!Array.isArray(mon)||!mon.length||!Array.isArray(item)||!item.length)return false;
  monsters=mon;
  items=item;

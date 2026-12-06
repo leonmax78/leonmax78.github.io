@@ -30,14 +30,11 @@
   async function ensureReverseMapData(){
     if(reverseMapMonsterIds)return reverseMapMonsterIds;
     if(!reverseMapPromise){
-      reverseMapPromise=fetch('data/stage_maps.json?v='+encodeURIComponent(document.body?.dataset?.version||'dev'),{cache:'force-cache'})
-        .then(function(res){if(!res.ok)throw new Error('stage map data load failed');return res.json();})
+      reverseMapPromise=window.szoLoadStageMapsLite()
         .then(function(data){
           const ids=new Set();
           (data?.stages||[]).forEach(function(stage){
-            (stage.monsters||[]).forEach(function(monster){
-              if(monster?.id!==undefined && monster?.id!==null)ids.add(String(monster.id));
-            });
+            (stage.monsterIds||[]).forEach(function(id){ids.add(String(id));});
           });
           reverseMapMonsterIds=ids;
           return ids;
@@ -155,8 +152,12 @@
     const reader=by('reader');
     if(reader)reader.innerHTML='<section class="card"><h1>掉落反查</h1><div class="muted">資料讀取中...</div></section>';
     await ensureReverseDataLoaded();
+    // V960：掉落反查不再整份載入，先讀這個道具所在的那一小份
+    if(typeof window.ensureReverseItemDataLoaded==='function'){try{await window.ensureReverseItemDataLoaded(itemId);}catch(e){}}
     const itemIndexObj=getItemIndex();
     const revObj=getDropReverse();
+    const fullMonsters=(function(){try{return Array.isArray(monsters)?monsters:[];}catch(e){return window.monsters||[];}})();
+    const monsterById=new Map(fullMonsters.map(function(m){return [String(m.ID),m];}));
     const it=itemIndexObj[itemId] || getItems().find(function(x){return String(x?.ID||'').trim()===itemId});
     if(!it){
       if(reader)reader.innerHTML='<section class="card"><button class="backBtn" onclick="goBackToPrevious(\''+escHtml(backView)+'\')">← 返回查詢</button><h1>找不到道具</h1><div class="empty">ID '+escHtml(itemId)+' 不在 ITEM.INI 裡。</div></section>';
@@ -166,7 +167,7 @@
     window.v86LastView=backView;
     try{history.pushState({app:'detail',view:'reverse'},'',location.pathname+location.search);}catch(e){}
     const rows=arr.map(function(x){
-      const m=x.monster||{};
+      const m=monsterById.get(String((x.monster||{}).ID))||x.monster||{};
       const mn=nameOfSafe(m);
       return '<tr data-monster="'+escHtml(m.ID||'')+'">'
         + '<td>'+escHtml(mn)+'</td>'

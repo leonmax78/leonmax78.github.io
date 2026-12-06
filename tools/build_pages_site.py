@@ -6,7 +6,6 @@ Nothing in the repository is deleted or moved. Files left out stay in git; they 
 Left out of the published site:
   - development folders: planning/, reports/, tools/, .github/
   - Windows helper scripts at the root (*.bat)
-  - data/runtime-data.js (only read and written by tools/, never loaded by the site)
   - assets/test-media/stage-maps/ (PNG originals; the site uses stage-maps-webp/)
   - older desktop-tool downloads: each tool keeps its newest KEEP_RECENT versions, and any file
     named by a download manifest is always kept
@@ -124,6 +123,10 @@ def build(out, published):
             os.link(ROOT / rel, dest)
         except OSError:
             shutil.copy2(ROOT / rel, dest)
+    # 網站用的精簡地圖資料（拿掉怪物座標，只留哪張圖有哪些怪），見 tools/stage_maps_lite.py
+    sys.path.insert(0, str(ROOT / 'tools'))
+    from stage_maps_lite import write_lite
+    write_lite(ROOT / 'data/stage_maps.json', out / 'data/stage_maps.lite.json')
     return out
 
 
@@ -140,6 +143,8 @@ def check(out, keep_always):
     for rel in sorted(keep_always):
         if (ROOT / rel).exists() and not (out / rel).exists():
             problems.append(f'download named by a manifest is missing: {rel}')
+    if not (out / 'data/stage_maps.lite.json').exists():
+        problems.append('missing data/stage_maps.lite.json')
     stage_maps = json.loads((ROOT / 'data/stage_maps.json').read_text(encoding='utf-8'))
     for stage in stage_maps.get('stages', []):
         image = stage.get('image')

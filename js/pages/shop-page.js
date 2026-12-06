@@ -63,7 +63,7 @@
   async function loadShopData(){
     if(state.data && state.maps) return;
     if(state.loading) return state.loading;
-    state.loading = Promise.all([fetchJson(SHOP_DATA_URL), fetchJson(MAP_DATA_URL)]).then(([data, maps]) => {
+    state.loading = Promise.all([fetchJson(SHOP_DATA_URL), typeof window.szoLoadStageMapsLite === 'function' ? window.szoLoadStageMapsLite().catch(() => fetchJson(MAP_DATA_URL)) : fetchJson(MAP_DATA_URL)]).then(([data, maps]) => {
       state.data = data || { shops: [] };
       state.maps = maps || { stages: [] };
       const first = shopLocations()[0];
