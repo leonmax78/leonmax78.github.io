@@ -28,10 +28,19 @@
   async function json(name){
     if(cache[name]) return cache[name];
     const url = DATA_URLS[name];
-    cache[name] = fetch(`${url}?v=${version()}`, { cache: 'force-cache' }).then(res => {
+    const load = () => fetch(`${url}?v=${version()}`, { cache: 'force-cache' }).then(res => {
       if(!res.ok) throw new Error(`load ${url}`);
       return res.json();
     });
+    // V960：道具、怪物資料跟網站其他頁共用同一份（data/*.bundle.js），不要再另外下載一份一樣的 JSON
+    // 地圖只用到地圖名、NPC，用精簡版（沒有怪物座標）
+    if(name === 'maps' && typeof window.szoLoadStageMapsLite === 'function'){
+      cache[name] = window.szoLoadStageMapsLite().catch(load);
+    } else if((name === 'items' || name === 'monsters') && typeof window.loadDataBundle === 'function'){
+      cache[name] = window.loadDataBundle(name).then(d => Array.isArray(d) && d.length ? d : load()).catch(load);
+    } else {
+      cache[name] = load();
+    }
     return cache[name];
   }
   function norm(value){
@@ -354,7 +363,6 @@
   }
   async function answerDrop(query){
     const items = await json('items');
-    const reverse = await json('reverse');
     const monsters = await json('monsters');
     const byId = new Map(monsters.map(m => [monsterId(m), m]));
     const term = searchTerm(query);
@@ -362,7 +370,8 @@
     if(!matches.length) return null;
     const item = matches[0];
     const id = itemId(item);
-    const rows = window.szoBoxSourceRows(reverse[id] || []).slice(0, 12);
+    // V960：只讀這個道具所在的那一小份掉落反查，不再整份（6 MB）載入
+    const rows = window.szoBoxSourceRows(await dropShard(id)).slice(0, 12);
     const img = itemIcon(item);
     return `<div class="qaAnswer">
       <div class="qaTitleWithIcon">${img ? `<img src="${html(img)}" alt="">` : ''}<div><h2>${html(itemName(item))} 掉落</h2><div class="qaAnswerMeta">ID ${html(id)} / 共 ${rows.length} 筆${rows.length >= 12 ? '（先顯示前 12 筆）' : ''}</div></div></div>

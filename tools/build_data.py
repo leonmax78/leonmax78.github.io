@@ -454,9 +454,9 @@ def write_json(path: Path, value) -> None:
 
 
 def write_runtime_data_js(path: Path, payload: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    path.write_text("window.SZO_JSON_DATA=" + body + ";\n", encoding="utf-8")
+    """2026-12-07 起不再產生 data/runtime-data.js（網站沒有用到，只是每次更新都重寫 10 MB）。
+    保留這個函式讓舊的更新腳本照樣能跑，呼叫時什麼都不做。"""
+    return None
 
 
 def write_data_bundle_js(path: Path, key: str, value) -> None:
