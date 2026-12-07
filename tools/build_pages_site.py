@@ -125,8 +125,10 @@ def build(out, published):
             shutil.copy2(ROOT / rel, dest)
     # 網站用的精簡地圖資料（拿掉怪物座標，只留哪張圖有哪些怪），見 tools/stage_maps_lite.py
     sys.path.insert(0, str(ROOT / 'tools'))
-    from stage_maps_lite import write_lite
+    from stage_maps_lite import write_lite, write_split
     write_lite(ROOT / 'data/stage_maps.json', out / 'data/stage_maps.lite.json')
+    # 地圖查詢頁：目錄＋每張地圖一個出生點檔（data/stage_maps.index.json、data/stage_maps/<id>.json）
+    write_split(ROOT / 'data/stage_maps.json', out / 'data')
     # 道具「取得方式」分批資料，見 tools/item_sources_shards.py
     from item_sources_shards import write_shards
     write_shards(ROOT, out / 'data/item_sources')
@@ -150,6 +152,8 @@ def check(out, keep_always):
         problems.append('missing data/item_sources/*.json')
     if not (out / 'data/stage_maps.lite.json').exists():
         problems.append('missing data/stage_maps.lite.json')
+    if not (out / 'data/stage_maps.index.json').exists():
+        problems.append('missing data/stage_maps.index.json')
     stage_maps = json.loads((ROOT / 'data/stage_maps.json').read_text(encoding='utf-8'))
     for stage in stage_maps.get('stages', []):
         image = stage.get('image')

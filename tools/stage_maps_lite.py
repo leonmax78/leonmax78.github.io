@@ -44,7 +44,54 @@ def write_lite(src: Path, dst: Path):
     return dst.stat().st_size
 
 
+# ── 地圖查詢頁用：目錄＋每張地圖一個怪物座標檔 ──────────────────────────────
+# data/stage_maps.index.json：每張圖的怪物只留「每一組一筆」（同 map-page 的 monsterGroupKey 分組），
+#   帶 _n＝這組有幾個出生點、_partial＝座標另外載；搜尋、建議、找怪在哪張圖都夠用。
+# data/stage_maps/<stageId>.json：{"monsters": [...完整出生點...]}，打開那張地圖時才下載。
+# 平西府（15）有依座標分區的特殊處理，整張保留在目錄裡。
+KEEP_FULL = {15}
+COORD = ('x', 'y', 'rawX', 'rawY', 'coordX', 'coordY')
+
+
+def group_key(m):
+    area = m.get('areaKey') or m.get('areaName') or m.get('areaLabel') or (f"tower-floor-{m['floor']}" if m.get('floor') else '') or m.get('groupSignature') or ''
+    return f"{m.get('id', '')}:{area}"
+
+
+def write_split(src: Path, out_dir: Path):
+    data = json.loads(src.read_text('utf-8'))
+    per = out_dir / 'stage_maps'
+    per.mkdir(parents=True, exist_ok=True)
+    stages = []
+    for stage in data.get('stages', []):
+        mons = stage.get('monsters') or []
+        if stage.get('stageId') in KEEP_FULL or not mons:
+            stages.append(stage)
+            continue
+        groups = {}
+        for m in mons:
+            k = group_key(m)
+            if k in groups:
+                groups[k]['_n'] += 1
+            else:
+                groups[k] = dict({kk: v for kk, v in m.items() if kk not in COORD}, _n=1)
+        s = dict(stage, monsters=list(groups.values()), _partial=True)
+        stages.append(s)
+        f = per / f"{stage['stageId']}.json"
+        if f.exists() or f.is_symlink():
+            f.unlink()
+        f.write_text(json.dumps({'monsters': mons}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    idx = out_dir / 'stage_maps.index.json'
+    if idx.exists() or idx.is_symlink():
+        idx.unlink()
+    idx.write_text(json.dumps(dict(data, stages=stages), ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    return idx.stat().st_size
+
+
 if __name__ == '__main__':
     import sys
     root = Path(__file__).resolve().parents[1]
-    print(write_lite(root / 'data/stage_maps.json', Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'tmp/stage_maps.lite.json'))
+    if len(sys.argv) > 1 and sys.argv[1] == '--split':   # 本機測試：python tools/stage_maps_lite.py --split data
+        print(write_split(root / 'data/stage_maps.json', Path(sys.argv[2])))
+    else:
+        print(write_lite(root / 'data/stage_maps.json', Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'tmp/stage_maps.lite.json'))

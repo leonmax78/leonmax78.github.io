@@ -99,7 +99,27 @@
 </div>
 <button type="button" class="drawerExpandBtn" id="drawerExpandBtn" title="展開功能選單" aria-label="展開功能選單">☰ 選單</button>
 <button id="collectFloatingTopBtn" class="collectTopBtn globalTopBtn" type="button" data-global-top data-collect-top hidden>↑ 回到頂部</button>
+<nav class="bottomNav" id="bottomNav" aria-label="常用功能">
+  <button type="button" data-view="home"><i aria-hidden="true">🏠</i><span>首頁</span></button>
+  <button type="button" data-view="quest"><i aria-hidden="true">📜</i><span>任務</span></button>
+  <button type="button" data-view="item"><i aria-hidden="true">🎒</i><span>道具</span></button>
+  <button type="button" data-view="monster"><i aria-hidden="true">👹</i><span>怪物</span></button>
+  <button type="button" data-view="map"><i aria-hidden="true">🗺️</i><span>地圖</span></button>
+  <button type="button" data-bottom-menu><i aria-hidden="true">☰</i><span>更多</span></button>
+</nav>
 `;
+  // V983：手機底部導覽列。點「更多」開左側選單；目前頁面跟著左側選單的 active 標示。
+  (function(){
+    const nav = root.querySelector('#bottomNav'), group = root.querySelector('#navGroup');
+    if(!nav) return;
+    nav.querySelector('[data-bottom-menu]').addEventListener('click', () => root.querySelector('#openMenuBtn')?.click());
+    const sync = () => {
+      const cur = group?.querySelector('.navBtn.active')?.dataset.view || '';
+      nav.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === cur));
+    };
+    if(group) new MutationObserver(sync).observe(group, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    sync();
+  })();
   // V664：首頁就是這張背景圖；外框建好就先畫出來，不必等全部模組載完（app-core 的 renderHome 之後會畫出相同內容）。
   // V959：網址帶「#/頁面」（重新整理或分享連結）時，先放「載入中」，不要閃一下首頁大圖
   const firstReader = root.querySelector('#reader');

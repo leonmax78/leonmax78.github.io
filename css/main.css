@@ -5497,4 +5497,17 @@ details.questMats[open]>summary{margin-bottom:10px}
 .mapFlag.warn{border-color:rgba(230,90,80,.6);color:#f08a80}
 .mapFlag.no{border-color:rgba(220,170,70,.55);color:#e0b35a}
 .mapFlag.ok{border-color:rgba(80,190,150,.55);color:#5cc9a0}
-:root[data-theme="light"] .mapFlag.warn{color:#c0392b}:root[data-theme="light"] .mapFlag.no{color:#a3700c}:root[data-theme="light"] .mapFlag.ok{color:#1f8a63}
+/* V983 手機底部導覽列 */
+.bottomNav{display:none}
+@media (max-width:820px){
+  .bottomNav{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:55;
+    padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--panel2) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border-top:1px solid var(--line)}
+  .bottomNav button{display:grid;justify-items:center;gap:1px;padding:5px 0 3px;min-height:50px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:11px;line-height:1.2;cursor:pointer}
+  .bottomNav button i{font-style:normal;font-size:20px;line-height:24px;filter:grayscale(.35)}
+  .bottomNav button.active{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+  .bottomNav button.active i{filter:none}
+  body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+  .collectTopBtn{bottom:calc(72px + env(safe-area-inset-bottom))!important}
+  .homeBlank{min-height:calc(100dvh - 166px)!important;height:calc(100dvh - 166px)!important}
+}

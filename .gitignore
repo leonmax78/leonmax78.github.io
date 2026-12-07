@@ -7,3 +7,5 @@ __pycache__/
 # 發布時由 tools/stage_maps_lite.py 產生
 data/stage_maps.lite.json
 data/item_sources/
+data/stage_maps.index.json
+data/stage_maps/
