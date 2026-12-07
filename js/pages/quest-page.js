@@ -340,7 +340,7 @@
     const extra = [];
     let open = false;
     try{ open = localStorage.getItem('szoQuestMatsOpen') === '1'; }catch(e){}
-    return `<details class="questMats" data-quest-mats${open ? ' open' : ''}><summary><h2>主線任務道具一覽<small>${esc(group)}・主線全部任務加總${prep.size ? '・金框為需自己準備' : ''}</small></h2></summary>${blocks}${extra.length ? `<div class="questMatQuest"><h3>其他需準備</h3><div class="questMatList">${extra.map(([id, qty]) => `<button type="button" class="questMat questMatNeed" data-item="${esc(id)}" title="需要自己先準備">${icon(id)}<span>${esc((m.mats[group].find(x => String(x[0]) === id) || [])[1] || id)}</span><b>×${esc(qty)}</b></button>`).join('')}</div></div>` : ''}</details>`;
+    return `<details class="questMats" data-quest-mats${open ? ' open' : ''}><summary><h2>主線任務道具一覽<small>${esc(group)}・主線全部任務加總${prep.size ? '・紅框為需自己準備' : ''}</small></h2></summary>${blocks}${extra.length ? `<div class="questMatQuest"><h3>其他需準備</h3><div class="questMatList">${extra.map(([id, qty]) => `<button type="button" class="questMat questMatNeed" data-item="${esc(id)}" title="需要自己先準備">${icon(id)}<span>${esc((m.mats[group].find(x => String(x[0]) === id) || [])[1] || id)}</span><b>×${esc(qty)}</b></button>`).join('')}</div></div>` : ''}</details>`;
   }
   const catsInOrder = cats => cats.slice().sort((a, b) => (CAT_ORDER.indexOf(a) + 1 || 99) - (CAT_ORDER.indexOf(b) + 1 || 99));
   // V858: 打字時只更新搜尋結果，不重畫輸入框；注音／倉頡等輸入法組字中不搜尋（以前整頁重畫會把正在打的字吃掉、像卡住）
