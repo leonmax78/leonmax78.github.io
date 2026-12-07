@@ -261,7 +261,7 @@ function latestMonstersHTML(limit=260){
 function beastRows(){return Array.isArray(window.SZO_BEASTS)?window.SZO_BEASTS:[]}
 function beastByMonsterId(id){return beastRows().filter(row=>String(row.monsterId||'')===String(id||''))}
 function beastStarsHTML(selected){
- return Array.from({length:9},(_,i)=>i+2).map(star=>`<button type="button" class="beastStarBtn ${Number(selected)===star?'active':''}" onclick="selectBeastStars(${star})">${star}星甕</button>`).join('');
+ return Array.from({length:9},(_,i)=>i+2).map(star=>`<button type="button" class="beastStarBtn ${Number(selected)===star?'active':''}" data-star="${star}" onclick="selectBeastStars(${star})">${star}星甕</button>`).join('');
 }
 function beastResultHTML(row,index){
  const m=(monsters||[]).find(item=>String(item.ID||'')===String(row.monsterId||''));
@@ -271,13 +271,20 @@ function beastResultHTML(row,index){
 }
 function renderBeastResults(){
  const box=byId('monsterResultsMain');if(!box)return;
- const star=Number(window.v88BeastStars||2);
+ let star=Number(window.v88BeastStars||2);
  const q=String(byId('monsterQMain')?.value||'').trim().toLowerCase();
- const results=beastRows().map((row,index)=>({row,index})).filter(item=>Number(item.row.stars)===star&&(!q||String(item.row.name).toLowerCase().includes(q)));
+ // V988：有輸入名稱時，各星級甕標出符合幾隻；目前星級沒有、別的星級有，就自動切過去（例如搜「三首」直接到 10 星甕）
+ const all=beastRows().map((row,index)=>({row,index})),hit=item=>!q||String(item.row.name).toLowerCase().includes(q);
+ const counts={};if(q)all.forEach(item=>{if(hit(item))counts[item.row.stars]=(counts[item.row.stars]||0)+1;});
+ let moved=0;
+ const fresh=q!==window.v88BeastLastQ;window.v88BeastLastQ=q;
+ if(fresh&&q&&!counts[star]&&Object.keys(counts).length){moved=star;star=Number(Object.entries(counts).sort((a,b)=>b[1]-a[1]||b[0]-a[0])[0][0]);window.v88BeastStars=star;}
+ document.querySelectorAll('.beastStarBtn').forEach(btn=>{const n=Number(btn.dataset.star||parseInt(btn.textContent,10));btn.dataset.star=n;btn.classList.toggle('active',n===star);btn.innerHTML=`${n}星甕${q&&counts[n]?`<b class="beastStarHit">${counts[n]}</b>`:''}`;btn.classList.toggle('beastStarNone',!!q&&!counts[n]);});
+ const results=all.filter(item=>Number(item.row.stars)===star&&hit(item));
  results.sort((a,b)=>(Number(a.row.monsterId)||Infinity)-(Number(b.row.monsterId)||Infinity)||a.index-b.index);
- box.innerHTML=results.map(item=>beastResultHTML(item.row,item.index)).join('')||'<div class="muted">沒有符合的封獸。</div>';
+ box.innerHTML=(moved?`<p class="muted beastStarMoved">${moved} 星甕沒有「${esc(q)}」，已切到 ${star} 星甕。</p>`:'')+(results.map(item=>beastResultHTML(item.row,item.index)).join('')||'<div class="muted">沒有符合的封獸。</div>');
 }
-function selectBeastStars(star){window.v88BeastStars=Number(star);document.querySelectorAll('.beastStarBtn').forEach(btn=>btn.classList.toggle('active',btn.textContent===`${star}星甕`));renderBeastResults()}
+function selectBeastStars(star){window.v88BeastStars=Number(star);renderBeastResults()}
 function setMonsterQueryMode(mode){window.v88MonsterMode=mode==='beast'?'beast':'monster';renderMonsterPage()}
 
 const heroSummonEvent = {
