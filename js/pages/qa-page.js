@@ -681,6 +681,7 @@
     return picked.length ? picked : null;
   }
   async function answerTraining(lv){
+    try { localStorage.setItem('szoTrainLv', String(lv)); } catch(e) {}  // 首頁「練功推薦」記住上次的等級
     const [data, walk] = await Promise.all([json('training'), json('walk').catch(() => null)]);
     const hi = lv + 300, fmt = n => Math.round(n).toLocaleString();
     const inst = trainState.filter === 'inst';
