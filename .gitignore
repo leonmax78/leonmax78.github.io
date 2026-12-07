@@ -6,3 +6,4 @@ tools/machine-sim/機體模擬_修練版.html
 __pycache__/
 # 發布時由 tools/stage_maps_lite.py 產生
 data/stage_maps.lite.json
+data/item_sources/
