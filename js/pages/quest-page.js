@@ -44,6 +44,18 @@
     }
     return { byName, groups };
   }
+  // V986：獎勵數字統一寫法（經驗 +1,452億5000萬 → +1,452.5億；+1萬5000 → +1.5萬；金錢 +100,000 兩 → +10萬 兩），每一項加小圖示
+  function bigNum(t){
+    let n = 0; for(const [, d, u] of String(t).replace(/,/g, '').matchAll(/(\d+)(億|萬|)/g)) n += Number(d) * (u === '億' ? 1e8 : u === '萬' ? 1e4 : 1);
+    const trim = (v, unit) => { const [i, f] = (+v.toFixed(4)).toString().split('.'); return Number(i).toLocaleString('en-US') + (f ? '.' + f : '') + unit; };
+    return n >= 1e8 ? trim(n / 1e8, '億') : n >= 1e4 ? trim(n / 1e4, '萬') : n.toLocaleString('en-US');
+  }
+  const rewardNums = r => String(r).replace(/(經驗|金錢) ([+\-])([\d,億萬]+)/g, (m, k, sg, v) => `${k} ${sg}${bigNum(v)}`);
+  const REWARD_ICON = [[/^金錢/, '💰'], [/^經驗/, '✨'], [/^獲得/, '🎁'], [/^名聲/, '🏅'], [/^武魂經驗|^魂/, '🔥']];
+  function rewardHTML(r, link){
+    const parts = rewardNums(r).split(/、(?![^「]*」)/);
+    return parts.map(p => { const ic = (REWARD_ICON.find(([re]) => re.test(p)) || [])[1]; return `<span class="qrw">${ic ? `<i aria-hidden="true">${ic}</i>` : ''}${link(p)}</span>`; }).join('<span class="qrwSep">、</span>');
+  }
   function itemLinker(list, notes){
     const items = (list || []).filter(([id, n]) => id && n).sort((a,b) => b[1].length - a[1].length);
     const monsters = new Map((notes?.mons || []).map(([n, st]) => [n, st]));
@@ -231,7 +243,7 @@
       ${q.s.length ? `<ol class="questSteps">${q.s.map((s, i) => { const sim = data.simple && data.simple[q.i] && data.simple[q.i][i]; const tg = (q.tg || []).find(t => t[0] === i); const pts = (q.pt || []).filter(t => t[0] === i); const hintRows = stepHintsHTML(q, i, data); const stepHtml = sim ? simpleStepHTML(sim, s, data, q, i) : richText(s, data, q); return `<li>${hintRows && stepHtml.includes('<details class="questOrig">') ? stepHtml.replace('<details class="questOrig">', hintRows + '<details class="questOrig">') : stepHtml + hintRows}${pts.length ? `<div class="questSpots"><span>地點</span>${pts.map(([, st, x, y, msg]) => `<div class="questSpot"><button type="button" class="questCoord" title="在地圖上標出位置" data-quest-map="${esc(data.stages[st] || '')}" data-quest-map-name="觸發點" data-quest-map-npc="" data-quest-map-x="${esc(x)}" data-quest-map-y="${esc(y)}">${esc(data.stages[st] || '')}</button><b class="questSpotXY">(${esc(x)}, ${esc(y)})</b>${msg ? `<small>「${esc(msg)}」</small>` : ''}</div>`).join('')}</div>` : ''}${tg ? `<div class="questTargets"><span>對象</span>${tg[1].map(([st, id, nm]) => `<button type="button" class="questNpc" title="${esc(`${data.stages[st] || ''}・點擊看對話與地圖位置`)}" data-quest-npc="${esc(st)}:${esc(id)}">${esc(nm)}</button>`).join('<i>、</i>')}</div>` : ''}</li>`; }).join('')}</ol>` : ''}
       ${!inOverview && (q.ho || []).length ? `<div class="questMeta"><b>繳交道具與數量</b><ul class="questHandins">${q.ho.map(([id, n, qty, who]) => `<li>${id ? `<button type="button" class="questItemLink" data-quest-item="${esc(id)}">${esc(n)}</button>` : esc(n)} <span>${esc(qty).replace(/（(月服|免服)）/g, '<em class="questSrv" data-srv="$1">$1</em>')}</span>${who ? ` <small>${esc(who)}</small>` : ''}</li>`).join('')}</ul></div>` : ''}
       ${!inOverview && items ? `<div class="questMeta"><b>任務道具</b><div class="questItems">${items}</div></div>` : ''}
-      ${q.r ? `<div class="questMeta"><b>獎勵${q.rx ? '<small class="questRewardNote">依選擇或結果不同，以下擇一</small>' : ''}</b><ul class="questRewards">${q.r.map(r => `<li>${itemLinker(q.ri)(r).replace(/（(月服|免服)）/g, '<em class="questSrv" data-srv="$1">$1</em>')}</li>`).join('')}</ul></div>` : ''}
+      ${q.r ? `<div class="questMeta"><b>獎勵${q.rx ? '<small class="questRewardNote">依選擇或結果不同，以下擇一</small>' : ''}</b><ul class="questRewards">${q.r.map(r => `<li>${rewardHTML(r, itemLinker(q.ri))}</li>`).join('')}</ul></div>` : ''}
     </div>`;
   }
 
@@ -240,7 +252,7 @@
     const g = data && data.stages ? questGiver(q, data) : null;
     const start = g ? g.name : (String(q.d || '').match(/⟦\d+,\d+,\d+,\d+,([^⟧]+)⟧/) || [])[1];
     const where = data && data.stages ? (g && data.stages[g.st]) || data.stages[q.m] : '';
-    const reward = (q.r || []).join('、').replace(/（(月服|免服)）/g, '');
+    const reward = rewardNums((q.r || []).join('、'));
     const facts = [
       q.lv ? `<span class="qfLv">Lv.${esc(q.lv)}</span>` : '',
       start || where ? `<span class="qfFrom">${esc([where, start].filter(Boolean).join('・'))}</span>` : '',

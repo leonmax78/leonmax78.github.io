@@ -674,6 +674,14 @@ function renderHome(){
  // V984：練功推薦直接從首頁問；等級記在這支手機／瀏覽器
  const panel=byId('reader').querySelector('.homePanel');
  if(panel){
+  // V986：收藏、最近查看（點了開預覽）
+  const F=window.SZO_FAV;
+  if(F){
+   const chip=a=>`<button type="button" class="homeTool homeFavChip" data-szo-open="${a.k}:${String(a.id).replace(/"/g,'')}">${a.k==='monster'?'👹':'🎒'} ${String(a.n).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</button>`;
+   const fav=F.list(),rec=F.recent().filter(a=>!fav.some(f=>f.k===a.k&&String(f.id)===String(a.id))).slice(0,6);
+   const rows=(fav.length?`<div class="homeRow"><span class="homeRowTitle">★ 收藏</span>${fav.slice(0,12).map(chip).join('')}</div>`:'')+(rec.length?`<div class="homeRow"><span class="homeRowTitle">最近查看</span>${rec.map(chip).join('')}</div>`:'');
+   if(rows)panel.insertAdjacentHTML('afterbegin',rows);
+  }
   let lv='';try{lv=localStorage.getItem('szoTrainLv')||'';}catch(e){}
   panel.insertAdjacentHTML('afterbegin',`<form class="homeTrain" data-home-train><span class="homeRowTitle">練功推薦</span><label>我 <input type="number" inputmode="numeric" min="1" max="3000" placeholder="300" value="${String(lv).replace(/\D/g,'')}" aria-label="角色等級"> 等</label><button type="submit">去哪練</button></form>`);
   const f=panel.querySelector('[data-home-train]'),inp=f.querySelector('input');

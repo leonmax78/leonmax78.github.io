@@ -129,6 +129,17 @@
    const cardKind=kind==='monster'||kind==='monster-drops'?'monster':kind==='beast'?'beast':kind==='item'&&window.SZO_ITEM_CONTENTS?.[String(id)]?'box':'';
    // V937 這隻怪物也是封獸的話，直接開封獸資料（封獸區比較完整）
    if(kind==='monster'&&Array.isArray(window.SZO_BEASTS))window.SZO_BEASTS.forEach((row,idx)=>{if(String(row.monsterId||'')!==String(id))return;const b=document.createElement('button');b.type='button';b.textContent=`封獸資料・${row.stars}星甕`;b.onclick=()=>open('beast',String(idx));actions.appendChild(b);});
+   // V986 收藏／最近查看（道具、怪物；只存在這個瀏覽器）
+   if(kind==='item'||kind==='monster'){
+    const name=(body.querySelector('.itemIdentity h1, h1')?.textContent||'').trim();
+    if(name){
+     window.SZO_FAV.pushRecent(kind,id,name);
+     const fav=document.createElement('button');fav.type='button';fav.className='previewFav';
+     const paint=()=>{const on=window.SZO_FAV.has(kind,id);fav.textContent=on?'★ 已收藏':'☆ 收藏';fav.classList.toggle('on',on);};
+     fav.onclick=()=>{window.SZO_FAV.toggle(kind,id,name);paint();};paint();
+     actions.appendChild(fav);
+    }
+   }
    if(cardKind&&window.openShareCard){
     const card=document.createElement('button');card.type='button';card.className='previewShareCard';card.textContent='📷 存成圖卡';
     card.onclick=()=>window.openShareCard(cardKind,id);
@@ -170,6 +181,19 @@
  }
  window.SZO_DETAIL_NAV={capture,pop,back(){if(history.state?.szoReturn&&snapshots.has(history.state.szoReturn)){history.back();return true;}return false;}};
  window.SZO_PREVIEW={open,close};
+ // V986 收藏與最近查看：localStorage（每支手機／瀏覽器各自的），首頁列出來，點了開預覽
+ (function(){
+  const get=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}};
+  const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+  const same=(a,k,id)=>a.k===k&&String(a.id)===String(id);
+  window.SZO_FAV={
+   list:()=>get('szoFav'),recent:()=>get('szoRecentView'),
+   has:(k,id)=>get('szoFav').some(a=>same(a,k,id)),
+   toggle(k,id,n){let l=get('szoFav');if(l.some(a=>same(a,k,id)))l=l.filter(a=>!same(a,k,id));else l.unshift({k,id:String(id),n});set('szoFav',l.slice(0,40));},
+   pushRecent(k,id,n){set('szoRecentView',[{k,id:String(id),n},...get('szoRecentView').filter(a=>!same(a,k,id))].slice(0,8));}
+  };
+  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-szo-open]');if(!b)return;e.preventDefault();const [k,...rest]=b.dataset.szoOpen.split(':');open(k,rest.join(':'));});
+ })();
  // Capture before legacy document delegates so one click opens exactly one preview.
  window.addEventListener('click',event=>{
   const button=event.target.closest?.('[data-item],[data-monster],[data-qa-item],[data-qa-monster],[data-qa-reverse],[data-qa-shop-item],[data-shop-item],[data-map-shop-item],[data-rev],[data-reverse-item],[data-preview-map],[data-collect-reverse],[data-collect-nested-reverse]');if(!button||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;

@@ -59,13 +59,13 @@
     let w;
     try{ w = await get(`data/updates/${state.week}.json`); }catch(e){ reader.innerHTML = `<section class="card"><div class="empty">${esc(e.message)}</div></section>`; return; }
     const q = norm(state.query);
-    // 週次：最近 4 週直接點；全部週次放在依月份分組的下拉選單；上一週／下一週
     const at = index.findIndex(x => x.d === state.week);
     const weekBtn = x => `<button type="button" class="upWeek${x.d === state.week ? ' active' : ''}" data-up-week="${esc(x.d)}"><b>${day(x.d)}</b>${x.v ? `<small>${esc(x.v)}</small>` : ''}</button>`;
     const months = [...new Set(index.map(x => monthOf(x.d)))];
     const select = `<select id="upWeekSelect" aria-label="選擇週次">${months.map(m => `<optgroup label="${esc(m)}">${index.filter(x => monthOf(x.d) === m).map(x => `<option value="${esc(x.d)}"${x.d === state.week ? ' selected' : ''}>${esc(x.d.replace(/-/g, '/'))}${x.v ? '　' + esc(x.v) : ''}</option>`).join('')}</optgroup>`).join('')}</select>`;
     const prev = index[at + 1], next = index[at - 1];
-    const nav = `<div class="upWeekBar"><div class="upWeekRecent">${index.slice(0, 4).map(weekBtn).join('')}</div><div class="upWeekPick">${index.length > 4 ? `<label>全部週次 ${select}</label>` : ''}<button type="button" class="upStep" ${prev ? `data-up-week="${esc(prev.d)}"` : 'disabled'}>‹ 上一週</button><button type="button" class="upStep" ${next ? `data-up-week="${esc(next.d)}"` : 'disabled'}>下一週 ›</button></div></div>`;
+    // V986：週次只留一排日期按鈕（新到舊，可左右滑），拿掉重複的下拉選單和上一週／下一週
+    const nav = `<div class="upWeekBar"><div class="upWeekRecent upWeekScroll">${index.map(weekBtn).join('')}</div></div>`;
     // 週內分類與各區塊
     const secRows = Object.fromEntries(SECTIONS.map(([k]) => [k, rowsFor(k, w, q)]));
     const catCount = c => (c[2] || SECTIONS.map(x => x[0])).reduce((n, k) => n + (secRows[k]?.length || 0), 0);
@@ -88,6 +88,7 @@
         ${blocks || '<div class="empty">沒有符合的變更。</div>'}
       </article>
     </section>`;
+    reader.querySelector('.upWeekScroll .upWeek.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if(typeof window.szoSetRoute === 'function') window.szoSetRoute('updates');
   }
   window.renderUpdatesPage = renderUpdatesPage;

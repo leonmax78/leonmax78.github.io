@@ -72,6 +72,7 @@
       <div class="muted" style="font-size:12px">自動讀取失敗時才需要。</div>
       <input type="file" id="manualFiles" multiple accept=".ini,.csv,.txt">
     </div>
+    <div class="installApp" id="installApp"><button type="button" class="installAppBtn" id="installAppBtn">📲 加到手機主畫面</button><p class="installAppHint" id="installAppHint" hidden>iPhone：用 Safari 開本站 → 下方「分享」→「加入主畫面」。<br>Android：Chrome 右上「⋮」→「安裝應用程式」或「加到主畫面」。<br>加入後點桌面圖示，會像 App 一樣全螢幕開啟。</p></div>
     <div class="siteSupportTools" aria-label="站務連結">
       <button class="siteSupportBtn" id="openSupportBtn" type="button">贊助本站</button>
       <button class="siteSupportBtn" id="openContactBtn" type="button">聯絡站長</button>
@@ -110,6 +111,20 @@
   <button type="button" data-bottom-menu><i aria-hidden="true">☰</i><span>更多</span></button>
 </nav>
 `;
+  // V986：加到主畫面（PWA）。Android 有安裝事件就直接跳安裝；其他（iPhone）顯示操作步驟；已經是 App 模式就不顯示
+  (function(){
+    const box = root.querySelector('#installApp'), btn = root.querySelector('#installAppBtn'), hint = root.querySelector('#installAppHint');
+    if(!box) return;
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if(standalone){ box.hidden = true; return; }
+    let deferred = null;
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
+    window.addEventListener('appinstalled', () => { box.hidden = true; });
+    btn.addEventListener('click', async () => {
+      if(deferred){ deferred.prompt(); try{ await deferred.userChoice; }catch(e){} deferred = null; return; }
+      hint.hidden = !hint.hidden;
+    });
+  })();
   // V983：手機底部導覽列。點「更多」開左側選單；目前頁面跟著左側選單的 active 標示。
   (function(){
     const nav = root.querySelector('#bottomNav'), group = root.querySelector('#navGroup');
