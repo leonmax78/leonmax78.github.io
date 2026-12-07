@@ -24,6 +24,7 @@ J = lambda p: json.load(open(os.path.join(ROOT, p), encoding='utf-8'))
 
 q = J('data/quests.json')
 src = J('tools/data/quest_simple_src.json')
+fixed_xy = J('tools/data/quest_simple_xy.json') if os.path.exists(os.path.join(ROOT, 'tools/data/quest_simple_xy.json')) else {}
 hints = J('tools/data/quest_simple_hints.json') if os.path.exists(os.path.join(ROOT, 'tools/data/quest_simple_hints.json')) else {}
 sm = {s['stageId']: s for s in J('data/stage_maps.json')['stages']}
 mon_by = {int(m['ID']): m for m in J('data/monsters.json')}
@@ -189,6 +190,12 @@ for x in q['quests']:
             mp = next((n for n in named if NORM(n) == ref['map']), None) or next((n for n in named if ref['map'].startswith(NORM(n)) or NORM(n).startswith(ref['map'])), None)
             if mp and outside_tokens(text, mp):
                 text = swap(text, mp, f"⟦{stage_id[mp]},0,{ref['xy'][0]},{ref['xy'][1]},{mp}⟧")
+        # 站長指定的正確地點座標（tools/data/quest_simple_xy.json {"任務-步驟": [地圖ID, x, y]}）
+        if key in fixed_xy:
+            st_, fx, fy = fixed_xy[key]
+            mp = stages.get(int(st_))
+            if mp and outside_tokens(text, mp):
+                text = swap(text, mp, f"⟦{st_},0,{fx},{fy},{mp}⟧")
         steps.append(text)
     out_s[str(x['i'])] = steps
     if extra: out_mo[str(x['i'])] = extra
