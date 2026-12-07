@@ -5614,3 +5614,7 @@ html body .drawer .installAppHint{margin:8px 2px 0;font-size:12.5px;line-height:
 /* V986 收藏 */
 .detailPreviewActions .previewFav.on,.previewFav.on{color:#f3cf86;border-color:#dda84d}
 .homeFavChip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* V988 封獸搜尋：各星級符合數 */
+.beastStarBtn .beastStarHit{margin-left:4px;padding:0 6px;border-radius:999px;font-size:11px;background:var(--accent);color:#04201c}
+.beastStarBtn.beastStarNone{opacity:.45}
+.beastStarMoved{margin:0 0 8px;font-size:13px}
