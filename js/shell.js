@@ -20,12 +20,13 @@
 <div class="backdrop" id="backdrop"></div>
 <div class="app">
 <aside class="drawer" id="drawer">
-  <div class="drawerHead"><div><div class="drawerTitle">功能選單</div><div class="muted" style="font-size:12px">選好後回到閱讀頁</div></div><button class="ghost closeOnly" id="closeMenuBtn">✕</button><button type="button" class="ghost drawerCollapseBtn" id="drawerCollapseBtn" title="收合功能選單" aria-label="收合功能選單">«</button></div>
+  <div class="drawerHead"><div><div class="drawerTitle">功能選單</div><div class="drawerSub">神州-四海同舟 資料站</div></div><button class="ghost closeOnly" id="closeMenuBtn">✕</button><button type="button" class="ghost drawerCollapseBtn" id="drawerCollapseBtn" title="收合功能選單" aria-label="收合功能選單">«</button></div>
   <div class="drawerBody">
     <div class="navGroup" id="navGroup">
-      <button class="navBtn major active" data-view="home">首頁 <span>›</span></button>
-      <button class="navBtn major" data-view="quest">任務查詢 <span>›</span></button>
-      <button class="navBtn major" data-view="item">道具、掉落查詢、合成模擬、武冠收錄 <span>›</span></button>
+      <div class="navSection">查詢</div>
+      <button class="navBtn major active" data-view="home"><i class="navIco" aria-hidden="true">🏠</i><em class="navTxt"><b>首頁</b></em><span>›</span></button>
+      <button class="navBtn major" data-view="quest"><i class="navIco" aria-hidden="true">📜</i><em class="navTxt"><b>任務查詢</b><small>主線、一般、職業、轉職任務</small></em><span>›</span></button>
+      <button class="navBtn major" data-view="item"><i class="navIco" aria-hidden="true">🎒</i><em class="navTxt"><b>道具查詢</b><small>掉落反查、合成模擬、武冠收錄</small></em><span>›</span></button>
       <div class="formBox" id="itemForm">
         <div class="subMenuNote">道具、武冠相關功能</div>
         <button class="navBtn sub" data-item-open="item">道具查詢 <span>›</span></button>
@@ -33,24 +34,25 @@
         <button class="navBtn sub" data-item-open="compound">常用配方合成模擬 <span>›</span></button>
         <button class="navBtn sub" data-view="collect">武冠收錄資料 <span>›</span></button>
       </div>
-      <button class="navBtn major" data-view="monster">怪物、封獸查詢 <span>›</span></button>
+      <button class="navBtn major" data-view="monster"><i class="navIco" aria-hidden="true">👹</i><em class="navTxt"><b>怪物、封獸</b><small>能力、掉落、出沒地圖</small></em><span>›</span></button>
       <div class="formBox" id="monsterForm">
         <div class="formTitle">怪物與封獸</div>
         <button class="navBtn sub" data-view="monsterQuery">查詢怪物 <span>›</span></button>
         <button class="navBtn sub" data-view="beastQuery">查詢封獸 <span>›</span></button>
       </div>
-      <button class="navBtn major" data-view="skill">技能查詢 <span>›</span></button>
-      <button class="navBtn major" data-view="exchange">兌換、拆解、升階查詢 <span>›</span></button>
-      <button class="navBtn major" data-view="mapMenu">地圖、商店、商城查詢 <span>›</span></button>
+      <button class="navBtn major" data-view="skill"><i class="navIco" aria-hidden="true">✨</i><em class="navTxt"><b>技能查詢</b><small>各職業技能與學習地點</small></em><span>›</span></button>
+      <button class="navBtn major" data-view="exchange"><i class="navIco" aria-hidden="true">🔁</i><em class="navTxt"><b>兌換、拆解、升階</b><small>找誰換、換什麼</small></em><span>›</span></button>
+      <button class="navBtn major" data-view="mapMenu"><i class="navIco" aria-hidden="true">🗺️</i><em class="navTxt"><b>地圖、商店、商城</b><small>怪物分布、NPC、商品</small></em><span>›</span></button>
       <div class="formBox" id="mapForm">
         <div class="subMenuNote">地圖、商店與商城相關功能</div>
         <button class="navBtn sub" data-view="map">地圖查詢 <span>›</span></button>
         <button class="navBtn sub" data-view="shop">商店販賣資訊 <span>›</span></button>
         <button class="navBtn sub" data-view="mall">神州商城 <span>›</span></button>
       </div>
-      <button class="navBtn major" data-view="updates">每週更新歷程 <span>›</span></button>
+      <div class="navSection">工具與資訊</div>
+      <button class="navBtn major" data-view="updates"><i class="navIco" aria-hidden="true">📰</i><em class="navTxt"><b>每週更新歷程</b><small>改版內容與掉落變動</small></em><span>›</span></button>
       <!-- The editor stays separate from item search and loads only when opened. -->
-      <button class="navBtn major" data-view="jiang">角色養成試算 <span>›</span></button>
+      <button class="navBtn major" data-view="jiang"><i class="navIco" aria-hidden="true">🧮</i><em class="navTxt"><b>角色養成試算</b><small>降神、經驗丹、武魂、寶石、機體</small></em><span>›</span></button>
       <div class="formBox" id="jiangForm">
         <div class="subMenuNote">角色養成試算</div>
         <button class="navBtn sub" data-jiang="support">降神模擬 <span>›</span></button>
@@ -61,9 +63,9 @@
         <button class="navBtn sub" data-view="machine">角色機體模擬 <span>›</span></button>
         <div id="jiangFields"></div>
       </div>
-      <button class="navBtn major" data-view="autodata">離線內掛物品編輯 <span>›</span></button>
-      <button class="navBtn major" data-view="trade">玩家交易區 <span>›</span></button>
-      <button class="navBtn major" data-view="downloads">工具下載區 <span>›</span></button>
+      <button class="navBtn major" data-view="autodata"><i class="navIco" aria-hidden="true">💾</i><em class="navTxt"><b>離線內掛物品編輯</b></em><span>›</span></button>
+      <button class="navBtn major" data-view="trade"><i class="navIco" aria-hidden="true">🤝</i><em class="navTxt"><b>玩家交易區</b></em><span>›</span></button>
+      <button class="navBtn major" data-view="downloads"><i class="navIco" aria-hidden="true">📥</i><em class="navTxt"><b>工具下載區</b></em><span>›</span></button>
     </div>
     <div class="navGroup" id="manualGroup" style="display:none">
       <div class="navTitle">備用手動載入</div>
