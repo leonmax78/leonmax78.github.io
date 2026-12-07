@@ -1053,6 +1053,20 @@
     select.hidden=true;select.before(wrap);wrap.append(input,toggle,list);
   }
 
+  // 地圖設定（SETTING/STAGE.INI 的 Flag）：PK、不能定點、禁止掛機…；滑鼠移上去看原始名稱
+  const STAGE_FLAG_LABEL = [
+    ['STAGE_FLAG_PK', '⚔ 可 PK', 'warn'], ['STAGE_FLAG_NewPK_FreePKMap', '⚔ 自由 PK', 'warn'], ['STAGE_FLAG_NEWPKSystem', '新 PK 制度', 'warn'],
+    ['STAGE_FLAG_NOPUNISH', 'PK 不受懲罰', 'warn'], ['STAGE_FLAG_NOSAFEZONE', '沒有安全區', 'warn'],
+    ['STAGE_FLAG_NOMARK', '不能定點', 'no'], ['STAGE_FLAG_NOTELEPORT', '不能傳送', 'no'], ['STAGE_FLAG_NOSUMMON', '不能召喚', 'no'],
+    ['STAGE_FLAG_ForbidAutoPlay', '禁止自動掛機', 'no'], ['STAGE_FLAG_ForbidOriginalReborn', '不能原地復活', 'no'], ['STAGE_FLAG_ForbidGive', '禁止交易／給予', 'no'],
+    ['STAGE_FLAG_SAFE', '安全區', 'ok'], ['STAGE_FLAG_NOFIGHT', '禁止戰鬥', 'ok'], ['STAGE_FLAG_SEABED', '海底', '']
+  ];
+  function stageFlagsHTML(stage){
+    const f = stage.flags || [];
+    const chips = STAGE_FLAG_LABEL.filter(([k]) => f.includes(k)).map(([k, t, c]) => `<span class="mapFlag${c ? ' ' + c : ''}" title="${k}">${t}</span>`);
+    if(!f.includes('STAGE_FLAG_NOMARK')) chips.push('<span class="mapFlag ok" title="沒有 STAGE_FLAG_NOMARK">可以定點</span>');
+    return `<div class="mapFlags" style="grid-column:1/-1"><b>地圖設定</b>${chips.join('')}</div>`;
+  }
   function renderLoaded(){
     const reader = byId('reader');
     if(!reader) return;
@@ -1100,7 +1114,7 @@
       </div>
       ${renderMapSuggestions()}
       <div class="mapLayout${state.maximized ? ' mapMaximized' : ''}${state.listHidden ? ' mapListHidden' : ''}">
-        ${stage.flags?.includes('STAGE_FLAG_ForbidGive')?'<p class="notice" style="grid-column:1/-1">此地圖禁止交易／給予道具。</p>':''}
+        ${stageFlagsHTML(stage)}
         ${stage.relogin?`<p class="notice mapReloginNotice" style="grid-column:1/-1">↩ 在${htmlEscape(stage.stageName)}登出或斷線，下次登入會被送往${/^\d/.test(stage.relogin)?' ':''}${htmlEscape(stage.relogin)}。</p>`:''}
         ${stage.pk?'<p class="notice mapPkNotice" style="grid-column:1/-1">⚔ PK 場景：這張地圖玩家之間可以互相攻擊，練功、掛機請留意。</p>':''}
         <aside class="mapLeftPane">
