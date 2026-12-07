@@ -229,6 +229,9 @@ def main(ini):
             ALTERNATIVES.add(q)
         out = []
         order = {'月服': 0, '': 1, '免服': 2}
+        # 站長：獎勵不列月服。有免服版本就只留免服；只有一組的照列，都不加（月服）（免服）標記
+        if any(v[0] == '免服' for v in variants):
+            variants = [v for v in variants if v[0] != '月服']
         for srv, key in sorted(variants, key=lambda v: order.get(v[0], 1)):
             for who, acts in key:
                 acts = list(acts)
@@ -243,7 +246,7 @@ def main(ini):
                     if x.startswith('名聲 +') and ('名聲 -' + x[4:]) in acts:
                         acts[acts.index(x)] = '名聲 ±' + x[4:] + '（依善惡）'; acts.remove('名聲 -' + x[4:])
                 label = '、'.join(acts)
-                tag = '（' + srv + '）' if srv else ''
+                tag = ''
                 out.append(((who + '：') if who else '') + label + tag)
         return out
     def format_handins(q):
@@ -254,10 +257,7 @@ def main(ini):
                 txt = f'×{vals[""]}'
             else:
                 m_, f_ = vals.get('月服', vals.get('')), vals.get('免服')
-                if f_ is not None and m_ is not None and f_ != m_:
-                    txt = f'×{m_}（月服）／×{f_}（免服）'
-                else:
-                    txt = f'×{m_ if m_ is not None else f_}'
+                txt = f'×{f_ if f_ is not None else m_}'   # 站長：不列月服數量
             rows.append([name, txt, who])
         return rows
     item_rows = json.load(open(os.path.join(ROOT, 'data/items.json'), encoding='utf-8'))
