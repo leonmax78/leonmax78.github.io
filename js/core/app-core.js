@@ -285,7 +285,7 @@ function renderChoiceMenu(title, rows, search){
  if(form){
   // 網站有全域按鍵處理，表單的 submit 不一定會觸發，直接接 Enter 和按鈕
   const input=form.querySelector('input');
-  const run=i=>{const q=input.value.trim();if(q)search.actions[i][1](q);else input.focus();};
+  const run=i=>search.actions[i][1](input.value.trim());  // 空白也能按：直接開那個頁面
   form.addEventListener('submit',ev=>{ev.preventDefault();run(0);});
   input.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();run(0);}});
   form.querySelectorAll('[data-choice-act]').forEach(b=>b.addEventListener('click',()=>run(Number(b.dataset.choiceAct))));
@@ -473,8 +473,8 @@ async function setView(view){
    {title:'查詢怪物',desc:'怪物能力、掉落與出沒地圖',attr:'data-view="monsterQuery"'},
    {title:'查詢封獸',desc:'封獸能力與取得方式',attr:'data-view="beastQuery"'}
   ],{placeholder:'怪物名稱、ID 或地圖，例如：大山犬',actions:[
-   ['查怪物',async q=>{window.v88MonsterQ=q;await setView('monsterQuery');const el=byId('monsterQMain');if(el)el.value=q;if(typeof searchMonstersMain==='function')searchMonstersMain();}],
-   ['查封獸',async q=>{window.v88MonsterQ=q;await setView('beastQuery');const el=byId('monsterQMain');if(el)el.value=q;if(typeof searchMonstersMain==='function')searchMonstersMain();}]
+   ['查怪物',async q=>{if(q)window.v88MonsterQ=q;await setView('monsterQuery');if(!q)return;const el=byId('monsterQMain');if(el)el.value=q;if(typeof searchMonstersMain==='function')searchMonstersMain();}],
+   ['查封獸',async q=>{if(q)window.v88MonsterQ=q;await setView('beastQuery');if(!q)return;const el=byId('monsterQMain');if(el)el.value=q;if(typeof searchMonstersMain==='function')searchMonstersMain();}]
   ]});closeDrawer();
  }
  else if(view==='monsterQuery'||view==='beastQuery'){
@@ -594,8 +594,8 @@ function renderItemChoiceMenu(){
   {title:'裝備合成',desc:'查詢裝備合成來源與材料',attr:'data-item-open="compound"'},
   {title:'武冠收錄資料',desc:'武冠鋒雲錄能力值、武防、法器、配方、封獸出處',attr:'data-view="collect"'}
  ],{placeholder:'道具名稱或 ID，例如：天鐵、經驗丹',actions:[
-  ['查道具',q=>{window.v86ItemQ=q;setItemSub('item').then(()=>{const el=byId('itemQ');if(el)el.value=q;if(typeof searchItems==='function')searchItems();});}],
-  ['哪裡掉',q=>{window.v86ReverseQ=q;setItemSub('reverse').then(()=>{const el=byId('reverseQ');if(el)el.value=q;if(typeof searchReverseItems==='function')searchReverseItems();});}]
+  ['查道具',q=>{if(q)window.v86ItemQ=q;setItemSub('item').then(()=>{if(!q)return;const el=byId('itemQ');if(el)el.value=q;if(typeof searchItems==='function')searchItems();});}],
+  ['哪裡掉',q=>{if(q)window.v86ReverseQ=q;setItemSub('reverse').then(()=>{if(!q)return;const el=byId('reverseQ');if(el)el.value=q;if(typeof searchReverseItems==='function')searchReverseItems();});}]
  ]});
 }
 // 子功能所屬的選單群組：開啟子功能時保持該群組展開，並標示群組按鈕。
