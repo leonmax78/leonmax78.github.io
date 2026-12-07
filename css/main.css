@@ -5478,3 +5478,11 @@ html.shareCapturing .jsGameFace.on{box-shadow:none!important}
 .questMats .questMatHint button.questMonLink,.questMats .questMatHint button.questMapLink{all:unset;cursor:pointer;color:#ff9b9b;font-weight:700;border-bottom:1px dashed currentColor;line-height:1.5}
 .questMats .questMatHint button.questMapLink{color:#facc15}
 .questMatNeed{border-color:rgba(250,204,21,.55)!important}
+/* V964 主線任務道具一覽可收合 */
+details.questMats>summary{list-style:none;cursor:pointer}
+details.questMats>summary::-webkit-details-marker{display:none}
+details.questMats>summary h2{margin:0}
+details.questMats>summary h2::before{content:'▸';margin-right:4px;font-size:14px}
+details.questMats[open]>summary h2::before{content:'▾'}
+details.questMats[open]>summary{margin-bottom:10px}
+

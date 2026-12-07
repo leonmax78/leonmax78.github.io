@@ -78,6 +78,14 @@ def main():
             if len(x) > 2 and x[2] not in (None, ''):
                 sourced.add(str(x[2]))
 
+    # 每個任務會去的地圖（步驟裡的 NPC／地點連結、任務起點、任務怪物所在地圖）
+    qmaps = {}
+    for q in quests:
+        ids = {m.group(1) for t in [q.get('d') or ''] + (q.get('s') or []) for m in LINK.finditer(str(t))}
+        ids |= {str(x[1]) for x in q.get('mo') or [] if len(x) > 1}
+        if q.get('m') is not None:
+            ids.add(str(q['m']))
+        qmaps[q['i']] = {i for i in ids if i in stage_names}
     need = {}
     for q in quests:
         for row in (q.get('ho') or []) + (q.get('it') or []):
@@ -116,16 +124,20 @@ def main():
                 continue
             # 先看提到道具的那一小句（逗號切開），沒有怪物或地圖再看整句（句號切開），最後才看整段。
             # 一句話交代好幾樣道具時（例如「藍鵲尾羽」在 A 地打甲、「風元素寶珠」在 B 地打乙），才不會混在一起。
+            allowed = set().union(*(qmaps.get(i, set()) for i in qids))
             for level, (pieces, quote) in enumerate((
                     (re.split(r'[，,；;]', t), False),
-                    (re.split(r'(?<=[。！？!?])', t), True),
-                    ([t], True))):
+                    (re.split(r'(?<=[。！？!?])', t), True))):   # 整段對話太鬆（會抓到別句的怪），只看小句與整句
                 part = next((x for x in pieces if name in x), '')
-                mons = [n for n in find(mon_names, part.replace(name, '　')) if n != name]
                 maps = find(st_names, part.replace(name, '　'))
-                if mons or maps:
+                near = allowed | {st_by_name[m] for m in maps}
+                # 怪物要真的在這個任務會去的地圖（或句子提到的地圖）上，而且不是更長的詞的一部分（例如「蒼狼族」不是蒼狼）
+                mons = [n for n in find(mon_names, part.replace(name, '　')) if n != name
+                        and set(mon_maps[n]) & near and not re.search(re.escape(n) + r'[族國軍幫派部眾民]', part)]
+                if mons:
                     break
-            if not mons and not maps:
+            # 2026-12-07：只有地點、沒有怪物的提示太含糊（常把交貨地點當成打怪地點），不收
+            if not mons:
                 continue
             sentence = next((x for x in re.split(r'(?<=[。！？!?])', t) if name in x), t)
             score = (len(mons) > 0, -level, src == 'talk', -len(sentence))
@@ -134,9 +146,10 @@ def main():
         if not best:
             continue
         _, mons, maps, t = best
+        near = set().union(*(qmaps.get(i, set()) for i in qids)) | {st_by_name[m] for m in maps}
         out[iid] = {
             'n': name,
-            'mo': [[m, mon_maps[m]] for m in mons],
+            'mo': [[m, [x for x in mon_maps[m] if x in near] or mon_maps[m]] for m in mons],
             'st': [st_by_name[s] for s in maps],
             't': t.strip(),
             'q': sorted(qids),
