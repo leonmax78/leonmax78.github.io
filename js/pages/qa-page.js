@@ -9,6 +9,7 @@
     quests: 'data/quests.json',
     exchanges: 'data/exchanges.json',
     talk: 'data/npc_item_talk.json',
+    hints: 'data/quest_item_hints.json',
     training: 'data/training_spots.json',
     walk: 'data/training_walk.json',
     trade: 'data/item_trade.json',
@@ -244,7 +245,7 @@
     const [drops, locs, talk, ex, quests] = part
       ? await Promise.all([safe(dropShard(id)), safe(shopLocations(part.shops)), part.talk, part.exchanges, part.quests])
       : await Promise.all([safe(dropShard(id)), safe(shopLocations()), safe(json('talk')), safe(json('exchanges')), safe(json('quests'))]);
-    const out = { id, name, drops: [], shops: [], gifts: [], exchanges: [], quests: [], crafts: [] };
+    const out = { id, name, drops: [], shops: [], gifts: [], exchanges: [], quests: [], crafts: [], hints: [] };
     // 怪物掉落 (a 錦囊/福袋 "monster" is really an item you open)
     for(const d of window.szoBoxSourceRows(drops || []).sort((a, b) => (Number(b.rate ?? b.prev) || 0) - (Number(a.rate ?? a.prev) || 0))){
       out.drops.push({ mid: String(d.monsterId), name: d.monsterName, rate: d.rate, prev: d.prev, boxId: d.boxId || '' });
@@ -298,9 +299,27 @@
       if(!rw) continue;
       out.crafts.push({ recipeId: '', name: r.name || '兌換', qty: rw.count, mats: (r.materials || []).map(m => [itemName(byId.get(String(m.id))) || 'ID ' + m.id, m.count, String(m.id)]) });
     }
+    // V962：查不到任何取得方式的任務道具，列出任務對話交代的怪物與地點（tools/build_quest_item_hints.py）
+    if(!out.drops.length && !out.shops.length && !out.gifts.length && !out.exchanges.length && !out.crafts.length){
+      const h = (await json('hints').catch(() => ({})))[id];
+      if(h){
+        const stages = (await json('maps').catch(() => ({ stages: [] }))).stages || [];
+        const nameOf = new Map(stages.map(s => [String(s.stageId), s.stageName]));
+        const byMap = new Map();
+        for(const [mon, sts] of h.mo || []){
+          const st = (sts || []).find(x => (h.st || []).includes(x)) || (sts || [])[0];
+          if(!st || !nameOf.get(st)) continue;
+          if(!byMap.has(st)) byMap.set(st, []);
+          byMap.get(st).push(mon);
+        }
+        for(const st of h.st || []) if(!byMap.has(st) && nameOf.get(st)) byMap.set(st, []);
+        out.hints = [...byMap].map(([st, mons]) => ({ map: nameOf.get(st), mons, text: h.t }));
+        if(!out.hints.length) out.hints = [{ map: '', mons: [], text: h.t }];
+      }
+    }
     return out;
   }
-  const SRC_KINDS = [['drops', '怪物掉落'], ['shops', '商店販賣'], ['gifts', 'NPC 給予'], ['exchanges', '兌換・拆解'], ['quests', '任務獎勵'], ['crafts', '合成・加工']];
+  const SRC_KINDS = [['drops', '怪物掉落'], ['shops', '商店販賣'], ['gifts', 'NPC 給予'], ['exchanges', '兌換・拆解'], ['quests', '任務獎勵'], ['crafts', '合成・加工'], ['hints', '任務對話提示']];
   function sourcesBody(src, opts = {}){
     const show = opts.show || 5;
     const fold = (rows, line) => rows.length <= show + 2 ? rows.map(line).join('') : rows.slice(0, show).map(line).join('') + `<details class="qaMore"><summary>顯示其餘 ${rows.length - show} 筆</summary>${rows.slice(show).map(line).join('')}</details>`;
@@ -318,6 +337,7 @@
         return `<div class="qaLine"><span class="qaLineMain">${give}</span><span class="qaLineGet">${r.pick ? '擇一 ' : ''}得${qtyText(r.qty) || ' ×1'}</span><span class="qaLineActs">${place ? `<button type="button" class="qaMini" data-qa-npc-talk="${html(place[0])}:${html(place[1])}">${html(r.npc.n)}</button>` : ''}</span></div>`;
       },
       quests: r => `<div class="qaLine"><span class="qaLineMain"><button type="button" class="qaLink" data-qa-quest="${html(r.id)}">${html(r.name)}</button><small>${html(r.cat || '')}${r.lv ? '・Lv.' + html(r.lv) : ''}</small></span><span class="qaLineGet">任務獎勵</span></div>`,
+      hints: (r, i) => `<div class="qaLine"><span class="qaLineMain">${r.mons.length ? html(r.mons.join('、')) : '地點'}${r.map ? `<small>${html(r.map)}</small>` : ''}</span><span class="qaLineActs">${r.map ? `<button type="button" class="qaMini" data-qa-map="${html(r.map)}" data-qa-map-query="${html(r.mons.join('、'))}">地圖</button>` : ''}</span></div>${i === undefined || i === 0 ? `<p class="qaHintQuote">對話：「${html(r.text)}」<br><small>客戶端沒有這個道具的掉落資料，以上依任務對話整理，沒有機率。</small></p>` : ''}`,
       crafts: r => `<div class="qaLine"><span class="qaLineMain">${r.recipeId ? `<button type="button" class="qaLink" data-qa-preview-item="${html(r.recipeId)}">${html(r.name)}</button>` : `<strong>${html(r.name)}</strong>`}<small>${matsText(r.mats)}</small></span>${r.qty > 1 ? `<span class="qaLineGet">得 ×${html(r.qty)}</span>` : ''}</div>`
     };
     const more = {
