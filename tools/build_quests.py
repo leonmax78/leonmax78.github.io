@@ -418,8 +418,7 @@ def main(ini):
         out.append(row)
     cats = ['資料片任務', '聯動任務', '轉職任務', '職業任務', '一般任務', '新手任務']
     ver_groups = [g for g in order if g != '中原地圖']
-    if '俠者無敵' in ver_groups:
-        ver_groups.insert(ver_groups.index('俠者無敵') + 1, '時界任務')
+    # 時界任務併入俠者無敵（站長指定，見 quest_overrides.json 的 g），排在主線任務後面
     groups = {
         '資料片任務': ver_groups,
         '聯動任務': tax.get('series', []),
