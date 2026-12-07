@@ -737,6 +737,8 @@
     if(!b) return;
     ev.preventDefault();
     state.stageId = Number(b.dataset.exitTo);
+    // 從怪物／NPC 開的地圖帶著搜尋字，目的地圖沒有那隻怪會被濾掉、退回原圖 → 先清掉搜尋
+    if(!filteredStages().some(st => Number(st.stageId) === state.stageId)) state.query = '';
     state.floor = null; state.floorStageId = null;
     state.monsters.clear(); state.npcs.clear();
     const stage = currentStage();
