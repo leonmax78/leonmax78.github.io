@@ -401,6 +401,10 @@ def main(ini):
         if spots: row['pt'] = spots
         if handins: row['ho'] = [[item_id.get(n, ''), n, qty, who] for n, qty, who in handins][:30]
         if found: row['it'] = [[item_id.get(n, ''), n] for n in sorted(found)]
+        # 客戶端任務檔沒寫、但遊戲裡確實會拿到的任務道具（站長確認），見 quest_overrides.json 的 it_add
+        for n in ov.get('it_add', []):
+            if n not in found:
+                row.setdefault('it', []).append([item_id.get(n, ''), n])
         if ov.get('note'): row['tag'] = ov['note']
         if 'order' in ov: row['_o'] = ov['order']
         if section == 'repeat': row['rp'] = 1
