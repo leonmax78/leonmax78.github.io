@@ -5490,3 +5490,11 @@ details.questMats>summary h2::before{content:'▸';margin-right:4px;font-size:14
 details.questMats[open]>summary h2::before{content:'▾'}
 details.questMats[open]>summary{margin-bottom:10px}
 
+/* 地圖設定（STAGE.INI Flag） */
+.mapFlags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
+.mapFlags>b{font-size:13px;color:var(--muted);margin-right:2px}
+.mapFlag{padding:2px 9px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.mapFlag.warn{border-color:rgba(230,90,80,.6);color:#f08a80}
+.mapFlag.no{border-color:rgba(220,170,70,.55);color:#e0b35a}
+.mapFlag.ok{border-color:rgba(80,190,150,.55);color:#5cc9a0}
+:root[data-theme="light"] .mapFlag.warn{color:#c0392b}:root[data-theme="light"] .mapFlag.no{color:#a3700c}:root[data-theme="light"] .mapFlag.ok{color:#1f8a63}
