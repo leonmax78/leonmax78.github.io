@@ -307,22 +307,28 @@
     if(!mains.length && !prep.size) return '';
     const media = window.SZO_ASSET_MEDIA;
     const icon = id => { try{ const ic = m.icons?.items?.[id]; const src = ic && media ? media.itemIconSrc({ ID: id, Icon: ic }) : ''; return src ? `<img src="${esc(src)}" alt="" loading="lazy">` : '<i></i>'; }catch(e){ return '<i></i>'; } };
-    const seen = new Set();
-    const blocks = mains.map(q => {
+    // V966：整個版本合成一張清單（照主線、步驟先後），同一道具跨任務、跨步驟要交好幾次的加總；
+    // 需自己準備的材料用 quest_main_mats.json 的總數（已算進每一步與傳送消耗）
+    const list = new Map();
+    for(const q of mains){
       const at = name => { const k = (q.s || []).findIndex(t => plain(t).includes(name)); return k < 0 ? 999 : k; };
-      const rows = (q.ho || []).filter(([id]) => id && !seen.has(String(id))).map(r => ({ id: String(r[0]), name: r[1], qty: String(r[2] || '').replace(/^×/, ''), step: at(r[1]) }))
-        .sort((a, b) => a.step - b.step);
-      rows.forEach(r => seen.add(r.id));
-      if(!rows.length) return '';
-      return `<div class="questMatQuest"><h3>${esc(q.n)}</h3><div class="questMatList">${rows.map(r => {
-        const need = prep.has(r.id);
-        return `<button type="button" class="questMat${/^\d+$/.test(r.qty) ? '' : ' questMatLong'}${need ? ' questMatNeed' : ''}" data-item="${esc(r.id)}"${need ? ' title="需要自己先準備"' : ''}>${icon(r.id)}<span>${esc(r.name)}</span><b>×${esc(r.qty)}</b></button>`;
-      }).join('')}</div></div>`;
-    }).join('');
-    const extra = [...prep].filter(([id]) => !seen.has(id));
+      for(const r of (q.ho || []).filter(([id]) => id).map(r => ({ id: String(r[0]), name: r[1], qty: String(r[2] || '').replace(/^×/, ''), step: at(r[1]) })).sort((a, b) => a.step - b.step)){
+        const hit = list.get(r.id);
+        if(!hit){ list.set(r.id, { ...r, nums: [r.qty] }); continue; }
+        hit.nums.push(r.qty);
+      }
+    }
+    for(const [id, qty] of prep) if(!list.has(id)) list.set(id, { id, name: (m.mats[group].find(x => String(x[0]) === id) || [])[1] || id, nums: [qty] });
+    const rows = [...list.values()].map(r => {
+      if(prep.has(r.id)) return { ...r, qty: prep.get(r.id) };
+      const n = r.nums.map(Number);
+      return { ...r, qty: n.every(Number.isFinite) ? String(n.reduce((a, b) => a + b, 0)) : r.nums.join('＋') };
+    });
+    const blocks = `<div class="questMatList">${rows.map(r => `<button type="button" class="questMat${/^\d+$/.test(r.qty) ? '' : ' questMatLong'}${prep.has(r.id) ? ' questMatNeed' : ''}" data-item="${esc(r.id)}"${prep.has(r.id) ? ' title="需要自己先準備"' : ''}>${icon(r.id)}<span>${esc(r.name)}</span><b>×${esc(r.qty)}</b></button>`).join('')}</div>`;
+    const extra = [];
     let open = false;
     try{ open = localStorage.getItem('szoQuestMatsOpen') === '1'; }catch(e){}
-    return `<details class="questMats" data-quest-mats${open ? ' open' : ''}><summary><h2>主線任務道具一覽<small>${esc(group)}・點開查看${prep.size ? '・金框為需自己準備' : ''}</small></h2></summary>${blocks}${extra.length ? `<div class="questMatQuest"><h3>其他需準備</h3><div class="questMatList">${extra.map(([id, qty]) => `<button type="button" class="questMat questMatNeed" data-item="${esc(id)}" title="需要自己先準備">${icon(id)}<span>${esc((m.mats[group].find(x => String(x[0]) === id) || [])[1] || id)}</span><b>×${esc(qty)}</b></button>`).join('')}</div></div>` : ''}</details>`;
+    return `<details class="questMats" data-quest-mats${open ? ' open' : ''}><summary><h2>主線任務道具一覽<small>${esc(group)}・主線全部任務加總${prep.size ? '・金框為需自己準備' : ''}</small></h2></summary>${blocks}${extra.length ? `<div class="questMatQuest"><h3>其他需準備</h3><div class="questMatList">${extra.map(([id, qty]) => `<button type="button" class="questMat questMatNeed" data-item="${esc(id)}" title="需要自己先準備">${icon(id)}<span>${esc((m.mats[group].find(x => String(x[0]) === id) || [])[1] || id)}</span><b>×${esc(qty)}</b></button>`).join('')}</div></div>` : ''}</details>`;
   }
   const catsInOrder = cats => cats.slice().sort((a, b) => (CAT_ORDER.indexOf(a) + 1 || 99) - (CAT_ORDER.indexOf(b) + 1 || 99));
   // V858: 打字時只更新搜尋結果，不重畫輸入框；注音／倉頡等輸入法組字中不搜尋（以前整頁重畫會把正在打的字吃掉、像卡住）
