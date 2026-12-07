@@ -5589,3 +5589,28 @@ html body .drawer #navGroup .navBtn.sub>span{opacity:.5}
 /* 站務連結 */
 html body .drawer .siteSupportTools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}
 html body .drawer .siteSupportBtn{padding:8px 4px;font-size:12.5px;border-radius:10px}
+/* V986 預覽視窗：手機也用兩欄，掉落往上移；位置這類長文字佔一整列 */
+@media(max-width:600px){
+  html body .detailPreview .itemSectionGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+  html body .detailPreview .itemSectionGrid>.kv{padding:6px 1px}
+  html body .detailPreview .itemSectionGrid>.kv .k{font-size:12.5px}
+  html body .detailPreview .itemSectionGrid>.kv .v{font-size:14px}
+  html body .detailPreview .itemSectionGrid>.kv[data-k="位置"],html body .detailPreview .itemSectionGrid>.kv[data-k="經驗"]{grid-column:1/-1}
+}
+/* V986 加到主畫面 */
+html body .drawer .installApp{margin-top:14px}
+html body .drawer .installApp[hidden]{display:none}
+html body .drawer .installAppBtn{width:100%;padding:10px;border-radius:12px;font-weight:800;font-size:14px;border:1px solid color-mix(in srgb,#dda84d 60%,var(--line));background:color-mix(in srgb,#dda84d 12%,transparent);color:#f3cf86;cursor:pointer}
+html body .drawer .installAppHint{margin:8px 2px 0;font-size:12.5px;line-height:1.6;color:var(--muted)}
+/* V986 任務獎勵小圖示 */
+.questRewards .qrw{white-space:nowrap}
+.questRewards .qrw>i{font-style:normal;margin-right:3px;font-size:.95em}
+.questRewards .qrwSep{opacity:.5;margin:0 2px}
+/* V986 每週更新：週次一排可左右滑 */
+.updatesPage .upWeekScroll{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;max-width:100%;padding-bottom:2px}
+.updatesPage .upWeekScroll::-webkit-scrollbar{display:none}
+.updatesPage .upWeekScroll .upWeek{flex:0 0 auto}
+.updatesPage .upWeekBar{display:block}
+/* V986 收藏 */
+.detailPreviewActions .previewFav.on,.previewFav.on{color:#f3cf86;border-color:#dda84d}
+.homeFavChip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

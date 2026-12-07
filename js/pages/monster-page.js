@@ -588,9 +588,20 @@ async function showMonsterMapLocations(id, name){
  window.scrollTo({top:0,behavior:'smooth'});
 }
 
+// V986：數字加千分位（65000→65,000），經驗另外附上「萬／億」短寫，方便一眼看出多少
+function monsterValueText(k,v){
+ const t=String(v).trim();
+ if(!/^\d+$/.test(t)||t.length<4)return t;
+ const n=Number(t),c=n.toLocaleString('en-US');
+ if(k==='經驗'&&n>=10000){
+  const short=n>=1e8?`${+(n/1e8).toFixed(2)}億`:`${+(n/1e4).toFixed(1)}萬`;
+  return `${c}（${short}）`;
+ }
+ return c;
+}
 function monsterRowsHTML(rows,cls=''){
  const show=rows.filter(x=>x[1]!==''&&x[1]!==undefined&&x[1]!==null&&String(x[1]).trim()!=='0');
- return `<div class="kvGrid ${cls}">${show.map(([k,v])=>`<div class="kv"><div class="k">${esc(window.SZO_DISPLAY.label(k))}</div><div class="v">${esc(v)}</div></div>`).join('')}</div>`;
+ return `<div class="kvGrid ${cls}">${show.map(([k,v])=>`<div class="kv" data-k="${esc(k)}"><div class="k">${esc(window.SZO_DISPLAY.label(k))}</div><div class="v">${esc(monsterValueText(k,v))}</div></div>`).join('')}</div>`;
 }
 
 function showMonster(id,skipPush){
