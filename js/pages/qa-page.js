@@ -624,7 +624,7 @@
           if(dx * dx + dy * dy < bd){ bd = dx * dx + dy * dy; cell = ny * g.W + nx; }
         }
       }
-      pts.push({ x, y, cell, exp: m[2], r: m[4] });
+      pts.push({ x, y, cell, exp: m[2], r: m[4], mi });
     }
     if(!pts.length) return null;
     const cap = TR.cycle / TR.kill; // 每分鐘最多秒殺幾隻
@@ -748,10 +748,18 @@
     const tags = r => [r.s.g, r.s.f & 1 ? '不能定點' : '', r.s.f & 2 ? '禁止自動掛機' : '', r.s.f & 4 ? '可能出現守關妖將' : '', r.s.f & 8 ? '有怪王死後消失' : '', r.s.f & 16 ? '⚔ PK 區' : '', r.noMoney ? '怪物不掉錢' : ''].filter(Boolean).map((t, i) => `<span class="qaTrainTag${i ? ' warn' : ''}">${html(t)}</span>`).join('');
     // 同張地圖的其他點：分頁切換（推薦點有人在掛就換一個）
     const altTabs = r => r.alts.length < 2 ? '' : `<div class="qaTrainAlts"><span>同張地圖其他點：</span>${r.alts.map((sp, k) => `<button type="button" class="qaChip${k ? '' : ' active'}" data-qa-train-alt="${k}">${k ? `備選 ${k + 1}` : '推薦點'} <small>${fmt(sp.v)}/分</small></button>`).join('')}</div>`;
-    const pane = (r, sp, k) => `<div class="qaTrainPane"${k ? ' hidden' : ''} data-qa-train-pane="${k}"><div class="qaTrainStats">${stats(r, sp)}</div>${k ? '' : access(r)}${miniMap(r, sp)}<div class="qaTrainWhere">${where(r, sp)}</div></div>`;
+    const mobLine = m => `<span>${html(m[0])} <small>Lv${m[1]}・${fmt(m[2])} 經驗・${m[3]} 隻・${m[4] > 0 ? sec(m[4]) + '重生' : '不重生'}</small></span>`;
+    // 只列這個點（站樁範圍／路線）真的打得到的怪；地圖上其他怪另外小字標出
+    const spotMobs = (r, sp) => {
+      const ms = [];
+      for(const p of sp.mem){ const m = r.s.m[p.mi]; if(!m) continue; const o = ms.find(x => x[0] === m[0] && x[1] === m[1] && x[2] === m[2] && x[4] === m[4]); if(o) o[3]++; else ms.push([m[0], m[1], m[2], 1, m[4]]); }
+      const other = [...new Set(r.ms.map(m => m[0]).filter(n => !ms.some(x => x[0] === n)))];
+      return `<div class="qaTrainMobs">${ms.map(mobLine).join('')}${other.length ? `<span class="qaTrainMobsOther">路線沒經過：${html(other.join('、'))}</span>` : ''}</div>`;
+    };
+    const pane = (r, sp, k) => `<div class="qaTrainPane"${k ? ' hidden' : ''} data-qa-train-pane="${k}"><div class="qaTrainStats">${stats(r, sp)}</div>${k ? '' : access(r)}${miniMap(r, sp)}<div class="qaTrainWhere">${where(r, sp)}</div>${spotMobs(r, sp)}</div>`;
     const card = (r, i) => `<div class="qaTrain"><div class="qaTrainHead"><b class="qaTrainRank">${i + 1}</b><strong>${html(r.s.n)}</strong>${tags(r)}${chip('看地圖', `data-qa-map="${html(mapName(r))}" data-qa-map-query="${html(r.ms[0][0])}"`)}</div>
       ${inst ? `<div class="qaTrainStats">${stats(r)}</div>${access(r)}` : `${altTabs(r)}${r.alts.map((sp, k) => pane(r, sp, k)).join('')}`}
-      <div class="qaTrainMobs">${r.ms.map(m => `<span>${html(m[0])} <small>Lv${m[1]}・${fmt(m[2])} 經驗・${m[3]} 隻・${m[4] > 0 ? sec(m[4]) + '重生' : '不重生'}</small></span>`).join('')}</div></div>`;
+      ${inst ? `<div class="qaTrainMobs">${r.ms.map(mobLine).join('')}</div>` : ''}</div>`;
     const intro = inst
       ? `這些地圖的怪物打死後不會自動重生（副本、挑戰類），依「打完一輪的總經驗」排序。`
       : `依「每分鐘大約能拿多少經驗」排序。可定點的地圖算「掛在 A、傳送大法定點在 B、每 60 秒傳送一次、從 B 沿路打回 A」；標「不能定點」的只算站在一處、走路一個畫面內打得到的怪。路線與範圍都照地圖上真的能走的路算，不會穿過樹、水、建築或牆。`;
