@@ -75,14 +75,28 @@
     return typeof esc === 'function' ? esc(s) : String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
   }
 
+  const stageFullPromise = new Map();
+  function ensureStageFull(stage){
+    if(!stage || !stage._partial) return Promise.resolve(stage);
+    const id = Number(stage.stageId);
+    if(!stageFullPromise.has(id)){
+      const ver = encodeURIComponent(document.body?.dataset?.version || 'dev');
+      stageFullPromise.set(id, fetch(`data/stage_maps/${id}.json?v=${ver}`, { cache: 'force-cache' })
+        .then(res => { if(!res.ok) throw new Error('地圖資料讀取失敗'); return res.json(); })
+        .then(d => { stage.monsters = d.monsters || []; delete stage._partial; return stage; })
+        .catch(err => { stageFullPromise.delete(id); throw err; }));
+    }
+    return stageFullPromise.get(id);
+  }
   async function ensureMapDataLoaded(){
     if(mapData) return mapData;
     if(!mapDataPromise){
-      mapDataPromise = fetch('data/stage_maps.json?v=' + encodeURIComponent(document.body?.dataset?.version || 'dev'), { cache: 'force-cache' })
-        .then(res => {
-          if(!res.ok) throw new Error('地圖資料讀取失敗');
-          return res.json();
-        })
+      // V983：先讀目錄（每張圖的怪物只留分組、不含座標，發布時由 tools/stage_maps_lite.py 產生），
+      // 打開某張地圖時才下載那張的出生點（data/stage_maps/<id>.json）。讀不到目錄就讀完整版。
+      const ver = encodeURIComponent(document.body?.dataset?.version || 'dev');
+      const getJson = url => fetch(url, { cache: 'force-cache' }).then(res => { if(!res.ok) throw new Error('地圖資料讀取失敗'); return res.json(); });
+      mapDataPromise = getJson('data/stage_maps.index.json?v=' + ver)
+        .catch(() => getJson('data/stage_maps.json?v=' + ver))
         .then(data => {
           mapData = data || { stages: [] };
           mapData.stages=(mapData.stages||[]).filter(s=>SZO_MAP_CLASS.visible(s.stageId));
@@ -475,7 +489,7 @@
             name: group.name,
             area: group.areaKey || group.areaName || group.areaLabel || '',
             label: `${group.name}${markerAreaSuffix(group)}`,
-            note: `${stage.stageName}${markerAreaSuffix(group)} / Lv.${group.level || ''} / ${group.points?.length || 0} \u9ede`
+            note: `${stage.stageName}${markerAreaSuffix(group)} / Lv.${group.level || ''} / ${group._n ? group.points.reduce((t, p) => t + (p._n || 1), 0) : (group.points?.length || 0)} \u9ede`
           });
         }
       });
@@ -1073,6 +1087,13 @@
     if(!floatingMap?.open && state.stageId && typeof window.szoSetRoute === 'function') window.szoSetRoute('map/' + state.stageId);
     const stages = filteredStages();
     const stage = currentStage();
+    if(stage && stage._partial){
+      if(!reader.querySelector('.mapPage')) reader.innerHTML = '<p role="status" class="muted">地圖載入中…</p>';
+      const id = Number(stage.stageId);
+      ensureStageFull(stage).then(() => { if(Number(state.stageId) === id) renderLoaded(); })
+        .catch(() => { reader.innerHTML = '<div class="empty">地圖資料讀取失敗，請重新整理再試一次。</div>'; });
+      return;
+    }
     if(!stage){
       reader.innerHTML = `<section class="card mapPage"><h1>地圖查詢</h1>
         <div class="mapToolbar">
