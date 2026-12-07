@@ -311,8 +311,20 @@
     // 需自己準備的材料用 quest_main_mats.json 的總數（已算進每一步與傳送消耗）
     const list = new Map();
     for(const q of mains){
-      const at = name => { const k = (q.s || []).findIndex(t => plain(t).includes(name)); return k < 0 ? 999 : k; };
-      for(const r of (q.ho || []).filter(([id]) => id).map(r => ({ id: String(r[0]), name: r[1], qty: String(r[2] || '').replace(/^×/, ''), step: at(r[1]) })).sort((a, b) => a.step - b.step)){
+      // 依道具在步驟裡第一次出現的位置排（原文找不到就看白話步驟，再找不到就去掉開頭的字找，例如「穹天冑甲片」→「冑甲片」）
+      const texts = (q.s || []).map((t, k) => plain(t) + '\n' + String((data.simple && data.simple[q.i] && data.simple[q.i][k]) || ''));
+      const at = name => {
+        for(let cut = 0; cut <= Math.max(0, name.length - 2); cut++){
+          const key = name.slice(cut);
+          for(let k = 0; k < texts.length; k++){ const p = texts[k].indexOf(key); if(p >= 0) return k * 10000 + p; }
+        }
+        return 1e9;
+      };
+      // 需自己準備、但這個任務的繳交清單沒列的（例如傳送門消耗的祭錫、紀元裂片），步驟有提到就排在這個任務裡
+      const extraPrep = [...prep.keys()].filter(id => !list.has(id) && !(q.ho || []).some(r => String(r[0]) === id))
+        .map(id => ({ id, name: (m.mats[group].find(x => String(x[0]) === id) || [])[1] || id, qty: prep.get(id) }))
+        .map(r => ({ ...r, step: at(r.name) })).filter(r => r.step < 1e9);
+      for(const r of [...(q.ho || []).filter(([id]) => id).map(r => ({ id: String(r[0]), name: r[1], qty: String(r[2] || '').replace(/^×/, ''), step: at(r[1]) })), ...extraPrep].sort((a, b) => a.step - b.step)){
         const hit = list.get(r.id);
         if(!hit){ list.set(r.id, { ...r, nums: [r.qty] }); continue; }
         hit.nums.push(r.qty);
