@@ -313,8 +313,9 @@
     for(const q of mains){
       // 依道具在步驟裡第一次出現的位置排（原文找不到就看白話步驟，再找不到就去掉開頭的字找，例如「穹天冑甲片」→「冑甲片」）
       const texts = (q.s || []).map((t, k) => plain(t) + '\n' + String((data.simple && data.simple[q.i] && data.simple[q.i][k]) || ''));
-      const at = name => {
-        for(let cut = 0; cut <= Math.max(0, name.length - 2); cut++){
+      // 去掉開頭的字最多留到 3 個字，而且只在這個任務的繳交道具用（太短會對到別的，例如「白虎真元」→「真元」）
+      const at = (name, strict) => {
+        for(let cut = 0; cut <= (strict ? 0 : Math.max(0, name.length - 3)); cut++){
           const key = name.slice(cut);
           for(let k = 0; k < texts.length; k++){ const p = texts[k].indexOf(key); if(p >= 0) return k * 10000 + p; }
         }
@@ -323,8 +324,12 @@
       // 需自己準備、但這個任務的繳交清單沒列的（例如傳送門消耗的祭錫、紀元裂片），步驟有提到就排在這個任務裡
       const extraPrep = [...prep.keys()].filter(id => !list.has(id) && !(q.ho || []).some(r => String(r[0]) === id))
         .map(id => ({ id, name: (m.mats[group].find(x => String(x[0]) === id) || [])[1] || id, qty: prep.get(id) }))
-        .map(r => ({ ...r, step: at(r.name) })).filter(r => r.step < 1e9);
-      for(const r of [...(q.ho || []).filter(([id]) => id).map(r => ({ id: String(r[0]), name: r[1], qty: String(r[2] || '').replace(/^×/, ''), step: at(r[1]) })), ...extraPrep].sort((a, b) => a.step - b.step)){
+        .map(r => ({ ...r, step: at(r.name, true) })).filter(r => r.step < 1e9);
+      // 步驟裡找不到名稱的（例如「6 種聖獸真元」沒寫出每種名字），跟著繳交清單裡前一個道具的位置走，維持清單原本的先後
+      const hoRows = (q.ho || []).filter(([id]) => id).map(r => ({ id: String(r[0]), name: r[1], qty: String(r[2] || '').replace(/^×/, ''), step: at(r[1]) }));
+      let prevStep = -1;
+      for(const r of hoRows){ if(r.step >= 1e9) r.step = prevStep + 0.5; else prevStep = r.step; }
+      for(const r of [...hoRows, ...extraPrep].sort((a, b) => a.step - b.step)){
         const hit = list.get(r.id);
         if(!hit){ list.set(r.id, { ...r, nums: [r.qty] }); continue; }
         hit.nums.push(r.qty);
