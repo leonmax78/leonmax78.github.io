@@ -19,6 +19,9 @@ LINK = re.compile(r'⟦[^⟧]*?,([^,⟧]+)⟧')
 KILL = re.compile(r'散落|砍除|拆下|打倒|擊敗|擊殺|消滅|掃蕩|挫敗|粉碎|打敗|勇弒|斬殺|討伐|擊退|清除|掉落|拾取|殺死|剿滅|奪得')
 
 
+# 掉落表有、但怪物要接了任務才會出現（站長確認），不算可先準備
+QUEST_MONSTER_ONLY = {'魔女首級'}
+
 UNIT = '個把顆枚片罈株塊滴粒張份根支瓶塊'
 ZH = {'一': 1, '兩': 2, '二': 2, '三': 3, '四': 4, '五': 5}
 
@@ -52,6 +55,8 @@ def main():
     def quest_only(iid, name, steps):
         # Owner's rule: anything you can see in a drop list (or buy / exchange) can be
         # prepared beforehand; items no monster list shows only drop while the quest is active.
+        if name in QUEST_MONSTER_ONLY:
+            return True
         return not rev.get(iid) and iid not in shop and iid not in trade
 
     out = {}
