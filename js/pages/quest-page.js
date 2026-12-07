@@ -297,8 +297,8 @@
     }
     return matsPromise;
   }
-  // V963：主線所需道具一覽 —— 這個版本所有主線任務要交的道具，照主線順序、步驟先後排；
-  // 要自己先準備的材料（data/quest_main_mats.json）標「需準備」，打怪取得的列出對話交代的怪物
+  // V964：主線任務道具一覽（可收合，記住開關）—— 這個版本所有主線任務要交的道具，照主線順序、步驟先後排；
+  // 要自己先準備的材料（data/quest_main_mats.json）用金框標出
   function mainMatsHTML(group, m, data){
     const prep = new Map((m?.mats?.[group] || []).map(([id, name, qty]) => [String(id), qty]));
     const mains = (data?.quests || []).filter(x => x.g === group && x.tag === '主線任務');
@@ -313,13 +313,14 @@
       rows.forEach(r => seen.add(r.id));
       if(!rows.length) return '';
       return `<div class="questMatQuest"><h3>${esc(q.n)}</h3><div class="questMatList">${rows.map(r => {
-        const need = prep.has(r.id), hint = hintButtons(r.id, data);
-        const verb = (data.hints?.[r.id]?.mo || []).length ? '打' : '在';
-        return `<div class="questMatRow"><button type="button" class="questMat${/^\d+$/.test(r.qty) ? '' : ' questMatLong'}${need ? ' questMatNeed' : ''}" data-item="${esc(r.id)}">${icon(r.id)}<span>${esc(r.name)}</span><b>×${esc(r.qty)}</b></button>${need ? '<div class="questMatHint"><em>需準備</em></div>' : hint ? `<div class="questMatHint"><span>${verb}</span>${hint}</div>` : ''}</div>`;
+        const need = prep.has(r.id);
+        return `<button type="button" class="questMat${/^\d+$/.test(r.qty) ? '' : ' questMatLong'}${need ? ' questMatNeed' : ''}" data-item="${esc(r.id)}"${need ? ' title="需要自己先準備"' : ''}>${icon(r.id)}<span>${esc(r.name)}</span><b>×${esc(r.qty)}</b></button>`;
       }).join('')}</div></div>`;
     }).join('');
     const extra = [...prep].filter(([id]) => !seen.has(id));
-    return `<section class="questMats"><h2>主線所需道具一覽<small>${esc(group)}・照主線順序；標「需準備」的要自己先準備，其他在任務中取得</small></h2>${blocks}${extra.length ? `<div class="questMatQuest"><h3>其他需準備</h3><div class="questMatList">${extra.map(([id, qty]) => `<div class="questMatRow"><button type="button" class="questMat questMatNeed" data-item="${esc(id)}">${icon(id)}<span>${esc((m.mats[group].find(x => String(x[0]) === id) || [])[1] || id)}</span><b>×${esc(qty)}</b></button><div class="questMatHint"><em>需準備</em></div></div>`).join('')}</div></div>` : ''}</section>`;
+    let open = false;
+    try{ open = localStorage.getItem('szoQuestMatsOpen') === '1'; }catch(e){}
+    return `<details class="questMats" data-quest-mats${open ? ' open' : ''}><summary><h2>主線任務道具一覽<small>${esc(group)}・點開查看${prep.size ? '・金框為需自己準備' : ''}</small></h2></summary>${blocks}${extra.length ? `<div class="questMatQuest"><h3>其他需準備</h3><div class="questMatList">${extra.map(([id, qty]) => `<button type="button" class="questMat questMatNeed" data-item="${esc(id)}" title="需要自己先準備">${icon(id)}<span>${esc((m.mats[group].find(x => String(x[0]) === id) || [])[1] || id)}</span><b>×${esc(qty)}</b></button>`).join('')}</div></div>` : ''}</details>`;
   }
   const catsInOrder = cats => cats.slice().sort((a, b) => (CAT_ORDER.indexOf(a) + 1 || 99) - (CAT_ORDER.indexOf(b) + 1 || 99));
   // V858: 打字時只更新搜尋結果，不重畫輸入框；注音／倉頡等輸入法組字中不搜尋（以前整頁重畫會把正在打的字吃掉、像卡住）
@@ -382,6 +383,9 @@
       state.open.add(id);
       if(!card.querySelector('.questBody')){ const data = await loadQuests(); card.insertAdjacentHTML('beforeend', questBodyHTML(data.byId.get(id), data)); }
     }else state.open.delete(id);
+  }, true);
+  document.addEventListener('toggle', ev => {
+    if(ev.target?.matches?.('[data-quest-mats]')){ try{ localStorage.setItem('szoQuestMatsOpen', ev.target.open ? '1' : '0'); }catch(e){} }
   }, true);
   document.addEventListener('change', ev => {
     const t = ev.target;
