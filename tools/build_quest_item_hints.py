@@ -1,0 +1,149 @@
+"""任務道具取得提示 data/quest_item_hints.json。
+
+很多任務要繳的道具（例如藍鵲尾羽）是打怪掉的，但掉落寫在伺服器端，客戶端資料查不到。
+NPC 對話和任務步驟通常會交代「去哪裡、打什麼怪」，這裡把它整理出來：
+  1. 找出任務會用到（繳交 ho、任務道具 it）、但網站查不到任何取得方式的道具
+     （沒有掉落、商店、NPC 給予、兌換、開箱）。
+  2. 在 NPC 對話（data/npc-talk/）和任務步驟裡找提到這個道具名稱的句子，
+     從句子裡認出怪物名稱（地圖上有的）和地圖名稱。
+輸出 {道具ID: {n: 名稱, mo: [[怪物名, [地圖ID…]], …], st: [地圖ID…], t: 原句, q: [任務ID…]}}
+只收有認出怪物或地圖的；原句保留，網站上照原文顯示，不自己編。
+
+用法：python3 tools/build_quest_item_hints.py
+"""
+import glob
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / 'data'
+LINK = re.compile(r'⟦(-?\d+),(\d+),(-?\d+),(-?\d+),([^⟧]*)⟧')
+
+
+def plain(s):
+    return LINK.sub(lambda m: m.group(5), str(s or ''))
+
+
+def load(name):
+    return json.loads((DATA / name).read_text('utf-8'))
+
+
+def walk_msgs(d):
+    for k, v in d.items():
+        if isinstance(v, dict):
+            if isinstance(v.get('m'), str):
+                yield v['m']
+            else:
+                yield from walk_msgs(v)
+
+
+def main():
+    items = {str(r['ID']): str(r.get('Name') or '').strip() for r in load('items.json')}
+    quests = load('quests.json')['quests']
+    stages = load('stage_maps.json')['stages']
+    reverse = load('drop_reverse.json')
+    shops = load('shop_all.json')
+    talk = load('npc_item_talk.json')
+    ex = load('exchanges.json')
+
+    # 地圖上有的怪物 → 出現在哪些地圖
+    mon_maps, stage_names = {}, {}
+    for s in stages:
+        stage_names[str(s['stageId'])] = s.get('stageName') or ''
+        for m in s.get('monsters') or []:
+            n = str(m.get('name') or '').strip()
+            if n:
+                mon_maps.setdefault(n, [])
+                if str(s['stageId']) not in mon_maps[n]:
+                    mon_maps[n].append(str(s['stageId']))
+    mon_names = sorted([n for n in mon_maps if len(n) >= 2], key=len, reverse=True)
+    st_by_name = {}
+    for sid, n in stage_names.items():
+        if len(n) >= 2:
+            st_by_name.setdefault(n, sid)
+    st_names = sorted(st_by_name, key=len, reverse=True)
+
+    # 網站已經查得到取得方式的道具
+    sourced = {i for i, rows in reverse.items() if rows}
+    sourced |= {str(it['itemId']) for sh in shops.get('shops', []) for it in sh.get('items', []) if it.get('sellPrice') not in (None, '')}
+    by_name = {}
+    for i, n in items.items():
+        by_name.setdefault(n, []).append(i)
+    for n, rows in talk.get('items', {}).items():
+        if any(r[3] == 'g' for r in rows):
+            sourced |= set(by_name.get(n, []))
+    for r in ex.get('rows', []):
+        for x in r.get('r', []):
+            if len(x) > 2 and x[2] not in (None, ''):
+                sourced.add(str(x[2]))
+
+    need = {}
+    for q in quests:
+        for row in (q.get('ho') or []) + (q.get('it') or []):
+            iid = str(row[0] or '')
+            if iid and iid not in sourced and items.get(iid):
+                need.setdefault(iid, set()).add(q['i'])
+
+    texts = []          # (來源, 句子)
+    for q in quests:
+        for s in q.get('s') or []:
+            texts.append(('step', plain(s)))
+    for f in sorted(glob.glob(str(DATA / 'npc-talk' / '*.json'))):
+        try:
+            d = json.loads(Path(f).read_text('utf-8'))
+        except Exception:
+            continue
+        for m in walk_msgs(d):
+            texts.append(('talk', m))
+
+    def find(names, text):
+        found, rest = [], text
+        for n in names:
+            if n in rest:
+                found.append(n)
+                rest = rest.replace(n, '　')
+        return found
+
+    out = {}
+    for iid, qids in sorted(need.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 0):
+        name = items[iid]
+        if len(name) < 2:
+            continue
+        best = None
+        for src, t in texts:
+            if name not in t:
+                continue
+            # 先看提到道具的那一小句（逗號切開），沒有怪物或地圖再看整句（句號切開），最後才看整段。
+            # 一句話交代好幾樣道具時（例如「藍鵲尾羽」在 A 地打甲、「風元素寶珠」在 B 地打乙），才不會混在一起。
+            for level, (pieces, quote) in enumerate((
+                    (re.split(r'[，,；;]', t), False),
+                    (re.split(r'(?<=[。！？!?])', t), True),
+                    ([t], True))):
+                part = next((x for x in pieces if name in x), '')
+                mons = [n for n in find(mon_names, part.replace(name, '　')) if n != name]
+                maps = find(st_names, part.replace(name, '　'))
+                if mons or maps:
+                    break
+            if not mons and not maps:
+                continue
+            sentence = next((x for x in re.split(r'(?<=[。！？!?])', t) if name in x), t)
+            score = (len(mons) > 0, -level, src == 'talk', -len(sentence))
+            if best is None or score > best[0]:
+                best = (score, mons, maps, sentence)
+        if not best:
+            continue
+        _, mons, maps, t = best
+        out[iid] = {
+            'n': name,
+            'mo': [[m, mon_maps[m]] for m in mons],
+            'st': [st_by_name[s] for s in maps],
+            't': t.strip(),
+            'q': sorted(qids),
+        }
+    (DATA / 'quest_item_hints.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print('需要提示的任務道具', len(need), '找到提示', len(out), '有怪物', sum(1 for v in out.values() if v['mo']))
+
+
+if __name__ == '__main__':
+    main()

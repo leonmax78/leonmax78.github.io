@@ -2,6 +2,7 @@
 (function(){
   const state = { cat: '資料片任務', group: '', cls: '劍俠', query: '', open: new Set() };
   const CLASSES = ['劍俠', '勇士', '術者', '道人', '僧侶'];
+  const GROUP_LABEL = { '資料片任務': '版本', '一般任務': '地圖', '新手任務': '地圖', '聯動任務': '活動', '轉職任務': '分類', '職業任務': '城市' };
   // 職業任務 is split by class first, then by city
   const inCat = (x, data) => x.c === state.cat && (state.cat !== '職業任務' || x.cl === state.cls);
   let dataPromise = null;
@@ -14,8 +15,10 @@
       const v = encodeURIComponent(document.body?.dataset?.version || 'dev');
       const starts = fetch('data/quest_starts.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       const simple = fetch('data/quest_simple.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+      // V962：客戶端查不到掉落的任務道具，NPC 對話交代去哪打什麼怪（tools/build_quest_item_hints.py）
+      const hints = fetch('data/quest_item_hints.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       dataPromise = fetch('data/quests.json?v=' + v, { cache: 'force-cache' }).then(r => { if(!r.ok) throw Error('任務資料載入失敗'); return r.json(); })
-        .then(async d => { d.byId = new Map(d.quests.map(q => [q.i, q])); d.starts = await starts; const sj = await simple; d.simple = sj.s || sj; d.simpleMo = sj.mo || {}; d.simpleAll = sj.all || {}; return d; })
+        .then(async d => { d.byId = new Map(d.quests.map(q => [q.i, q])); d.starts = await starts; d.hints = await hints; const sj = await simple; d.simple = sj.s || sj; d.simpleMo = sj.mo || {}; d.simpleAll = sj.all || {}; return d; })
         .catch(e => { dataPromise = null; throw e; });
     }
     return dataPromise;
@@ -176,13 +179,29 @@
     return `<div class="questGiver"><span>接任務</span>${who}${map}<b class="questSpotXY">(${esc(g.x)}, ${esc(g.y)})</b></div>`;
   }
 
+  // 任務道具取得提示：對話裡交代的怪物（同一張地圖的併成一顆按鈕，點了在地圖上標出來）與地點
+  function hintHTML(id, data){
+    const h = id && data.hints && data.hints[id];
+    if(!h) return '';
+    const byMap = new Map();
+    for(const [mon, sts] of h.mo || []){
+      const st = (sts || []).find(x => (h.st || []).includes(x)) || (sts || [])[0];
+      if(!st || !data.stages[st]) continue;
+      if(!byMap.has(st)) byMap.set(st, []);
+      byMap.get(st).push(mon);
+    }
+    const btns = [...byMap].map(([st, mons]) => `<button type="button" class="questMonLink" title="${esc(data.stages[st])}・點擊在地圖上標出" data-quest-map="${esc(data.stages[st])}" data-quest-map-name="${esc(mons.join('、'))}" data-quest-map-npc="">${esc(mons.join('、'))}<small>${esc(data.stages[st])}</small></button>`);
+    for(const st of h.st || []) if(!byMap.has(st) && data.stages[st]) btns.push(`<button type="button" class="questMapLink" data-quest-map="${esc(data.stages[st])}" data-quest-map-name="" data-quest-map-npc="">${esc(data.stages[st])}</button>`);
+    if(!btns.length) return '';
+    return `<details class="questHint"><summary><span>取得</span>${btns.join('')}</summary><q>${esc(h.t)}</q></details>`;
+  }
   function questBodyHTML(q, data){
     const items = (q.it || []).map(([id, name]) => id ? `<button type="button" class="questItem" data-quest-item="${esc(id)}">${esc(name)}</button>` : `<span class="questItem">${esc(name)}</span>`).join('');
     return `<div class="questBody">
       ${questGiverHTML(q, data)}
       ${q.d ? `<p class="questStart"><span>開始</span>${richText(q.d, data, q)}</p>` : ''}
       ${q.s.length ? `<ol class="questSteps">${q.s.map((s, i) => { const sim = data.simple && data.simple[q.i] && data.simple[q.i][i]; const tg = (q.tg || []).find(t => t[0] === i); const pts = (q.pt || []).filter(t => t[0] === i); return `<li>${sim ? simpleStepHTML(sim, s, data, q, i) : richText(s, data, q)}${pts.length ? `<div class="questSpots"><span>地點</span>${pts.map(([, st, x, y, msg]) => `<div class="questSpot"><button type="button" class="questCoord" title="在地圖上標出位置" data-quest-map="${esc(data.stages[st] || '')}" data-quest-map-name="觸發點" data-quest-map-npc="" data-quest-map-x="${esc(x)}" data-quest-map-y="${esc(y)}">${esc(data.stages[st] || '')}</button><b class="questSpotXY">(${esc(x)}, ${esc(y)})</b>${msg ? `<small>「${esc(msg)}」</small>` : ''}</div>`).join('')}</div>` : ''}${tg ? `<div class="questTargets"><span>對象</span>${tg[1].map(([st, id, nm]) => `<button type="button" class="questNpc" title="${esc(`${data.stages[st] || ''}・點擊看對話與地圖位置`)}" data-quest-npc="${esc(st)}:${esc(id)}">${esc(nm)}</button>`).join('<i>、</i>')}</div>` : ''}</li>`; }).join('')}</ol>` : ''}
-      ${(q.ho || []).length ? `<div class="questMeta"><b>繳交道具與數量</b><ul class="questHandins">${q.ho.map(([id, n, qty, who]) => `<li>${id ? `<button type="button" class="questItemLink" data-quest-item="${esc(id)}">${esc(n)}</button>` : esc(n)} <span>${esc(qty).replace(/（(月服|免服)）/g, '<em class="questSrv" data-srv="$1">$1</em>')}</span>${who ? ` <small>${esc(who)}</small>` : ''}</li>`).join('')}</ul></div>` : ''}
+      ${(q.ho || []).length ? `<div class="questMeta"><b>繳交道具與數量</b><ul class="questHandins">${q.ho.map(([id, n, qty, who]) => `<li>${id ? `<button type="button" class="questItemLink" data-quest-item="${esc(id)}">${esc(n)}</button>` : esc(n)} <span>${esc(qty).replace(/（(月服|免服)）/g, '<em class="questSrv" data-srv="$1">$1</em>')}</span>${who ? ` <small>${esc(who)}</small>` : ''}${hintHTML(id, data)}</li>`).join('')}</ul></div>` : ''}
       ${items ? `<div class="questMeta"><b>任務道具</b><div class="questItems">${items}</div></div>` : ''}
       ${q.r ? `<div class="questMeta"><b>獎勵${q.rx ? '<small class="questRewardNote">依選擇或結果不同，以下擇一</small>' : ''}</b><ul class="questRewards">${q.r.map(r => `<li>${itemLinker(q.ri)(r).replace(/（(月服|免服)）/g, '<em class="questSrv" data-srv="$1">$1</em>')}</li>`).join('')}</ul></div>` : ''}
       ${q.pre ? `<div class="questMeta"><b>前置任務</b><div class="questItems">${q.pre.map(n => `<button type="button" class="questItem" data-quest-find="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>` : ''}
@@ -281,7 +300,8 @@
     let mats = null;
     try{ [data, mats] = await Promise.all([loadQuests(), loadMainMats()]); }catch(e){ reader.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
     const groups = (data.groups[state.cat] || []).filter(g => data.quests.some(x => inCat(x, data) && x.g === g));
-    const classRow = state.cat === '職業任務' ? `<div class="questGroups questClasses">${CLASSES.map(c => `<button type="button" class="${c === state.cls ? 'active' : ''}" data-quest-cls="${esc(c)}">${esc(c)}<b>${data.quests.filter(x => x.c === state.cat && x.cl === c).length}</b></button>`).join('')}</div>` : '';
+    // V962：版本／地圖／職業改成下拉選單，版面精簡
+    const classRow = state.cat === '職業任務' ? `<label><span>職業</span><select data-quest-cls-select>${CLASSES.map(c => `<option value="${esc(c)}"${c === state.cls ? ' selected' : ''}>${esc(c)}（${data.quests.filter(x => x.c === state.cat && x.cl === c).length}）</option>`).join('')}</select></label>` : '';
     if(state.group && !groups.includes(state.group)) state.group = '';
     if(!state.group && !state.query) state.group = groups[0] || '';
     const list = filtered(data);
@@ -295,7 +315,7 @@
     reader.querySelector('[data-quest-results]').innerHTML = `
       ${state.query ? `<p class="questCount">「${esc(state.query)}」找到 ${list.length} 個任務 <button type="button" class="ghost" data-quest-clear>清除搜尋</button></p>` : `
       <div class="questTabs" role="tablist">${catsInOrder(data.cats).map(c => `<button type="button" role="tab" class="${c === state.cat ? 'active' : ''}" data-quest-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-      ${classRow}<div class="questGroups">${groups.map(g => `<button type="button" class="${g === state.group ? 'active' : ''}" data-quest-group="${esc(g)}">${esc(g)}<b>${data.quests.filter(x => inCat(x, data) && x.g === g).length}</b></button>`).join('')}</div>`}
+      <div class="questPick">${classRow}${groups.length ? `<label><span>${GROUP_LABEL[state.cat] || '分類'}</span><select data-quest-group-select>${groups.map(g => `<option value="${esc(g)}"${g === state.group ? ' selected' : ''}>${esc(g)}（${data.quests.filter(x => inCat(x, data) && x.g === g).length}）</option>`).join('')}</select></label>` : ''}</div>`}
       ${!state.query && state.cat === '資料片任務' ? mainMatsHTML(state.group, mats) : ''}
       <div class="questList">${list.slice(0, 200).map(q => `<details class="questCard${q.tag === '主線任務' ? ' questMain' : ''}" data-quest-id="${q.i}"${state.open.has(q.i) ? ' open' : ''}><summary>${questHeadHTML(q, data)}${state.query ? `<small>${esc(q.c)}・${esc(q.g)}</small>` : ''}</summary>${state.open.has(q.i) ? questBodyHTML(q, data) : ''}</details>`).join('') || '<div class="empty">沒有符合的任務。</div>'}</div>
       ${list.length > 200 ? `<p class="muted">只顯示前 200 筆，請輸入更精確的關鍵字。</p>` : ''}`;
@@ -333,6 +353,11 @@
       if(!card.querySelector('.questBody')){ const data = await loadQuests(); card.insertAdjacentHTML('beforeend', questBodyHTML(data.byId.get(id), data)); }
     }else state.open.delete(id);
   }, true);
+  document.addEventListener('change', ev => {
+    const t = ev.target;
+    if(t.matches?.('[data-quest-group-select]')){ state.group = t.value; renderQuestPage(); }
+    else if(t.matches?.('[data-quest-cls-select]')){ state.cls = t.value; state.group = ''; renderQuestPage(); }
+  });
   document.addEventListener('click', async ev => {
     const t = ev.target;
     const cat = t.closest?.('[data-quest-cat]');
