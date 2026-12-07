@@ -209,18 +209,29 @@
     }
     return rows.map(r => r.html).join('');
   }
+  // 連續任務：上一個（前置任務）／下一個（以這個任務為前置的任務）
+  function questChainHTML(q, data){
+    if(!data._next){
+      data._next = new Map();
+      for(const x of data.quests) for(const n of x.pre || []) (data._next.get(n) || data._next.set(n, []).get(n)).push(x.n);
+    }
+    const prev = q.pre || [], next = [...new Set(data._next.get(q.n) || [])];
+    if(!prev.length && !next.length) return '';
+    const btns = list => list.map(n => `<button type="button" class="questItem" data-quest-find="${esc(n)}">${esc(n)}</button>`).join('');
+    return `<div class="questChain">${prev.length ? `<div><b>◀ 上一個任務</b><div class="questItems">${btns(prev)}</div></div>` : ''}${next.length ? `<div><b>下一個任務 ▶</b><div class="questItems">${btns(next)}</div></div>` : ''}</div>`;
+  }
   function questBodyHTML(q, data){
     // V965：資料片主線任務的道具已列在上方「主線任務道具一覽」，卡片內不再重複列繳交道具與任務道具
     const inOverview = q.c === '資料片任務' && q.tag === '主線任務';
     const items = (q.it || []).map(([id, name]) => id ? `<button type="button" class="questItem" data-quest-item="${esc(id)}">${esc(name)}</button>` : `<span class="questItem">${esc(name)}</span>`).join('');
     return `<div class="questBody">
       ${questGiverHTML(q, data)}
+      ${questChainHTML(q, data)}
       ${q.d ? `<p class="questStart"><span>開始</span>${richText(q.d, data, q)}</p>` : ''}
       ${q.s.length ? `<ol class="questSteps">${q.s.map((s, i) => { const sim = data.simple && data.simple[q.i] && data.simple[q.i][i]; const tg = (q.tg || []).find(t => t[0] === i); const pts = (q.pt || []).filter(t => t[0] === i); const hintRows = stepHintsHTML(q, i, data); const stepHtml = sim ? simpleStepHTML(sim, s, data, q, i) : richText(s, data, q); return `<li>${hintRows && stepHtml.includes('<details class="questOrig">') ? stepHtml.replace('<details class="questOrig">', hintRows + '<details class="questOrig">') : stepHtml + hintRows}${pts.length ? `<div class="questSpots"><span>地點</span>${pts.map(([, st, x, y, msg]) => `<div class="questSpot"><button type="button" class="questCoord" title="在地圖上標出位置" data-quest-map="${esc(data.stages[st] || '')}" data-quest-map-name="觸發點" data-quest-map-npc="" data-quest-map-x="${esc(x)}" data-quest-map-y="${esc(y)}">${esc(data.stages[st] || '')}</button><b class="questSpotXY">(${esc(x)}, ${esc(y)})</b>${msg ? `<small>「${esc(msg)}」</small>` : ''}</div>`).join('')}</div>` : ''}${tg ? `<div class="questTargets"><span>對象</span>${tg[1].map(([st, id, nm]) => `<button type="button" class="questNpc" title="${esc(`${data.stages[st] || ''}・點擊看對話與地圖位置`)}" data-quest-npc="${esc(st)}:${esc(id)}">${esc(nm)}</button>`).join('<i>、</i>')}</div>` : ''}</li>`; }).join('')}</ol>` : ''}
       ${!inOverview && (q.ho || []).length ? `<div class="questMeta"><b>繳交道具與數量</b><ul class="questHandins">${q.ho.map(([id, n, qty, who]) => `<li>${id ? `<button type="button" class="questItemLink" data-quest-item="${esc(id)}">${esc(n)}</button>` : esc(n)} <span>${esc(qty).replace(/（(月服|免服)）/g, '<em class="questSrv" data-srv="$1">$1</em>')}</span>${who ? ` <small>${esc(who)}</small>` : ''}</li>`).join('')}</ul></div>` : ''}
       ${!inOverview && items ? `<div class="questMeta"><b>任務道具</b><div class="questItems">${items}</div></div>` : ''}
       ${q.r ? `<div class="questMeta"><b>獎勵${q.rx ? '<small class="questRewardNote">依選擇或結果不同，以下擇一</small>' : ''}</b><ul class="questRewards">${q.r.map(r => `<li>${itemLinker(q.ri)(r).replace(/（(月服|免服)）/g, '<em class="questSrv" data-srv="$1">$1</em>')}</li>`).join('')}</ul></div>` : ''}
-      ${q.pre ? `<div class="questMeta"><b>前置任務</b><div class="questItems">${q.pre.map(n => `<button type="button" class="questItem" data-quest-find="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>` : ''}
     </div>`;
   }
 

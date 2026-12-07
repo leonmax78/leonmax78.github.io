@@ -4388,6 +4388,9 @@ body:has(.mapLayout.mapMaximized) .mapShopBackdrop{z-index:10060}
 .questMeta{display:grid;gap:6px}
 .questMeta>b{font-size:13px;opacity:.75}
 .questItems{display:flex;flex-wrap:wrap;gap:6px}
+.questChain{display:flex;flex-wrap:wrap;gap:10px 18px;padding:8px 10px;border:1px dashed rgba(200,169,90,.35);border-radius:10px}
+.questChain>div{display:grid;gap:6px;min-width:0}
+.questChain>div>b{font-size:13px;color:#c8a95a}
 .questItem{padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;font-size:13px;cursor:pointer}
 .questRewards{margin:0;padding-left:1.2em}
 .questCount{margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
