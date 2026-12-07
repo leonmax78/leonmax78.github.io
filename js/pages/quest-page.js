@@ -179,8 +179,8 @@
     return `<div class="questGiver"><span>接任務</span>${who}${map}<b class="questSpotXY">(${esc(g.x)}, ${esc(g.y)})</b></div>`;
   }
 
-  // 任務道具取得提示：對話裡交代的怪物（同一張地圖的併成一顆按鈕，點了在地圖上標出來）與地點
-  function hintHTML(id, data){
+  // V963 任務道具取得提示（data/quest_item_hints.json）：對話交代的怪物，同一張地圖的併成一顆按鈕，點了在地圖上標出
+  function hintButtons(id, data){
     const h = id && data.hints && data.hints[id];
     if(!h) return '';
     const byMap = new Map();
@@ -190,18 +190,32 @@
       if(!byMap.has(st)) byMap.set(st, []);
       byMap.get(st).push(mon);
     }
-    const btns = [...byMap].map(([st, mons]) => `<button type="button" class="questMonLink" title="${esc(data.stages[st])}・點擊在地圖上標出" data-quest-map="${esc(data.stages[st])}" data-quest-map-name="${esc(mons.join('、'))}" data-quest-map-npc="">${esc(mons.join('、'))}<small>${esc(data.stages[st])}</small></button>`);
-    for(const st of h.st || []) if(!byMap.has(st) && data.stages[st]) btns.push(`<button type="button" class="questMapLink" data-quest-map="${esc(data.stages[st])}" data-quest-map-name="" data-quest-map-npc="">${esc(data.stages[st])}</button>`);
-    if(!btns.length) return '';
-    return `<details class="questHint"><summary><span>取得</span>${btns.join('')}</summary><q>${esc(h.t)}</q></details>`;
+    const btns = [...byMap].map(([st, mons]) => `<button type="button" class="questMonLink" title="${esc(h.t)}" data-quest-map="${esc(data.stages[st])}" data-quest-map-name="${esc(mons.join('、'))}" data-quest-map-npc="">${esc(mons.join('、'))}<small>${esc(data.stages[st])}</small></button>`);
+    for(const st of h.st || []) if(!byMap.has(st) && data.stages[st]) btns.push(`<button type="button" class="questMapLink" title="${esc(h.t)}" data-quest-map="${esc(data.stages[st])}" data-quest-map-name="" data-quest-map-npc="">${esc(data.stages[st])}</button>`);
+    return btns.join('<i>、</i>');
+  }
+  // 步驟裡提到、但客戶端查不到掉落的道具：在那一步下面直接列「道具：打 怪物（地圖）」；步驟本來就寫了那些怪就不重複
+  function stepHintsHTML(q, step, data){
+    if(!data.hints) return '';
+    const text = plain(q.s[step]) + ' ' + String((data.simple && data.simple[q.i] && data.simple[q.i][step]) || '');
+    const rows = [];
+    for(const [id, name] of [...(q.ho || []), ...(q.it || [])].map(r => [String(r[0] || ''), r[1]])){
+      const h = data.hints[id];
+      if(!h || !name || !text.includes(name) || rows.some(r => r.id === id)) continue;
+      const mons = (h.mo || []).map(m => m[0]);
+      if(mons.length && mons.every(m => text.includes(m))) continue;
+      const btns = hintButtons(id, data);
+      if(btns) rows.push({ id, html: `<div class="questStepHint"><b>${esc(name)}</b><span>${mons.length ? '打' : '在'}</span>${btns}</div>` });
+    }
+    return rows.map(r => r.html).join('');
   }
   function questBodyHTML(q, data){
     const items = (q.it || []).map(([id, name]) => id ? `<button type="button" class="questItem" data-quest-item="${esc(id)}">${esc(name)}</button>` : `<span class="questItem">${esc(name)}</span>`).join('');
     return `<div class="questBody">
       ${questGiverHTML(q, data)}
       ${q.d ? `<p class="questStart"><span>開始</span>${richText(q.d, data, q)}</p>` : ''}
-      ${q.s.length ? `<ol class="questSteps">${q.s.map((s, i) => { const sim = data.simple && data.simple[q.i] && data.simple[q.i][i]; const tg = (q.tg || []).find(t => t[0] === i); const pts = (q.pt || []).filter(t => t[0] === i); return `<li>${sim ? simpleStepHTML(sim, s, data, q, i) : richText(s, data, q)}${pts.length ? `<div class="questSpots"><span>地點</span>${pts.map(([, st, x, y, msg]) => `<div class="questSpot"><button type="button" class="questCoord" title="在地圖上標出位置" data-quest-map="${esc(data.stages[st] || '')}" data-quest-map-name="觸發點" data-quest-map-npc="" data-quest-map-x="${esc(x)}" data-quest-map-y="${esc(y)}">${esc(data.stages[st] || '')}</button><b class="questSpotXY">(${esc(x)}, ${esc(y)})</b>${msg ? `<small>「${esc(msg)}」</small>` : ''}</div>`).join('')}</div>` : ''}${tg ? `<div class="questTargets"><span>對象</span>${tg[1].map(([st, id, nm]) => `<button type="button" class="questNpc" title="${esc(`${data.stages[st] || ''}・點擊看對話與地圖位置`)}" data-quest-npc="${esc(st)}:${esc(id)}">${esc(nm)}</button>`).join('<i>、</i>')}</div>` : ''}</li>`; }).join('')}</ol>` : ''}
-      ${(q.ho || []).length ? `<div class="questMeta"><b>繳交道具與數量</b><ul class="questHandins">${q.ho.map(([id, n, qty, who]) => `<li>${id ? `<button type="button" class="questItemLink" data-quest-item="${esc(id)}">${esc(n)}</button>` : esc(n)} <span>${esc(qty).replace(/（(月服|免服)）/g, '<em class="questSrv" data-srv="$1">$1</em>')}</span>${who ? ` <small>${esc(who)}</small>` : ''}${hintHTML(id, data)}</li>`).join('')}</ul></div>` : ''}
+      ${q.s.length ? `<ol class="questSteps">${q.s.map((s, i) => { const sim = data.simple && data.simple[q.i] && data.simple[q.i][i]; const tg = (q.tg || []).find(t => t[0] === i); const pts = (q.pt || []).filter(t => t[0] === i); const hintRows = stepHintsHTML(q, i, data); const stepHtml = sim ? simpleStepHTML(sim, s, data, q, i) : richText(s, data, q); return `<li>${hintRows && stepHtml.includes('<details class="questOrig">') ? stepHtml.replace('<details class="questOrig">', hintRows + '<details class="questOrig">') : stepHtml + hintRows}${pts.length ? `<div class="questSpots"><span>地點</span>${pts.map(([, st, x, y, msg]) => `<div class="questSpot"><button type="button" class="questCoord" title="在地圖上標出位置" data-quest-map="${esc(data.stages[st] || '')}" data-quest-map-name="觸發點" data-quest-map-npc="" data-quest-map-x="${esc(x)}" data-quest-map-y="${esc(y)}">${esc(data.stages[st] || '')}</button><b class="questSpotXY">(${esc(x)}, ${esc(y)})</b>${msg ? `<small>「${esc(msg)}」</small>` : ''}</div>`).join('')}</div>` : ''}${tg ? `<div class="questTargets"><span>對象</span>${tg[1].map(([st, id, nm]) => `<button type="button" class="questNpc" title="${esc(`${data.stages[st] || ''}・點擊看對話與地圖位置`)}" data-quest-npc="${esc(st)}:${esc(id)}">${esc(nm)}</button>`).join('<i>、</i>')}</div>` : ''}</li>`; }).join('')}</ol>` : ''}
+      ${(q.ho || []).length ? `<div class="questMeta"><b>繳交道具與數量</b><ul class="questHandins">${q.ho.map(([id, n, qty, who]) => `<li>${id ? `<button type="button" class="questItemLink" data-quest-item="${esc(id)}">${esc(n)}</button>` : esc(n)} <span>${esc(qty).replace(/（(月服|免服)）/g, '<em class="questSrv" data-srv="$1">$1</em>')}</span>${who ? ` <small>${esc(who)}</small>` : ''}</li>`).join('')}</ul></div>` : ''}
       ${items ? `<div class="questMeta"><b>任務道具</b><div class="questItems">${items}</div></div>` : ''}
       ${q.r ? `<div class="questMeta"><b>獎勵${q.rx ? '<small class="questRewardNote">依選擇或結果不同，以下擇一</small>' : ''}</b><ul class="questRewards">${q.r.map(r => `<li>${itemLinker(q.ri)(r).replace(/（(月服|免服)）/g, '<em class="questSrv" data-srv="$1">$1</em>')}</li>`).join('')}</ul></div>` : ''}
       ${q.pre ? `<div class="questMeta"><b>前置任務</b><div class="questItems">${q.pre.map(n => `<button type="button" class="questItem" data-quest-find="${esc(n)}">${esc(n)}</button>`).join('')}</div></div>` : ''}
@@ -283,13 +297,29 @@
     }
     return matsPromise;
   }
-  function mainMatsHTML(group, m){
-    const rows = m?.mats?.[group];
-    if(!rows?.length) return '';
+  // V963：主線所需道具一覽 —— 這個版本所有主線任務要交的道具，照主線順序、步驟先後排；
+  // 要自己先準備的材料（data/quest_main_mats.json）標「需準備」，打怪取得的列出對話交代的怪物
+  function mainMatsHTML(group, m, data){
+    const prep = new Map((m?.mats?.[group] || []).map(([id, name, qty]) => [String(id), qty]));
+    const mains = (data?.quests || []).filter(x => x.g === group && x.tag === '主線任務');
+    if(!mains.length && !prep.size) return '';
     const media = window.SZO_ASSET_MEDIA;
     const icon = id => { try{ const ic = m.icons?.items?.[id]; const src = ic && media ? media.itemIconSrc({ ID: id, Icon: ic }) : ''; return src ? `<img src="${esc(src)}" alt="" loading="lazy">` : '<i></i>'; }catch(e){ return '<i></i>'; } };
-    return `<section class="questMats"><h2>主線所需道具一覽<small>${esc(group)}・只列需要準備的材料，任務中打怪或拾取的道具不列入</small></h2>
-      <div class="questMatList">${rows.map(([id, name, qty]) => `<button type="button" class="questMat${/^\d+$/.test(qty) ? '' : ' questMatLong'}" data-item="${esc(id)}">${icon(id)}<span>${esc(name)}</span><b>×${esc(qty)}</b></button>`).join('')}</div></section>`;
+    const seen = new Set();
+    const blocks = mains.map(q => {
+      const at = name => { const k = (q.s || []).findIndex(t => plain(t).includes(name)); return k < 0 ? 999 : k; };
+      const rows = (q.ho || []).filter(([id]) => id && !seen.has(String(id))).map(r => ({ id: String(r[0]), name: r[1], qty: String(r[2] || '').replace(/^×/, ''), step: at(r[1]) }))
+        .sort((a, b) => a.step - b.step);
+      rows.forEach(r => seen.add(r.id));
+      if(!rows.length) return '';
+      return `<div class="questMatQuest"><h3>${esc(q.n)}</h3><div class="questMatList">${rows.map(r => {
+        const need = prep.has(r.id), hint = hintButtons(r.id, data);
+        const verb = (data.hints?.[r.id]?.mo || []).length ? '打' : '在';
+        return `<div class="questMatRow"><button type="button" class="questMat${/^\d+$/.test(r.qty) ? '' : ' questMatLong'}${need ? ' questMatNeed' : ''}" data-item="${esc(r.id)}">${icon(r.id)}<span>${esc(r.name)}</span><b>×${esc(r.qty)}</b></button>${need ? '<div class="questMatHint"><em>需準備</em></div>' : hint ? `<div class="questMatHint"><span>${verb}</span>${hint}</div>` : ''}</div>`;
+      }).join('')}</div></div>`;
+    }).join('');
+    const extra = [...prep].filter(([id]) => !seen.has(id));
+    return `<section class="questMats"><h2>主線所需道具一覽<small>${esc(group)}・照主線順序；標「需準備」的要自己先準備，其他在任務中取得</small></h2>${blocks}${extra.length ? `<div class="questMatQuest"><h3>其他需準備</h3><div class="questMatList">${extra.map(([id, qty]) => `<div class="questMatRow"><button type="button" class="questMat questMatNeed" data-item="${esc(id)}">${icon(id)}<span>${esc((m.mats[group].find(x => String(x[0]) === id) || [])[1] || id)}</span><b>×${esc(qty)}</b></button><div class="questMatHint"><em>需準備</em></div></div>`).join('')}</div></div>` : ''}</section>`;
   }
   const catsInOrder = cats => cats.slice().sort((a, b) => (CAT_ORDER.indexOf(a) + 1 || 99) - (CAT_ORDER.indexOf(b) + 1 || 99));
   // V858: 打字時只更新搜尋結果，不重畫輸入框；注音／倉頡等輸入法組字中不搜尋（以前整頁重畫會把正在打的字吃掉、像卡住）
@@ -316,7 +346,7 @@
       ${state.query ? `<p class="questCount">「${esc(state.query)}」找到 ${list.length} 個任務 <button type="button" class="ghost" data-quest-clear>清除搜尋</button></p>` : `
       <div class="questTabs" role="tablist">${catsInOrder(data.cats).map(c => `<button type="button" role="tab" class="${c === state.cat ? 'active' : ''}" data-quest-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
       <div class="questPick">${classRow}${groups.length ? `<label><span>${GROUP_LABEL[state.cat] || '分類'}</span><select data-quest-group-select>${groups.map(g => `<option value="${esc(g)}"${g === state.group ? ' selected' : ''}>${esc(g)}（${data.quests.filter(x => inCat(x, data) && x.g === g).length}）</option>`).join('')}</select></label>` : ''}</div>`}
-      ${!state.query && state.cat === '資料片任務' ? mainMatsHTML(state.group, mats) : ''}
+      ${!state.query && state.cat === '資料片任務' ? mainMatsHTML(state.group, mats, data) : ''}
       <div class="questList">${list.slice(0, 200).map(q => `<details class="questCard${q.tag === '主線任務' ? ' questMain' : ''}" data-quest-id="${q.i}"${state.open.has(q.i) ? ' open' : ''}><summary>${questHeadHTML(q, data)}${state.query ? `<small>${esc(q.c)}・${esc(q.g)}</small>` : ''}</summary>${state.open.has(q.i) ? questBodyHTML(q, data) : ''}</details>`).join('') || '<div class="empty">沒有符合的任務。</div>'}</div>
       ${list.length > 200 ? `<p class="muted">只顯示前 200 筆，請輸入更精確的關鍵字。</p>` : ''}`;
   }
