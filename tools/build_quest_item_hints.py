@@ -154,6 +154,13 @@ def main():
             't': t.strip(),
             'q': sorted(qids),
         }
+    # 站長確認、客戶端資料沒寫的（幻玄八層天：四聖祭台五種真修者各掉對應的修之証）
+    for name, mon, qid in [('劍修之証', '真劍修者', 215), ('勇修之証', '真勇修者', 215), ('術修之証', '真術修者', 215),
+                           ('道修之証', '真道修者', 215), ('僧修之証', '真禪修者', 215)]:
+        iid = next((i for i, n in items.items() if n == name), None)
+        if iid and mon in mon_maps:
+            out[iid] = {'n': name, 'mo': [[mon, mon_maps[mon]]], 'st': mon_maps[mon][:1],
+                        't': f'在四聖祭台打「{mon}」取得「{name}」（站長確認）', 'q': [qid]}
     (DATA / 'quest_item_hints.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print('需要提示的任務道具', len(need), '找到提示', len(out), '有怪物', sum(1 for v in out.values() if v['mo']))
 
