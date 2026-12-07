@@ -400,6 +400,10 @@ def main(ini):
             spots.append([t['step'], t['stage'], t['x'], t['y'], t['msg']])
         if spots: row['pt'] = spots
         if handins: row['ho'] = [[item_id.get(n, ''), n, qty, who] for n, qty, who in handins][:30]
+        # 客戶端沒寫、站長確認要交的道具，見 quest_overrides.json 的 ho_add: [[名稱, 數量], …]
+        for n, qty in ov.get('ho_add', []):
+            if not any(r[1] == n for r in row.get('ho', [])):
+                row.setdefault('ho', []).append([item_id.get(n, ''), n, '×' + str(qty), ''])
         if found: row['it'] = [[item_id.get(n, ''), n] for n in sorted(found)]
         # 客戶端任務檔沒寫、但遊戲裡確實會拿到的任務道具（站長確認），見 quest_overrides.json 的 it_add
         for n in ov.get('it_add', []):
