@@ -5560,3 +5560,32 @@ details.questMats[open]>summary{margin-bottom:10px}
   html body .homePanel{margin-bottom:12px}
 }
 .mapLayout.mapMaximized>.mapFlags,.mapLayout.mapMaximized>.notice{display:none}
+/* ═══ V985 左側選單美化 ═══ */
+html body .drawer .drawerHead{padding:14px 14px 12px;border-bottom:1px solid color-mix(in srgb,#dda84d 30%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,#dda84d 9%,transparent),transparent)}
+html body .drawer .drawerTitle{font-size:17px;font-weight:900;letter-spacing:.06em;color:#f3cf86}
+html body .drawer .drawerSub{font-size:11.5px;color:var(--muted);margin-top:2px}
+html body #navGroup{display:flex;flex-direction:column;gap:2px;padding:4px 0;border:0;background:transparent;box-shadow:none}
+html body #navGroup .navSection{margin:12px 10px 4px;font-size:11.5px;font-weight:800;letter-spacing:.14em;color:color-mix(in srgb,#dda84d 80%,var(--muted));display:flex;align-items:center;gap:8px}
+html body #navGroup .navSection::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,#dda84d 35%,transparent),transparent)}
+html body #navGroup .navSection:first-child{margin-top:2px}
+html body #navGroup .navBtn.major{position:relative;display:flex;align-items:center;gap:11px;justify-content:flex-start;min-height:0!important;padding:8px 10px!important;margin:0!important;border:1px solid transparent!important;border-radius:12px!important;background:transparent!important;box-shadow:none;text-align:left;color:var(--text);font-size:15px!important;transform:none!important}
+html body #navGroup .navBtn.major:hover{background:color-mix(in srgb,var(--accent2) 10%,transparent)!important;border-color:transparent!important}
+html body #navGroup .navBtn.major.active{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 20%,transparent),color-mix(in srgb,var(--accent) 4%,transparent))!important;border-color:color-mix(in srgb,var(--accent) 35%,transparent)!important}
+html body #navGroup .navBtn.major.active::before{content:"";position:absolute;left:-1px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--accent)}
+html body #navGroup .navIco{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;font-style:normal;font-size:18px;border-radius:10px;background:color-mix(in srgb,var(--panel2) 70%,#000 0%);border:1px solid var(--line)}
+html body #navGroup .navBtn.major.active .navIco{border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 14%,var(--panel2))}
+html body #navGroup .navTxt{flex:1;min-width:0;display:grid;gap:1px;font-style:normal}
+html body #navGroup .navTxt b{font-size:15px;font-weight:800;line-height:1.3}
+html body #navGroup .navTxt small{font-size:11.5px;font-weight:500;color:var(--muted);line-height:1.35}
+html body #navGroup .navBtn.major>span{margin-left:auto;font-size:18px;color:var(--muted);opacity:.7}
+html body #navGroup .navBtn.major.active>span{color:var(--accent);opacity:1}
+/* 子選單：縮排＋左邊一條導引線 */
+html body #navGroup .formBox{margin:2px 0 6px 26px;padding:2px 0 2px 12px;border:0;border-left:2px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:0;background:transparent;box-shadow:none}
+html body #navGroup .formBox .subMenuNote,html body #navGroup .formBox .formTitle{display:none}
+html body .drawer #navGroup .navBtn.sub{padding:7px 10px!important;margin:1px 0!important;width:100%!important;min-height:0!important;border:0!important;border-radius:9px!important;background:transparent!important;font-size:14px!important;font-weight:600;color:color-mix(in srgb,var(--text) 88%,var(--muted));transform:none!important}
+html body .drawer #navGroup .navBtn.sub:hover{background:color-mix(in srgb,var(--accent2) 10%,transparent)!important}
+html body .drawer #navGroup .navBtn.sub.active{background:color-mix(in srgb,var(--accent) 16%,transparent)!important;color:var(--accent)}
+html body .drawer #navGroup .navBtn.sub>span{opacity:.5}
+/* 站務連結 */
+html body .drawer .siteSupportTools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}
+html body .drawer .siteSupportBtn{padding:8px 4px;font-size:12.5px;border-radius:10px}
