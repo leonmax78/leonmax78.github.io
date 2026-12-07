@@ -74,8 +74,9 @@
   });
   render();
   if(mode!=='cn'){
-    const later=()=>loadConverter().catch(()=>{});
-    const idle=()=>setTimeout(()=>('requestIdleCallback' in window)?requestIdleCallback(later,{timeout:8000}):later(),4000);
-    if(document.readyState==='complete')idle();else window.addEventListener('load',idle);
+    // V961：簡轉繁字典（壓縮後約 0.5 MB）改成第一次點進搜尋框才載入，不再每個人一進網站就下載
+    const later=()=>{document.removeEventListener('focusin',onFocus,true);loadConverter().catch(()=>{});};
+    const onFocus=e=>{const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA')&&!/^(checkbox|radio|range|button|submit|file|color)$/i.test(t.type||''))later();};
+    document.addEventListener('focusin',onFocus,true);
   }
 })();

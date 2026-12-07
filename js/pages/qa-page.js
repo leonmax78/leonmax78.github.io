@@ -224,13 +224,26 @@
     if(!cache[key]) cache[key] = fetch(`data/drop_reverse_shards/${prefix}.json?v=${version()}`, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
     return (await cache[key])[id] || [];
   }
+  async function sourceShard(id){
+    const prefix = (String(id).slice(0, 3) || 'misc').replace(/[^0-9A-Za-z_-]/g, '') || 'misc';
+    const key = 'src:' + prefix;
+    if(!(key in cache)){
+      cache[key] = fetch(`data/item_sources/${prefix}.json?v=${version()}`, { cache: 'force-cache' })
+        .then(res => res.ok ? res.json() : null).catch(() => null);
+    }
+    return cache[key];
+  }
   async function itemSources(rawId){
     const id = String(rawId || '').trim();
     const { byId, byName } = await itemNames();
     const item = byId.get(id);
     const name = itemName(item);
     const safe = p => p.catch(e => { console.warn('item sources', e); return null; });
-    const [drops, locs, talk, ex, quests] = await Promise.all([safe(dropShard(id)), safe(shopLocations()), safe(json('talk')), safe(json('exchanges')), safe(json('quests'))]);
+    // V961：取得方式只讀這個道具所在的那一小份（發布時由 tools/item_sources_shards.py 產生）；讀不到才用完整檔
+    const part = await sourceShard(id);
+    const [drops, locs, talk, ex, quests] = part
+      ? await Promise.all([safe(dropShard(id)), safe(shopLocations(part.shops)), part.talk, part.exchanges, part.quests])
+      : await Promise.all([safe(dropShard(id)), safe(shopLocations()), safe(json('talk')), safe(json('exchanges')), safe(json('quests'))]);
     const out = { id, name, drops: [], shops: [], gifts: [], exchanges: [], quests: [], crafts: [] };
     // 怪物掉落 (a 錦囊/福袋 "monster" is really an item you open)
     for(const d of window.szoBoxSourceRows(drops || []).sort((a, b) => (Number(b.rate ?? b.prev) || 0) - (Number(a.rate ?? a.prev) || 0))){
@@ -398,8 +411,8 @@
   }
   // 已結束的聯動地圖（霹靂、侍魂、幻三、東離、幻三鳳凰、活俠）：進不去了，不列入販賣／收購回答；地圖仍在地圖頁的聯動區
   const ENDED_COLLAB_STAGES = new Set([190,202,227,325,326,327,328,351,352,353,354,355,370,371,372,373,374,375,376,377,378,379,380]);
-  async function shopLocations(){
-    const [shopData, maps] = await Promise.all([json('shops'), json('maps')]);
+  async function shopLocations(shopDataIn){
+    const [shopData, maps] = await Promise.all([shopDataIn || json('shops'), json('maps')]);
     const shops = new Map((shopData.shops || []).map(shop => [String(shop.shopId), shop]));
     const rows = [];
     for(const stage of maps.stages || []){

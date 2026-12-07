@@ -127,6 +127,9 @@ def build(out, published):
     sys.path.insert(0, str(ROOT / 'tools'))
     from stage_maps_lite import write_lite
     write_lite(ROOT / 'data/stage_maps.json', out / 'data/stage_maps.lite.json')
+    # 道具「取得方式」分批資料，見 tools/item_sources_shards.py
+    from item_sources_shards import write_shards
+    write_shards(ROOT, out / 'data/item_sources')
     return out
 
 
@@ -143,6 +146,8 @@ def check(out, keep_always):
     for rel in sorted(keep_always):
         if (ROOT / rel).exists() and not (out / rel).exists():
             problems.append(f'download named by a manifest is missing: {rel}')
+    if not list((out / 'data/item_sources').glob('*.json')):
+        problems.append('missing data/item_sources/*.json')
     if not (out / 'data/stage_maps.lite.json').exists():
         problems.append('missing data/stage_maps.lite.json')
     stage_maps = json.loads((ROOT / 'data/stage_maps.json').read_text(encoding='utf-8'))
