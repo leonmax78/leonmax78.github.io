@@ -267,10 +267,12 @@ window.SZO_SYNC_DATA = SZO_SYNC_DATA;
 // V220: setTopStatus moved to js/utils/common-utils.js.
 
 // V767: entry pages as a card grid
-function renderChoiceMenu(title, rows){
+// V984：search＝{placeholder, actions:[[按鈕文字, q=>{…}], …]}：選單頁最上面直接放搜尋框，打字按 Enter 用第一個動作
+function renderChoiceMenu(title, rows, search){
  const safeEsc=typeof esc==='function'?esc:(s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
- byId('reader').innerHTML=`<section class="card choiceMenuPage">
+ byId('reader').innerHTML=`<section class="card choiceMenuPage${search?' withSearch':''}">
   <h1>${safeEsc(title)}</h1>
+  ${search?`<form class="choiceSearch" data-choice-search><input type="search" enterkeyhint="search" placeholder="${safeEsc(search.placeholder)}" aria-label="${safeEsc(search.placeholder)}"><div class="choiceSearchBtns">${search.actions.map(([t],i)=>`<button type="button" data-choice-act="${i}"${i?' class="ghost"':''}>${safeEsc(t)}</button>`).join('')}</div></form>`:''}
   <div class="choiceMenuList">
    ${rows.map(row=>`<button type="button" class="choiceMenuItem" ${row.attr}>
     <span class="choiceText"><strong>${safeEsc(row.title)}</strong>
@@ -279,6 +281,15 @@ function renderChoiceMenu(title, rows){
    </button>`).join('')}
   </div>
  </section>`;
+ const form=search&&byId('reader').querySelector('[data-choice-search]');
+ if(form){
+  // 網站有全域按鍵處理，表單的 submit 不一定會觸發，直接接 Enter 和按鈕
+  const input=form.querySelector('input');
+  const run=i=>{const q=input.value.trim();if(q)search.actions[i][1](q);else input.focus();};
+  form.addEventListener('submit',ev=>{ev.preventDefault();run(0);});
+  input.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();run(0);}});
+  form.querySelectorAll('[data-choice-act]').forEach(b=>b.addEventListener('click',()=>run(Number(b.dataset.choiceAct))));
+ }
 }
 
 function renderJiangHome(){
@@ -461,7 +472,10 @@ async function setView(view){
   renderChoiceMenu('怪物、封獸查詢',[
    {title:'查詢怪物',desc:'怪物能力、掉落與出沒地圖',attr:'data-view="monsterQuery"'},
    {title:'查詢封獸',desc:'封獸能力與取得方式',attr:'data-view="beastQuery"'}
-  ]);closeDrawer();
+  ],{placeholder:'怪物名稱、ID 或地圖，例如：大山犬',actions:[
+   ['查怪物',async q=>{window.v88MonsterQ=q;await setView('monsterQuery');const el=byId('monsterQMain');if(el)el.value=q;if(typeof searchMonstersMain==='function')searchMonstersMain();}],
+   ['查封獸',async q=>{window.v88MonsterQ=q;await setView('beastQuery');const el=byId('monsterQMain');if(el)el.value=q;if(typeof searchMonstersMain==='function')searchMonstersMain();}]
+  ]});closeDrawer();
  }
  else if(view==='monsterQuery'||view==='beastQuery'){
   byId('monsterForm')?.classList.add('active');showPageLoading(view==='beastQuery'?'查詢封獸':'查詢怪物');
@@ -470,7 +484,7 @@ async function setView(view){
  else if(view==='autodata'){
   showPageLoading('離線內掛物品編輯');await loadScriptGroupOnce('page_autodata');await renderAutoDataPage();closeDrawer();
  }
- else if(view==='item'){openItemMenuOnly(); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
+ else if(view==='item'){openItemMenuOnly(); renderItemChoiceMenu(); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
  else if(view==='collect'){showPageLoading(viewLoadingLabel(view)); await ensureCollectPageLoaded(); if(typeof renderCollectBookPage==='function')renderCollectBookPage('menu'); keepNavGroupOpen('collect');}
  else if(view==='mall'){showPageLoading('神州商城'); await ensureMallPageLoaded(); if(typeof renderMallPage==='function')renderMallPage(); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
  else if(view==='shop'){showPageLoading(viewLoadingLabel(view)); await ensureShopPageLoaded(); if(typeof renderShopPage==='function')renderShopPage();}
@@ -571,12 +585,18 @@ function openItemMenuOnly(){
  document.querySelectorAll('.navBtn[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='item'));
  document.querySelectorAll('.formBox').forEach(f=>f.classList.remove('active'));
  byId('itemForm')?.classList.add('active');
+}
+// V984：道具入口選單另外一個函式（item-page.js 會覆寫 openItemMenuOnly，只清空頁面，選單才不會不見）
+function renderItemChoiceMenu(){
  renderChoiceMenu('道具、掉落查詢、合成模擬、武冠收錄',[
   {title:'道具查詢',desc:'搜尋道具名稱、ID、類型、等級與專剋',attr:'data-item-open="item"'},
   {title:'掉落反查',desc:'用道具名稱或 ID 查詢掉落怪物與位置',attr:'data-item-open="reverse"'},
   {title:'裝備合成',desc:'查詢裝備合成來源與材料',attr:'data-item-open="compound"'},
   {title:'武冠收錄資料',desc:'武冠鋒雲錄能力值、武防、法器、配方、封獸出處',attr:'data-view="collect"'}
- ]);
+ ],{placeholder:'道具名稱或 ID，例如：天鐵、經驗丹',actions:[
+  ['查道具',q=>{window.v86ItemQ=q;setItemSub('item').then(()=>{const el=byId('itemQ');if(el)el.value=q;if(typeof searchItems==='function')searchItems();});}],
+  ['哪裡掉',q=>{window.v86ReverseQ=q;setItemSub('reverse').then(()=>{const el=byId('reverseQ');if(el)el.value=q;if(typeof searchReverseItems==='function')searchReverseItems();});}]
+ ]});
 }
 // 子功能所屬的選單群組：開啟子功能時保持該群組展開，並標示群組按鈕。
 const SZO_NAV_PARENT={soul:['jiangForm','jiang'],machine:['jiangForm','jiang'],gems:['jiangForm','jiang'],collect:['itemForm','item'],map:['mapForm','mapMenu'],shop:['mapForm','mapMenu'],mall:['mapForm','mapMenu']};
@@ -651,6 +671,17 @@ function renderHome(){
   ${recent.length?`<div class="homeRow"><span class="homeRowTitle">最近使用</span>${recent.map(a=>btn([a,RECENT_LABELS[a]])).join('')}</div>`:''}
   <div class="homeRow"><span class="homeRowTitle">常用功能</span>${HOME_TOOLS.map(btn).join('')}</div>
  </div></section>`;
+ // V984：練功推薦直接從首頁問；等級記在這支手機／瀏覽器
+ const panel=byId('reader').querySelector('.homePanel');
+ if(panel){
+  let lv='';try{lv=localStorage.getItem('szoTrainLv')||'';}catch(e){}
+  panel.insertAdjacentHTML('afterbegin',`<form class="homeTrain" data-home-train><span class="homeRowTitle">練功推薦</span><label>我 <input type="number" inputmode="numeric" min="1" max="3000" placeholder="300" value="${String(lv).replace(/\D/g,'')}" aria-label="角色等級"> 等</label><button type="submit">去哪練</button></form>`);
+  const f=panel.querySelector('[data-home-train]'),inp=f.querySelector('input');
+  const go=()=>{const v=parseInt(inp.value,10);if(!(v>=1&&v<=3000)){inp.focus();return;}try{localStorage.setItem('szoTrainLv',String(v));}catch(e){}window.SZO_PENDING_GLOBAL_SEARCH=`我 ${v} 等去哪練`;setView('qa');};
+  f.addEventListener('submit',e=>{e.preventDefault();go();});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();go();}});
+  f.querySelector('button').addEventListener('click',e=>{e.preventDefault();go();});
+ }
  fitHomePanel();
  window.scrollTo(0,0);  // V837: 回首頁一律從最上面開始（手機版首頁可以往下捲）
 }

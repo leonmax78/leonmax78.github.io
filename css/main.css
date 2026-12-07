@@ -19,7 +19,19 @@ select option:checked{background:#245750;color:#fff6b3}
 .monsterMapFilter label{display:grid;gap:6px;min-width:0;font-size:12px;color:var(--muted)}
 .monsterMapFilter select{width:100%;min-width:0}
 @media(max-width:1100px){.mapToolbar:has(#mapCategorySelect){grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.mapToolbar:has(#mapCategorySelect){grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+  /* V984 手機：搜尋一整排、分類＋資料片同一排、地圖一整排；清空搜尋變成搜尋框裡的 ×（有字才出現） */
+  .mapToolbar:has(#mapCategorySelect){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 10px}
+  .mapToolbar:has(#mapCategorySelect)>label:first-child{grid-row:1}
+  .mapToolbar:has(#mapCategorySelect)>label:first-child,
+  .mapToolbar:has(#mapCategorySelect)>label:has(#mapStageSelect,.mapStageCombobox,#mapTowerSeg,#mapSeriesSelect){grid-column:1/-1}
+  .mapToolbar:has(#mapCategorySelect) label{gap:3px;font-size:11px;margin:0!important}
+  .mapToolbar:has(#mapCategorySelect) input,.mapToolbar:has(#mapCategorySelect) select{padding:9px 11px;font-size:15px}
+  .mapToolbar:has(#mapCategorySelect) #mapSearchInput{padding-right:42px}
+  .mapToolbar:has(#mapCategorySelect) .mapClearSearchBtn{grid-column:2;grid-row:1;justify-self:end;align-self:end;width:40px;height:40px;min-height:0;margin:0 1px 1px 0;padding:0;border:0;background:transparent;font-size:0;z-index:2}
+  .mapToolbar:has(#mapCategorySelect) .mapClearSearchBtn::before{content:"×";font-size:22px;line-height:40px;color:var(--muted)}
+  .mapToolbar:has(#mapSearchInput:placeholder-shown) .mapClearSearchBtn{display:none}
+}
 .mapStageCombobox .heroChoices{font-size:14px;font-weight:400}
 .kv:has(.heroCombobox){position:relative;z-index:2}
 .kv:has(.heroCombobox):focus-within{z-index:3}
@@ -5509,5 +5521,42 @@ details.questMats[open]>summary{margin-bottom:10px}
   .bottomNav button.active i{filter:none}
   body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
   .collectTopBtn{bottom:calc(72px + env(safe-area-inset-bottom))!important}
-  .homeBlank{min-height:calc(100dvh - 166px)!important;height:calc(100dvh - 166px)!important}
 }
+/* V984 手機：地圖在前，怪物／NPC 清單在後 */
+@media (max-width:820px){
+  .mapLayout>.mapCanvasWrap{order:1}
+  .mapLayout>.mapLeftPane{order:2}
+}
+/* V984 手機：地圖工具按鈕縮成一排（清單已在地圖下方，不需要「隱藏清單」） */
+@media (max-width:600px){
+  html body .mapZoomBar{flex-wrap:wrap;gap:4px 8px;padding:6px 8px}
+  html body .mapViewTools{display:flex;flex-wrap:wrap;gap:5px;width:100%}
+  html body .mapViewTools .mapToolBtn{padding:5px 9px!important;font-size:12.5px!important;min-height:0!important;white-space:nowrap}
+  html body .mapViewTools [data-map-list-toggle]{display:none}
+  html body .mapZoomBar label{font-size:12px;margin:0!important;min-height:0}
+  html body .mapViewTools .mapLegend{flex:0 0 auto}
+}
+/* V984 道具／怪物入口頁：上面直接搜尋，入口縮成兩欄小卡 */
+.choiceSearch{display:grid;grid-template-columns:1fr auto;gap:8px;margin:4px 0 14px}
+.choiceSearch input{min-width:0;width:100%;padding:11px 13px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+.choiceSearch input:focus{outline:none;border-color:var(--accent)}
+.choiceSearchBtns{display:flex;gap:6px}
+.choiceSearchBtns button{padding:0 14px;border-radius:12px;white-space:nowrap;font-weight:800;border:1px solid var(--accent);background:var(--accent);color:#04201c}
+.choiceSearchBtns button.ghost{background:transparent;color:var(--accent)}
+.choiceMenuPage.withSearch .choiceMenuList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.choiceMenuPage.withSearch .choiceMenuItem{padding:10px 12px;min-height:0}
+.choiceMenuPage.withSearch .choiceMenuItem strong{font-size:15px}
+.choiceMenuPage.withSearch .choiceMenuItem small{font-size:11.5px;line-height:1.35}
+.choiceMenuPage.withSearch .choiceArrow{display:none}
+@media (max-width:420px){.choiceSearch{grid-template-columns:1fr}.choiceSearchBtns button{flex:1;min-height:42px}}
+/* V984 首頁練功推薦 */
+.homeTrain{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:8px}
+.homeTrain label{display:flex;align-items:center;gap:6px;color:#eef6ff;font-size:14px}
+.homeTrain input{width:84px;padding:7px 10px;border-radius:10px;border:1px solid #3c5a6a;background:rgba(10,20,28,.9);color:#fff;font-size:16px;text-align:center}
+.homeTrain button{font:inherit;font-size:14px;font-weight:800;padding:7px 16px;border-radius:999px;border:1px solid #f3cf86;background:#f3cf86;color:#2a1d05;cursor:pointer}
+/* V984 手機首頁：封面縮短一點，讓「練功推薦」露在底部導覽列上方 */
+@media(max-width:820px){
+  html body .homeBlank::before{height:calc(100vh - 158px - 62px - 70px - env(safe-area-inset-top) - env(safe-area-inset-bottom));height:calc(100svh - 158px - 62px - 70px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  html body .homePanel{margin-bottom:12px}
+}
+.mapLayout.mapMaximized>.mapFlags,.mapLayout.mapMaximized>.notice{display:none}
