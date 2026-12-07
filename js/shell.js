@@ -347,22 +347,25 @@
   // V365：手機瀏覽器可能把已開啟的 SPA 分頁放回前景，卻保留舊資料陣列。
   // 回到分頁時檢查 build_meta；若線上資料較新，重新整理一次拿最新 bundle。
   (function bindDataFreshnessGuard(){
-    const currentBuild = document.body?.dataset?.buildAt || '';
-    if(!currentBuild || !window.fetch) return;
+    // V982：以前拿 body data-build-at 跟 build_meta.json 比，兩個日期不會一起更新，
+    // 結果每次開網站都被重新整理一次（所有檔案下載兩遍）。改成比網站版本號（index.html 的 data-version），
+    // 而且只在分頁從背景切回來時檢查，第一次開啟不檢查。
+    const currentVersion = document.body?.dataset?.version || '';
+    if(!currentVersion || !window.fetch) return;
     let checking = false;
-    let lastCheck = 0;
+    let lastCheck = Date.now();
     async function checkFreshData(){
       const now = Date.now();
-      if(checking || now - lastCheck < 15000) return;
+      if(checking || now - lastCheck < 60000) return;
       checking = true;
       lastCheck = now;
       try{
-        const res = await fetch('data/build_meta.json?fresh=' + now, { cache: 'no-store' });
+        const res = await fetch('index.html?fresh=' + now, { cache: 'no-store' });
         if(!res.ok) return;
-        const meta = await res.json();
-        const remoteBuild = String(meta && meta.built_at || '');
-        if(!remoteBuild || remoteBuild === currentBuild) return;
-        const reloadKey = 'szo_reloaded_build_' + remoteBuild;
+        const m = (await res.text()).match(/data-version="([^"]+)"/);
+        const remote = m ? m[1] : '';
+        if(!remote || remote === currentVersion) return;
+        const reloadKey = 'szo_reloaded_version_' + remote;
         if(sessionStorage.getItem(reloadKey)) return;
         sessionStorage.setItem(reloadKey, '1');
         location.reload();
@@ -373,7 +376,7 @@
       }
     }
     window.addEventListener('focus', checkFreshData);
-    window.addEventListener('pageshow', checkFreshData);
+    window.addEventListener('pageshow', e => { if(e.persisted) checkFreshData(); });
     document.addEventListener('visibilitychange', () => {
       if(document.visibilityState === 'visible') checkFreshData();
     });
