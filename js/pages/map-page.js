@@ -1225,11 +1225,7 @@
       if(first) state.stageId = Number(first.stageId);
     }
     renderLoaded();
-    const prewarmMonsterData = () => {
-      ensureMapMonsterDataLoaded().catch(() => {});
-    };
-    if(typeof requestIdleCallback === 'function') requestIdleCallback(prewarmMonsterData, { timeout: 1500 });
-    else setTimeout(prewarmMonsterData, 250);
+    // V982：不再預先下載完整怪物＋道具資料（壓縮後約 1.5 MB），點怪物看掉落時才載入（面板有載入中畫面）
   }
 
   let mapDragState = null;
