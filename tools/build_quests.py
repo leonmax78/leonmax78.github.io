@@ -157,8 +157,9 @@ def main(ini):
                 for q in (refs if len(refs) == 1 else own):
                     for x in (t.get('a') or []):
                         mm = QTY.search(x)
-                        if x.startswith('交出') and mm:
-                            handin_of.setdefault(q, {}).setdefault((mm[1], who), {})[srv or ''] = int(mm[2])
+                        # 交出又立刻獲得同一樣（換手、蓋章）不算繳交；同一道具不同步驟各交一次就全部記下
+                        if x.startswith('交出') and mm and not any(y.startswith('獲得「' + mm[1] + '」') for y in (t.get('a') or [])):
+                            handin_of.setdefault(q, {}).setdefault((mm[1], who), {}).setdefault(srv or '', set()).add(int(mm[2]))
                         if mm and (x.startswith('交出') or x.startswith('持有')):
                             lst = takers_of.setdefault(q, {}).setdefault(mm[1], [])
                             if npc_id not in lst: lst.append(npc_id)
@@ -251,8 +252,13 @@ def main(ini):
         return out
     def format_handins(q):
         rows = []
+        def amount(qs):
+            # ×99 和較小的數量並存時，99 是把多的（或假的）一次收走，不是任務要的數量（尋求遁海寶玉）
+            qs = sorted(qs)
+            if len(qs) > 1 and qs[-1] == 99: qs = qs[:-1]
+            return qs[0] if len(qs) == 1 else f"{sum(qs)}（{'＋'.join(map(str, qs))}）"
         for (name, who), by in handin_of.get(q, {}).items():
-            vals = {k: v for k, v in by.items()}
+            vals = {k: amount(v) for k, v in by.items()}
             if set(vals) == {''}:
                 txt = f'×{vals[""]}'
             else:
