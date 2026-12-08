@@ -60,19 +60,25 @@
     return luminance>0.42 ? colorMixHex(bg,'#07111f',strength) : colorMixHex(bg,'#ffffff',0.88);
   }
 
+  // V992：自訂背景色當「色調」用：網站是深色底淺色字，亮的背景會讓字看不清楚，
+  // 所以保留色相、自動調暗到深色（亮度最多約 7%）；面板、框線從這個深色往上提亮
+  function lum(c){ const h=String(c||'').replace('#',''); const v=[0,2,4].map(i=>(parseInt(h.slice(i,i+2),16)||0)/255).map(x=>x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4)); return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]; }
+  function darkTint(c){ let out=c||'#13110f'; for(let i=0;i<40&&lum(out)>0.012;i++) out=colorMixHex(out,'#000000',0.9); return out; }
   function applySettings(settings){
     const theme = THEMES[settings.theme] || THEMES.mo;
     const accent = settings.theme === 'custom' ? (settings.accent || DEFAULTS.accent) : theme.accent;
-    const accent2 = settings.theme === 'custom' ? '#60a5fa' : theme.accent2;
-    const bg1 = settings.theme === 'custom' ? (settings.background || DEFAULTS.background) : theme.bg1;
-    const bg2 = settings.theme === 'custom' ? colorMixHex(bg1, '#101827', 0.72) : theme.bg2;
-    const panel = settings.theme === 'custom' ? readablePanelColor(bg1, 0.34) : theme.panel;
-    const panel2 = settings.theme === 'custom' ? readablePanelColor(bg1, 0.22) : theme.panel2;
-    const line = settings.theme === 'custom' ? colorMixHex(panel, accent2, 0.72) : theme.line;
+    const custom = settings.theme === 'custom';
+    const accent2 = custom ? colorMixHex(accent, '#ffffff', 0.55) : theme.accent2;
+    const bg1 = custom ? darkTint(settings.background || DEFAULTS.background) : theme.bg1;
+    const bg2 = custom ? colorMixHex(bg1, '#000000', 0.7) : theme.bg2;
+    const panel = custom ? colorMixHex(bg1, '#ffffff', 0.93) : theme.panel;
+    const panel2 = custom ? colorMixHex(bg1, '#ffffff', 0.96) : theme.panel2;
+    const line = custom ? colorMixHex(colorMixHex(bg1, '#ffffff', 0.8), accent, 0.85) : theme.line;
     document.body.dataset.theme = settings.theme || DEFAULTS.theme;
     document.documentElement.dataset.szoTheme = settings.theme || DEFAULTS.theme;
     // 冷色（碧海青、星藍、玄紫、自訂）用原本的藍色版面；其他都是暖色，套暖色共用樣式
-    document.documentElement.dataset.szoTone = ['jade','azure','violet','custom'].includes(settings.theme) ? 'cool' : 'warm';
+    // 自訂也套「跟著主題變色」的版面（V992），不然頂端列等地方會留著藍色
+    document.documentElement.dataset.szoTone = ['jade','azure','violet'].includes(settings.theme) ? 'cool' : 'warm';
     document.body.dataset.layout = DEFAULTS.layout;
     document.body.dataset.density = DEFAULTS.density;
     document.body.dataset.cardStyle = DEFAULTS.cardStyle;
@@ -87,8 +93,8 @@
     // 手機網址列／狀態列跟著主題背景色
     const tc = document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content', bg1);
     // 主題可以自帶文字色（墨韻是暖白），其他主題用原本的藍白
-    setVar('--text', (settings.theme !== 'custom' && theme.text) || '#eaf2ff');
-    setVar('--muted', (settings.theme !== 'custom' && theme.muted) || '#9fb4d4');
+    setVar('--text', custom ? '#f1ece4' : (theme.text || '#eaf2ff'));
+    setVar('--muted', custom ? '#aca59b' : (theme.muted || '#9fb4d4'));
   }
 
   const THEME_INFO = [
@@ -140,7 +146,7 @@
           <div class="uiQuickAccents" role="group" aria-label="快速主題色">${QUICK_ACCENTS.map(c=>`<button type="button" class="uiDot" data-ui-accent="${c}" style="--dot:${c}" aria-label="主題色 ${c}"></button>`).join('')}</div>
           <div class="uiColorGrid">
             <label class="uiColorPicker"><span>主題色</span><input id="uiAccentColor" type="color" value="#2dd4bf"></label>
-            <label class="uiColorPicker"><span>背景色</span><input id="uiBgColor" type="color" value="#07111f"></label>
+            <label class="uiColorPicker"><span>背景色<small>會自動調暗，文字才看得清楚</small></span><input id="uiBgColor" type="color" value="#13110f"></label>
           </div>
         </div>
       </div>
