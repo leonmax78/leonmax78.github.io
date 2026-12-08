@@ -563,7 +563,9 @@
     return lv >= 1 && lv <= 3000 && /(練|經驗|升級|適合|去哪|哪裡|推薦|打怪|等|級)/.test(q) ? lv : 0;
   }
   // noRepair：用無限暗器、法術等不扣耐久度的打法，不需要修裝，怪物不掉錢的地點不用排到後面（記在這台裝置）
-  const trainState = { filter: 'all', noRepair: (() => { try { return localStorage.getItem('szoTrainNoRepair') === '1'; } catch(e) { return false; } })() };
+  // V989 mode：'stand' 定點掛機（站在一處）／'route' 傳送掛機（傳送大法、傳情：掛在 A、定點在 B、每 60 秒傳送）
+  const trainState = { filter: 'all', noRepair: (() => { try { return localStorage.getItem('szoTrainNoRepair') === '1'; } catch(e) { return false; } })(),
+    mode: (() => { try { return localStorage.getItem('szoTrainMode') === 'stand' ? 'stand' : 'route'; } catch(e) { return 'route'; } })() };
   // V850: 掛機路線。出生點位置、重生秒數取自遊戲地圖檔；data/training_walk.json 是地圖可走格
   // （8×8 圖上單位一格，樹、水、建築、牆都不能走），所有距離都照真的走得到的路算，牆後的怪打不到。
   // 角色跑速：一般玩家 185% 跑速，通寶花園實測每秒約 3.8～4.7 個遊戲座標（1 座標＝32 原始像素＝4 圖上單位），
@@ -637,8 +639,10 @@
       return { mode: 'stand', a: c, mem, v, kpm };
     };
     const stands = pts.map(standOf).sort((x, y) => y.v - x.v);
-    const cands = [...stands];
-    if(g && !(s.f & 1)){
+    // V989：照選的掛機方式只算一種。傳送掛機要能定點（f&1）也能用傳送大法（f&32）
+    const route = trainState.mode === 'route';
+    const cands = route ? [] : [...stands];
+    if(route && g && !(s.f & 33)){
       const maxWalk = TR.cycle * TR.speed;
       for(const A of stands.slice(0, 6)){
         if(A.a.cell < 0) continue;
@@ -706,11 +710,23 @@
     }
     rows.sort((a, b) => (trainState.noRepair ? 0 : a.noMoney - b.noMoney) || b.score - a.score);
     const top = rows.slice(0, 10);
-    const tabs = [['all', '全部'], ['normal', '一般地圖'], ['tower', '終末之塔'], ['inst', '副本（不重生）']].map(([k, t]) => `<button type="button" class="qaChip${trainState.filter === k ? ' active' : ''}" data-qa-train-filter="${k}" data-qa-train-lv="${lv}">${t}</button>`).join('');
     const mapName = r => r.s.n.replace(/\s*\d+樓$/, '');
+    // V989：設定面板：先選掛機方式（兩張卡），再選地圖範圍、修裝
+    const trainSetup = (lv, inst) => {
+      const mode = (k, ico, t, d) => `<button type="button" class="qaTrainMode${trainState.mode === k && !inst ? ' active' : ''}" data-qa-train-mode="${k}" data-qa-train-lv="${lv}"${inst ? ' disabled' : ''}><i aria-hidden="true">${ico}</i><b>${t}</b><small>${d}</small></button>`;
+      const seg = (label, list) => `<div class="qaTrainSeg"><span>${label}</span><div class="qaSeg">${list}</div></div>`;
+      const filters = [['all', '全部'], ['normal', '一般地圖'], ['tower', '終末之塔'], ['inst', '副本']].map(([k, t]) => `<button type="button" class="${trainState.filter === k ? 'active' : ''}" data-qa-train-filter="${k}" data-qa-train-lv="${lv}">${t}</button>`).join('');
+      const repair = `<button type="button" class="${trainState.noRepair ? '' : 'active'}" data-qa-train-repair="0" data-qa-train-lv="${lv}">需要修裝</button><button type="button" class="${trainState.noRepair ? 'active' : ''}" data-qa-train-repair="1" data-qa-train-lv="${lv}">不用修裝<small>無限暗器、法術</small></button>`;
+      return `<div class="qaTrainSetup">
+        <div class="qaTrainModes" role="group" aria-label="掛機方式">${mode('stand', '🧍', '定點掛機', '站在一處，打附近的怪，不用傳送')}${mode('route', '🌀', '傳送掛機', '傳送大法／傳情，每 60 秒傳回定點、沿路打回來')}</div>
+        ${seg('地圖', filters)}
+        ${inst ? '' : seg('修裝', repair)}
+        ${inst ? '<p class="qaTrainSetupNote">副本的怪不會重生，不分掛機方式。</p>' : ''}
+      </div>`;
+    };
     const coordBtn = (r, c, label) => { const g = xy(r.s, c); return g ? `<button type="button" class="qaChip" data-qa-map="${html(mapName(r))}" data-qa-map-query="" data-qa-map-x="${g[0]}" data-qa-map-y="${g[1]}">${label ? `<b class="qaSpotLbl">${label}</b> ` : ''}(${g[0]}, ${g[1]})</button>` : ''; };
     const where = (r, sp = r.spot) => sp.mode === 'route'
-      ? `<span>掛在</span>${coordBtn(r, sp.a, 'A')}<span>傳送大法定點在</span>${coordBtn(r, sp.b, 'B')}<span>每 60 秒傳送一次，從 B 沿路打回 A（約 ${Math.round(sp.t)} 秒）</span>`
+      ? `<span>掛在</span>${coordBtn(r, sp.a, 'A')}<span>傳送定點在</span>${coordBtn(r, sp.b, 'B')}<span>每 60 秒傳送一次，從 B 沿路打回 A（約 ${Math.round(sp.t)} 秒）</span>`
       : `<span>站在</span>${coordBtn(r, sp.a, '')}<span>附近掛機</span>`;
     // 小地圖：路線（B→A，沿可走的路）、掛點、打得到的出生點（金點），其他出生點灰點
     const miniMap = (r, sp = r.spot) => {
@@ -746,7 +762,7 @@
       if(tok && (!R || tok > R)) parts.push(`終末速行令最近可直達 ${tok} 樓${tok < N ? `，再往上 ${N - tok} 層` : ''}`);
       return parts.length ? `<div class="qaTrainAccess"><span>怎麼上去</span>${html(parts.join('；'))}</div>` : '';
     };
-    const tags = r => [r.s.g, r.s.f & 1 ? '不能定點' : '', r.s.f & 2 ? '禁止自動掛機' : '', r.s.f & 4 ? '可能出現守關妖將' : '', r.s.f & 8 ? '有怪王死後消失' : '', r.s.f & 16 ? '⚔ PK 區' : '', r.noMoney ? '怪物不掉錢' : ''].filter(Boolean).map((t, i) => `<span class="qaTrainTag${i ? ' warn' : ''}">${html(t)}</span>`).join('');
+    const tags = r => [r.s.g, r.s.f & 1 ? '不能定點' : '', r.s.f & 2 ? '禁止自動掛機' : '', r.s.f & 4 ? '可能出現守關妖將' : '', r.s.f & 8 ? '有怪王死後消失' : '', r.s.f & 16 ? '⚔ PK 區' : '', r.s.f & 32 ? '不能用傳送大法' : '', r.noMoney ? '怪物不掉錢' : ''].filter(Boolean).map((t, i) => `<span class="qaTrainTag${i ? ' warn' : ''}">${html(t)}</span>`).join('');
     // 同張地圖的其他點：分頁切換（推薦點有人在掛就換一個）
     const altTabs = r => r.alts.length < 2 ? '' : `<div class="qaTrainAlts"><span>同張地圖其他點：</span>${r.alts.map((sp, k) => `<button type="button" class="qaChip${k ? '' : ' active'}" data-qa-train-alt="${k}">${k ? `備選 ${k + 1}` : '推薦點'} <small>${fmt(sp.v)}/分</small></button>`).join('')}</div>`;
     const mobLine = m => `<span>${html(m[0])} <small>Lv${m[1]}・${fmt(m[2])} 經驗・${m[3]} 隻・${m[4] > 0 ? sec(m[4]) + '重生' : '不重生'}</small></span>`;
@@ -763,11 +779,12 @@
       ${inst ? `<div class="qaTrainMobs">${r.ms.map(mobLine).join('')}</div>` : ''}</div>`;
     const intro = inst
       ? `這些地圖的怪物打死後不會自動重生（副本、挑戰類），依「打完一輪的總經驗」排序。`
-      : `依「每分鐘大約能拿多少經驗」排序。可定點的地圖算「掛在 A、傳送大法定點在 B、每 60 秒傳送一次、從 B 沿路打回 A」；標「不能定點」的只算站在一處、走路一個畫面內打得到的怪。路線與範圍都照地圖上真的能走的路算，不會穿過樹、水、建築或牆。`;
+      : trainState.mode === 'route'
+        ? `依「每分鐘大約能拿多少經驗」排序。傳送掛機：掛在 A、傳送大法（或傳情）定點在 B，每 60 秒傳送一次，從 B 沿路打回 A。不能定點、不能用傳送大法的地圖不列。路線照地圖上真的能走的路算，不會穿過樹、水、建築或牆。`
+        : `依「每分鐘大約能拿多少經驗」排序。定點掛機：站在一處，只算走路一個畫面內打得到的怪，不用傳送，每張地圖都能用。範圍照地圖上真的能走的路算，牆後的怪打不到。`;
     return `<section class="qaGroup qaTraining"><h3>${lv} 等練功推薦</h3>
       <p class="muted">角色只能從等級 ${lv}～${hi} 的怪物拿到經驗。${intro}魔王不列入。</p>
-      <div class="qaTrainTabs">${tabs}</div>
-      ${inst ? '' : `<div class="qaTrainTabs qaTrainRepair"><span>修裝：</span><button type="button" class="qaChip${trainState.noRepair ? '' : ' active'}" data-qa-train-repair="0" data-qa-train-lv="${lv}">需要修裝（不掉錢的排後面）</button><button type="button" class="qaChip${trainState.noRepair ? ' active' : ''}" data-qa-train-repair="1" data-qa-train-lv="${lv}">不用修裝（無限暗器、法術）</button></div>`}
+      ${trainSetup(lv, inst)}
       ${top.length ? top.map(card).join('') : '<div class="empty">這個分類沒有等級在範圍內的怪物。</div>'}
       <p class="muted qaTrainNote"><b>推薦練功位置僅供參考。</b>標「可能出現守關妖將」的終末之塔樓層，守關妖將會隨機出現，出現後約 1 小時不能掛，實際經驗會比顯示的少。有些地圖的怪在王被打死後就不再出現（例如終末之塔 36、63 樓），這些怪已從練功計算中排除，改列在「副本（不重生）」；標「有怪王死後消失」的地圖表示有部分怪是這樣。標「怪物不掉錢」的地點不能用修裝助手、難以長期掛機，預設排在其他地點後面；用無限暗器、法術等不扣耐久度的打法可選「不用修裝」，照經驗排。重生時間、出生點位置、障礙物與能否定點、能否自動掛機取自遊戲地圖檔與地圖設定；跑速以一般 185% 跑速計算（每秒約 4 個座標，實測值），打怪時間是大概值（每隻約 1 秒秒殺），實際會依職業、裝備與技能不同。免服經驗 ×0.75、經驗符與活動倍率沒有算進去；終末之塔按樓層計算。點座標可在地圖上看位置；推薦點有人在掛時，可切到「同張地圖其他點」的備選點。</p></section>`;
   }
@@ -1070,6 +1087,8 @@
     if(monsterSuggest){ const q = monsterSuggest.dataset.qaMonsterSuggest || ''; const input = by('qaInput'); if(input) input.value = `${q} 在哪`; runQuestion(`${q} 在哪`); return; }
     const alt = ev.target.closest?.('[data-qa-train-alt]');
     if(alt){ const card = alt.closest('.qaTrain'); const k = alt.dataset.qaTrainAlt; card?.querySelectorAll('[data-qa-train-alt]').forEach(b => b.classList.toggle('active', b === alt)); card?.querySelectorAll('[data-qa-train-pane]').forEach(p => { p.hidden = p.dataset.qaTrainPane !== k; }); return; }
+    const tm = ev.target.closest?.('[data-qa-train-mode]');
+    if(tm && !tm.disabled){ trainState.mode = tm.dataset.qaTrainMode === 'stand' ? 'stand' : 'route'; try { localStorage.setItem('szoTrainMode', trainState.mode); } catch(e) {} const target = by('qaResults'); if(target) target.innerHTML = await answerTraining(Number(tm.dataset.qaTrainLv)); return; }
     const tf = ev.target.closest?.('[data-qa-train-filter]');
     const tr = ev.target.closest?.('[data-qa-train-repair]');
     if(tr){ trainState.noRepair = tr.dataset.qaTrainRepair === '1'; try { localStorage.setItem('szoTrainNoRepair', trainState.noRepair ? '1' : '0'); } catch(e) {} const target = by('qaResults'); if(target) target.innerHTML = await answerTraining(Number(tr.dataset.qaTrainLv)); return; }
