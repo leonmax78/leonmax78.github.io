@@ -164,7 +164,7 @@
         <button type="button" class="primary" data-qa-search onclick="window.SZO_QA_RUN && window.SZO_QA_RUN()">搜尋</button>
         <button type="button" class="ghost" id="qaClear">清空</button>
       </form>
-      ${quickExamples()}
+      ${state.query ? '' : quickExamples()}
       <div id="qaResults" class="qaResults">${state.query ? '' : '<div class="empty">輸入關鍵字後按「搜尋」。</div>'}</div>
     </section>`;
     const input = by('qaInput');
@@ -783,8 +783,9 @@
         ? `依「每分鐘大約能拿多少經驗」排序。傳送掛機：掛在 A、傳送大法（或傳情）定點在 B，每 60 秒傳送一次，從 B 沿路打回 A。不能定點、不能用傳送大法的地圖不列。路線照地圖上真的能走的路算，不會穿過樹、水、建築或牆。`
         : `依「每分鐘大約能拿多少經驗」排序。定點掛機：站在一處，只算走路一個畫面內打得到的怪，不用傳送，每張地圖都能用。範圍照地圖上真的能走的路算，牆後的怪打不到。`;
     return `<section class="qaGroup qaTraining"><h3>${lv} 等練功推薦</h3>
-      <p class="muted">角色只能從等級 ${lv}～${hi} 的怪物拿到經驗。${intro}魔王不列入。</p>
       ${trainSetup(lv, inst)}
+      <div class="qaTrainLive"><b>⚠️ 實際掛機請以現場為準</b>野外地圖常有其他玩家在練功，推薦的位置和路線不一定空著。到了現場請看人多不多、怪有沒有被清，再自己換點或調整路線，也避免和別人搶怪。</div>
+      <details class="qaTrainHelp"><summary>怎麼算的？</summary><p>角色只能從等級 ${lv}～${hi} 的怪物拿到經驗。${intro}魔王不列入。</p></details>
       ${top.length ? top.map(card).join('') : '<div class="empty">這個分類沒有等級在範圍內的怪物。</div>'}
       <p class="muted qaTrainNote"><b>推薦練功位置僅供參考。</b>標「可能出現守關妖將」的終末之塔樓層，守關妖將會隨機出現，出現後約 1 小時不能掛，實際經驗會比顯示的少。有些地圖的怪在王被打死後就不再出現（例如終末之塔 36、63 樓），這些怪已從練功計算中排除，改列在「副本（不重生）」；標「有怪王死後消失」的地圖表示有部分怪是這樣。標「怪物不掉錢」的地點不能用修裝助手、難以長期掛機，預設排在其他地點後面；用無限暗器、法術等不扣耐久度的打法可選「不用修裝」，照經驗排。重生時間、出生點位置、障礙物與能否定點、能否自動掛機取自遊戲地圖檔與地圖設定；跑速以一般 185% 跑速計算（每秒約 4 個座標，實測值），打怪時間是大概值（每隻約 1 秒秒殺），實際會依職業、裝備與技能不同。免服經驗 ×0.75、經驗符與活動倍率沒有算進去；終末之塔按樓層計算。點座標可在地圖上看位置；推薦點有人在掛時，可切到「同張地圖其他點」的備選點。</p></section>`;
   }
@@ -994,6 +995,7 @@
     return `${aliasNote}<nav class="qaNav${tabbed ? ' qaTabs' : ''}">${nav}</nav><div class="qaPanes${tabbed ? ' qaTabbed' : ''}">${panes}</div>`;
   }
   async function runQuestion(query){
+    by('reader')?.querySelector('.qaExamples')?.remove();  // V990：搜尋後上方的範例按鈕就不用了
     state.query = String(query || '').trim();
     state.exactItem = '';
     if(!state.query){
