@@ -5718,3 +5718,6 @@ html[data-szo-tone="warm"] body{background-color:var(--bg)!important}
   html body .homeBlank>.homePanel{z-index:1}
 }
 .uiColorPicker span small{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-top:2px}
+/* V993 首頁練功推薦、列標題跟著主題色（原本固定金色） */
+html[data-szo-tone="warm"] .homeTrain button{background:var(--accent)!important;border-color:var(--accent)!important;color:color-mix(in srgb,var(--accent) 18%,#000)!important}
+html[data-szo-tone="warm"] .homePanel .homeRowTitle{color:var(--accent)!important}
