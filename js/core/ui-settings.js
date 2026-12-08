@@ -84,6 +84,8 @@
     setVar('--panel', panel);
     setVar('--panel2', panel2);
     setVar('--line', line);
+    // 手機網址列／狀態列跟著主題背景色
+    const tc = document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content', bg1);
     // 主題可以自帶文字色（墨韻是暖白），其他主題用原本的藍白
     setVar('--text', (settings.theme !== 'custom' && theme.text) || '#eaf2ff');
     setVar('--muted', (settings.theme !== 'custom' && theme.muted) || '#9fb4d4');
