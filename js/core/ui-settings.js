@@ -3,7 +3,7 @@
 (function(){
   const KEY = 'szo_ui_settings_v2';
   const DEFAULTS = {
-    theme: 'jade',
+    theme: 'mo',   // V990：預設改成「墨韻」（暖炭黑＋金＋青瓷），原本的碧海青還在外觀設定裡
     layout: 'normal',
     density: 'comfortable',
     cardStyle: 'soft',
@@ -12,12 +12,17 @@
     background: '#07111f'
   };
   const THEMES = {
+    mo: { accent: '#d9b36a', accent2: '#8cc7a8', bg1: '#13110f', bg2: '#0e0d0b', panel: '#1b1916', panel2: '#151311', line: '#3b342b', text: '#efe7d8', muted: '#ab9f8c' },
+    ochre: { accent: '#e3a35c', accent2: '#d8c08c', bg1: '#1a140f', bg2: '#110d09', panel: '#231b14', panel2: '#1b150f', line: '#4a3726', text: '#f3e6d3', muted: '#b39c82' },
+    amber: { accent: '#f2b443', accent2: '#9cc3a0', bg1: '#17120a', bg2: '#0f0b06', panel: '#211a10', panel2: '#1a140c', line: '#4d3c1f', text: '#f4ead6', muted: '#b5a283' },
+    tea: { accent: '#c9a86a', accent2: '#a7c08a', bg1: '#12130e', bg2: '#0c0d09', panel: '#1b1c15', panel2: '#15160f', line: '#3b3d2b', text: '#ece8d8', muted: '#a8a48c' },
+    rouge: { accent: '#ec8f8f', accent2: '#e6c27a', bg1: '#1a1013', bg2: '#12090c', panel: '#24161a', panel2: '#1c1014', line: '#4b2e35', text: '#f5e6e3', muted: '#b9989a' },
     jade: { accent: '#2dd4bf', accent2: '#60a5fa', bg1: '#07111f', bg2: '#101827', panel: '#101a2d', panel2: '#0b1527', line: '#263a58' },
     azure: { accent: '#38bdf8', accent2: '#818cf8', bg1: '#071321', bg2: '#111827', panel: '#0d1b30', panel2: '#08172b', line: '#28415f' },
     violet: { accent: '#a78bfa', accent2: '#22d3ee', bg1: '#0c1020', bg2: '#171326', panel: '#15162b', panel2: '#101328', line: '#3e315f' },
-    ember: { accent: '#f59e0b', accent2: '#38bdf8', bg1: '#111827', bg2: '#1b1720', panel: '#181827', panel2: '#141421', line: '#514026' },
-    ink: { accent: '#d6b36a', accent2: '#a8a29e', bg1: '#0e0f11', bg2: '#17171a', panel: '#18181b', panel2: '#121214', line: '#3a352c' },
-    cinnabar: { accent: '#f05d5e', accent2: '#f6b26b', bg1: '#140b0d', bg2: '#1d1114', panel: '#1f1316', panel2: '#170e11', line: '#4a2a2f' },
+    ember: { accent: '#f59e0b', accent2: '#fcd34d', bg1: '#1a120c', bg2: '#120b07', panel: '#24180f', panel2: '#1c130c', line: '#533a22', text: '#f6e9d8', muted: '#bba184' },
+    ink: { accent: '#d6b36a', accent2: '#a8a29e', bg1: '#0e0f11', bg2: '#17171a', panel: '#18181b', panel2: '#121214', line: '#3a352c', text: '#ece6da', muted: '#a8a093' },
+    cinnabar: { accent: '#f05d5e', accent2: '#f6b26b', bg1: '#140b0d', bg2: '#1d1114', panel: '#1f1316', panel2: '#170e11', line: '#4a2a2f', text: '#f6e4e0', muted: '#bc9a96' },
     custom: null
   };
 
@@ -56,7 +61,7 @@
   }
 
   function applySettings(settings){
-    const theme = THEMES[settings.theme] || THEMES.jade;
+    const theme = THEMES[settings.theme] || THEMES.mo;
     const accent = settings.theme === 'custom' ? (settings.accent || DEFAULTS.accent) : theme.accent;
     const accent2 = settings.theme === 'custom' ? '#60a5fa' : theme.accent2;
     const bg1 = settings.theme === 'custom' ? (settings.background || DEFAULTS.background) : theme.bg1;
@@ -65,6 +70,9 @@
     const panel2 = settings.theme === 'custom' ? readablePanelColor(bg1, 0.22) : theme.panel2;
     const line = settings.theme === 'custom' ? colorMixHex(panel, accent2, 0.72) : theme.line;
     document.body.dataset.theme = settings.theme || DEFAULTS.theme;
+    document.documentElement.dataset.szoTheme = settings.theme || DEFAULTS.theme;
+    // 冷色（碧海青、星藍、玄紫、自訂）用原本的藍色版面；其他都是暖色，套暖色共用樣式
+    document.documentElement.dataset.szoTone = ['jade','azure','violet','custom'].includes(settings.theme) ? 'cool' : 'warm';
     document.body.dataset.layout = DEFAULTS.layout;
     document.body.dataset.density = DEFAULTS.density;
     document.body.dataset.cardStyle = DEFAULTS.cardStyle;
@@ -76,15 +84,23 @@
     setVar('--panel', panel);
     setVar('--panel2', panel2);
     setVar('--line', line);
+    // 主題可以自帶文字色（墨韻是暖白），其他主題用原本的藍白
+    setVar('--text', (settings.theme !== 'custom' && theme.text) || '#eaf2ff');
+    setVar('--muted', (settings.theme !== 'custom' && theme.muted) || '#9fb4d4');
   }
 
   const THEME_INFO = [
-    ['jade','碧海青','清透青綠，預設'],
-    ['azure','星藍','冷靜夜空藍'],
-    ['violet','玄紫','神秘紫青'],
+    ['mo','墨韻','暖炭黑配金與青瓷，預設'],
+    ['ochre','赭石','赭褐土色配橙金'],
+    ['amber','琥珀','深木色配琥珀金'],
+    ['tea','茶韻','茶褐配抹茶綠'],
+    ['rouge','胭脂','深紅褐配胭脂粉'],
     ['ember','金焰','暖金烈焰'],
     ['ink','墨金','水墨黑底配金字'],
-    ['cinnabar','朱砂','印泥紅與暖橘']
+    ['cinnabar','朱砂','印泥紅與暖橘'],
+    ['jade','碧海青','清透青綠（舊版預設）'],
+    ['azure','星藍','冷靜夜空藍'],
+    ['violet','玄紫','神秘紫青']
   ];
   const QUICK_ACCENTS = ['#2dd4bf','#38bdf8','#a78bfa','#f59e0b','#d6b36a','#f05d5e','#4ade80','#f472b6'];
 
@@ -142,7 +158,7 @@
     if(color) color.value = settings.accent || DEFAULTS.accent;
     const bg = document.getElementById('uiBgColor');
     if(bg) bg.value = settings.background || DEFAULTS.background;
-    const accent = settings.theme === 'custom' ? (settings.accent || DEFAULTS.accent) : (THEMES[settings.theme] || THEMES.jade).accent;
+    const accent = settings.theme === 'custom' ? (settings.accent || DEFAULTS.accent) : (THEMES[settings.theme] || THEMES.mo).accent;
     document.querySelectorAll('[data-ui-accent]').forEach(btn=>btn.classList.toggle('active', settings.theme === 'custom' && btn.dataset.uiAccent.toLowerCase() === String(accent).toLowerCase()));
     const custom = document.querySelector('.uiColorGrid');
     if(custom) custom.classList.toggle('active', settings.theme === 'custom');
