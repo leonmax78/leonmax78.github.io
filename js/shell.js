@@ -1,6 +1,6 @@
 // V212 shell: 只負責產生網站外框 DOM。
 // V990：一開始就標出主題（ui-settings.js 載入前），墨韻主題的背景、頂端列不會先閃一下藍色
-try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null') || {}).theme; document.documentElement.dataset.szoTheme = t || 'mo'; document.documentElement.dataset.szoTone = ['jade','azure','violet','custom'].includes(t) ? 'cool' : 'warm'; }catch(e){ document.documentElement.dataset.szoTheme = 'mo'; document.documentElement.dataset.szoTone = 'warm'; }
+try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null') || {}).theme; document.documentElement.dataset.szoTheme = t || 'mo'; document.documentElement.dataset.szoTone = ['jade','azure','violet'].includes(t) ? 'cool' : 'warm'; }catch(e){ document.documentElement.dataset.szoTheme = 'mo'; document.documentElement.dataset.szoTone = 'warm'; }
 (function(){
   const root = document.getElementById('appRoot') || document.body;
   root.innerHTML = `<div id="mainShell">
