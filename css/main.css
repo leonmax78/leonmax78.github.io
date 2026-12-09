@@ -5798,3 +5798,13 @@ html[data-szo-tone~="light"] .qaExamples button{color:var(--jade-ink)!important}
 html[data-szo-tone~="light"] .exVerPick span{color:var(--muted)!important}
 html[data-szo-tone~="light"] .exNpc h3{color:var(--accent)!important}
 html[data-szo-tone~="light"] .mapFlag.ok{color:#17603f!important}
+
+/* V999：iOS 展開任務內容撐寬頁面（Safari 會因此縮小頁面並放大字）→ 鎖住寬度 */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.questCard{overflow-x:clip}
+.questBody{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.questBody>*,.questSteps>li,.questMeta>*,.questRewards>li{min-width:0;max-width:100%}
+.questRewards li{white-space:normal}
+.uiBaseThemes{grid-template-columns:1fr 1fr!important;margin-bottom:6px}
+.uiBaseThemes .uiThemeCard{padding:12px 10px}
+.uiBaseThemes .uiThemeText b{font-size:17px}

@@ -3,7 +3,7 @@
 (function(){
   const KEY = 'szo_ui_settings_v2';
   const DEFAULTS = {
-    theme: 'mo',   // V990：預設改成「墨韻」（暖炭黑＋金＋青瓷），原本的碧海青還在外觀設定裡
+    theme: 'paper',   // V999：預設改成淺色（宣紙）；深色為墨韻
     layout: 'normal',
     density: 'comfortable',
     cardStyle: 'soft',
@@ -66,7 +66,7 @@
   function lum(c){ const h=String(c||'').replace('#',''); const v=[0,2,4].map(i=>(parseInt(h.slice(i,i+2),16)||0)/255).map(x=>x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4)); return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]; }
   function darkTint(c){ let out=c||'#13110f'; for(let i=0;i<40&&lum(out)>0.012;i++) out=colorMixHex(out,'#000000',0.9); return out; }
   function applySettings(settings){
-    const theme = THEMES[settings.theme] || THEMES.mo;
+    const theme = THEMES[settings.theme] || THEMES.paper;
     const accent = settings.theme === 'custom' ? (settings.accent || DEFAULTS.accent) : theme.accent;
     const custom = settings.theme === 'custom';
     const accent2 = custom ? colorMixHex(accent, '#ffffff', 0.55) : theme.accent2;
@@ -93,15 +93,13 @@
     setVar('--panel2', panel2);
     setVar('--line', line);
     // 手機網址列／狀態列跟著主題背景色
-    const tc = document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content', bg1);
+    const tc = document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content', settings.theme === 'paper' ? '#1c1712' : bg1);
     // 主題可以自帶文字色（墨韻是暖白），其他主題用原本的藍白
     setVar('--text', custom ? '#f1ece4' : (theme.text || '#eaf2ff'));
     setVar('--muted', custom ? '#aca59b' : (theme.muted || '#9fb4d4'));
   }
 
   const THEME_INFO = [
-    ['mo','墨韻','暖炭黑配金與青瓷，預設'],
-    ['paper','宣紙','米白宣紙配墨字與朱紅（淺色）'],
     ['ochre','赭石','赭褐土色配橙金'],
     ['amber','琥珀','深木色配琥珀金'],
     ['tea','茶韻','茶褐配抹茶綠'],
@@ -112,6 +110,10 @@
     ['jade','碧海青','清透青綠（舊版預設）'],
     ['azure','星藍','冷靜夜空藍'],
     ['violet','玄紫','神秘紫青']
+  ];
+  const BASE_THEMES = [
+    ['paper','淺色','米白宣紙・墨字朱紅（預設）'],
+    ['mo','深色','暖炭黑・金與青瓷']
   ];
   const QUICK_ACCENTS = ['#2dd4bf','#38bdf8','#a78bfa','#f59e0b','#d6b36a','#f05d5e','#4ade80','#f472b6'];
 
@@ -144,6 +146,8 @@
         </div>
         <div class="uiSettingsControls">
           <h3>主題</h3>
+          <div class="uiThemeGrid uiBaseThemes">${BASE_THEMES.map(([id,n,d])=>themeCard(id,n,d)).join('')}</div>
+          <h3>更多配色（深色）</h3>
           <div class="uiThemeGrid">${THEME_INFO.map(([id,n,d])=>themeCard(id,n,d)).join('')}</div>
           <h3>自訂顏色</h3>
           <div class="uiQuickAccents" role="group" aria-label="快速主題色">${QUICK_ACCENTS.map(c=>`<button type="button" class="uiDot" data-ui-accent="${c}" style="--dot:${c}" aria-label="主題色 ${c}"></button>`).join('')}</div>
@@ -169,7 +173,7 @@
     if(color) color.value = settings.accent || DEFAULTS.accent;
     const bg = document.getElementById('uiBgColor');
     if(bg) bg.value = settings.background || DEFAULTS.background;
-    const accent = settings.theme === 'custom' ? (settings.accent || DEFAULTS.accent) : (THEMES[settings.theme] || THEMES.mo).accent;
+    const accent = settings.theme === 'custom' ? (settings.accent || DEFAULTS.accent) : (THEMES[settings.theme] || THEMES.paper).accent;
     document.querySelectorAll('[data-ui-accent]').forEach(btn=>btn.classList.toggle('active', settings.theme === 'custom' && btn.dataset.uiAccent.toLowerCase() === String(accent).toLowerCase()));
     const custom = document.querySelector('.uiColorGrid');
     if(custom) custom.classList.toggle('active', settings.theme === 'custom');
