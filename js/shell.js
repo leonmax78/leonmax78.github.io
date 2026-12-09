@@ -119,11 +119,18 @@ try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null')
     if(!box) return;
     const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if(standalone){ box.hidden = true; return; }
+    // V995：電腦版按下去是裝成「電腦程式」（獨立視窗），文字跟手機分開
+    const desktop = window.matchMedia('(min-width: 821px) and (pointer: fine)').matches;
+    if(desktop){
+      btn.textContent = '💻 安裝成電腦程式（獨立視窗）';
+      hint.innerHTML = '會在電腦上建立一個獨立視窗的捷徑（開始選單／桌面），打開就是本站，不用開瀏覽器找。<br>Chrome、Edge：按這顆按鈕，或網址列右邊的「安裝」圖示。<br>不想要時：在那個視窗右上角「⋮」→「解除安裝」即可，網站和設定不受影響。';
+    }
     let deferred = null;
     window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
     window.addEventListener('appinstalled', () => { box.hidden = true; });
     btn.addEventListener('click', async () => {
-      if(deferred){ deferred.prompt(); try{ await deferred.userChoice; }catch(e){} deferred = null; return; }
+      // 電腦版先顯示說明，再按一次才真的安裝，避免一按就跳出安裝
+      if(deferred && (!desktop || !hint.hidden)){ deferred.prompt(); try{ await deferred.userChoice; }catch(e){} deferred = null; return; }
       hint.hidden = !hint.hidden;
     });
   })();
