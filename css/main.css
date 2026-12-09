@@ -5749,3 +5749,11 @@ html[data-szo-tone="warm"] .collectTag{color:var(--text)!important;background:co
 html[data-szo-tone="warm"] .collectCheck{color:var(--text)!important;background:var(--panel2)!important;border-color:var(--line)!important}
 html[data-szo-tone="warm"] .collectCheck span{color:var(--text)!important}
 html[data-szo-tone="warm"] .shopCount{background:color-mix(in srgb,var(--accent) 12%,var(--panel2))!important;border-color:color-mix(in srgb,var(--accent) 40%,transparent)!important}
+/* V997 全彩圖示：不用線條色，尺寸加大 */
+.xxIco.xxColor{fill:initial;stroke:none;width:24px;height:24px}
+html body #navGroup .navIco .xxColor{width:25px;height:25px}
+html body #navGroup .navBtn.major.active .navIco .xxIco{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--accent) 50%,transparent))}
+@media (max-width:820px){
+  .bottomNav button i .xxColor{width:26px;height:26px;opacity:.78;filter:saturate(.75)}
+  .bottomNav button.active i .xxColor{opacity:1;filter:saturate(1.1) drop-shadow(0 0 4px color-mix(in srgb,var(--accent) 50%,transparent))}
+}
