@@ -13,6 +13,7 @@
   };
   const THEMES = {
     mo: { accent: '#d9b36a', accent2: '#8cc7a8', bg1: '#13110f', bg2: '#0e0d0b', panel: '#1b1916', panel2: '#151311', line: '#3b342b', text: '#efe7d8', muted: '#ab9f8c' },
+    paper: { accent: '#a8322a', accent2: '#2f6f5e', bg1: '#f3ede0', bg2: '#e8dfcc', panel: '#fbf8f1', panel2: '#f5efe2', line: '#d3c5a8', text: '#2a2118', muted: '#6e6151' },
     ochre: { accent: '#e3a35c', accent2: '#d8c08c', bg1: '#1a140f', bg2: '#110d09', panel: '#231b14', panel2: '#1b150f', line: '#4a3726', text: '#f3e6d3', muted: '#b39c82' },
     amber: { accent: '#f2b443', accent2: '#9cc3a0', bg1: '#17120a', bg2: '#0f0b06', panel: '#211a10', panel2: '#1a140c', line: '#4d3c1f', text: '#f4ead6', muted: '#b5a283' },
     tea: { accent: '#c9a86a', accent2: '#a7c08a', bg1: '#12130e', bg2: '#0c0d09', panel: '#1b1c15', panel2: '#15160f', line: '#3b3d2b', text: '#ece8d8', muted: '#a8a48c' },
@@ -78,7 +79,8 @@
     document.documentElement.dataset.szoTheme = settings.theme || DEFAULTS.theme;
     // 冷色（碧海青、星藍、玄紫、自訂）用原本的藍色版面；其他都是暖色，套暖色共用樣式
     // 自訂也套「跟著主題變色」的版面（V992），不然頂端列等地方會留著藍色
-    document.documentElement.dataset.szoTone = ['jade','azure','violet'].includes(settings.theme) ? 'cool' : 'warm';
+    // 宣紙是淺色：warm 的變數樣式照用，再加 light 的淺色修正
+    document.documentElement.dataset.szoTone = ['jade','azure','violet'].includes(settings.theme) ? 'cool' : settings.theme === 'paper' ? 'warm light' : 'warm';
     document.body.dataset.layout = DEFAULTS.layout;
     document.body.dataset.density = DEFAULTS.density;
     document.body.dataset.cardStyle = DEFAULTS.cardStyle;
@@ -99,6 +101,7 @@
 
   const THEME_INFO = [
     ['mo','墨韻','暖炭黑配金與青瓷，預設'],
+    ['paper','宣紙','米白宣紙配墨字與朱紅（淺色）'],
     ['ochre','赭石','赭褐土色配橙金'],
     ['amber','琥珀','深木色配琥珀金'],
     ['tea','茶韻','茶褐配抹茶綠'],
