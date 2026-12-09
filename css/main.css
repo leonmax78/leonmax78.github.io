@@ -5697,7 +5697,6 @@ html[data-szo-tone="warm"] .mapLegendBox{background:color-mix(in srgb,var(--pane
 html[data-szo-tone="warm"] .skillRow{background:color-mix(in srgb,var(--panel) 60%,transparent)!important}
 html[data-szo-tone="warm"] .globalSearchBtn,html[data-szo-tone="warm"] #globalSearchForm button[type="submit"],html[data-szo-tone="warm"] .topbar form button{background:color-mix(in srgb,var(--accent) 14%,transparent)!important;border-color:color-mix(in srgb,var(--accent) 55%,transparent)!important;color:var(--text)!important}
 html[data-szo-tone="warm"] .languageControl button.active,html[data-szo-tone="warm"] .languageControl [aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 55%,#000)!important;color:#fff8ea!important}
-html[data-szo-tone="warm"] button.primary{color:#1b1406!important}
 html[data-szo-tone="warm"] .questFacts .qfReward{color:color-mix(in srgb,var(--accent2) 85%,var(--text))}
 html[data-szo-tone="warm"] input[type=search]::-webkit-search-cancel-button{filter:grayscale(1) sepia(1) saturate(2.5) brightness(1.15)}
 .uiSettingsPreview{z-index:3}
@@ -5733,3 +5732,20 @@ html body #navGroup .navBtn.major.active .navIco .xxIco{filter:drop-shadow(0 0 3
   .bottomNav button.active i .xxIco{filter:drop-shadow(0 0 4px color-mix(in srgb,var(--accent) 50%,transparent))}
 }
 html[data-szo-tone="warm"] .drawer .drawerHead{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 9%,var(--panel2)),var(--panel2))!important}
+/* V996 暖色主題：武冠收錄頁卡片、查看掉落資訊按鈕去藍 */
+html[data-szo-tone="warm"] .collectReverseBtn{border-color:color-mix(in srgb,var(--accent) 60%,transparent)!important;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,transparent),color-mix(in srgb,var(--accent2) 12%,transparent))!important;color:var(--text)!important;box-shadow:0 8px 18px rgba(0,0,0,.25)!important}
+html[data-szo-tone="warm"] .collectReverseBtn small{color:var(--muted)!important}
+html[data-szo-tone="warm"] .collectReverseBtn:hover{border-color:var(--accent)!important}
+html[data-szo-tone="warm"] .collectBonusLatest{background:color-mix(in srgb,var(--panel2) 70%,transparent)!important;border-color:var(--line)!important}
+html[data-szo-tone="warm"] .collectBonusCard{background:linear-gradient(180deg,var(--panel),var(--panel2))!important;border-color:var(--line)!important}
+html[data-szo-tone="warm"] .collectBonusCard li{background:color-mix(in srgb,var(--panel2) 70%,transparent)!important}
+html[data-szo-tone="warm"] .collectBonusName{color:var(--text)!important}
+html[data-szo-tone="warm"] .collectRow{background:linear-gradient(180deg,var(--panel),var(--panel2))!important;border-color:var(--line)!important}
+html[data-szo-tone="warm"] .collectName,html[data-szo-tone="warm"] .collectMetaValue,html[data-szo-tone="warm"] .collectDropSummary{color:var(--text)!important}
+html[data-szo-tone="warm"] .collectCategory,html[data-szo-tone="warm"] .shopCount{color:var(--muted)!important}
+html[data-szo-tone="warm"] .collectMetaLabel{color:var(--accent)!important}
+html[data-szo-tone="warm"] .collectScore{color:var(--text)!important;background:color-mix(in srgb,var(--accent) 12%,transparent)!important;border-color:color-mix(in srgb,var(--accent) 35%,transparent)!important}
+html[data-szo-tone="warm"] .collectTag{color:var(--text)!important;background:color-mix(in srgb,var(--accent2) 14%,var(--panel2))!important;border-color:color-mix(in srgb,var(--accent2) 45%,transparent)!important}
+html[data-szo-tone="warm"] .collectCheck{color:var(--text)!important;background:var(--panel2)!important;border-color:var(--line)!important}
+html[data-szo-tone="warm"] .collectCheck span{color:var(--text)!important}
+html[data-szo-tone="warm"] .shopCount{background:color-mix(in srgb,var(--accent) 12%,var(--panel2))!important;border-color:color-mix(in srgb,var(--accent) 40%,transparent)!important}
