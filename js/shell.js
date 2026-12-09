@@ -133,7 +133,8 @@ try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null')
     if(!nav) return;
     nav.querySelector('[data-bottom-menu]').addEventListener('click', () => root.querySelector('#openMenuBtn')?.click());
     const sync = () => {
-      const cur = group?.querySelector('.navBtn.active')?.dataset.view || '';
+      const v = [...(group?.querySelectorAll('.navBtn.active') || [])].map(b => b.dataset.view);
+      const cur = v.includes('mapMenu') || v.includes('map') || v.includes('shop') || v.includes('mall') ? 'map' : (v[0] || '');
       nav.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === cur));
     };
     if(group) new MutationObserver(sync).observe(group, { subtree: true, attributes: true, attributeFilter: ['class'] });
@@ -682,4 +683,37 @@ try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null')
   }
   const later = () => (window.requestIdleCallback ? requestIdleCallback(start, {timeout:3000}) : setTimeout(start, 1500));
   if(document.readyState === 'complete') later(); else window.addEventListener('load', later, {once:true});
+})();
+
+// V994：仙俠風線條圖示（取代選單與底部導覽列的表情符號）。stroke 用 currentColor，顏色跟主題走。
+(function(){
+  const P = {
+    home:     '<path d="M3 9.6c3.2-.7 6.2-2.6 9-5.6 2.8 3 5.8 4.9 9 5.6"/><path d="M3 9.6 1.8 8.3M21 9.6l1.2-1.3"/><path d="M12 4V2.4"/><path d="M5.5 11.4h13"/><path d="M7.2 11.4v7.6M16.8 11.4v7.6"/><path d="M10 19v-4.2h4V19"/><path d="M3.8 19.6h16.4"/>',
+    quest:    '<path d="M4.6 5.2h14.8M4.6 18.8h14.8"/><path d="M6.6 5.2v13.6M17.4 5.2v13.6"/><path d="M4 4v2.4M20 4v2.4M4 17.6V20M20 17.6V20"/><path d="M10 8.4v7.2M13.8 8.4v5"/>',
+    item:     '<circle cx="12" cy="7.6" r="2.7"/><path d="M10.3 9.7C7.6 10.6 6.2 12.8 6.2 15.2c0 3.2 2.6 5.6 5.8 5.6s5.8-2.4 5.8-5.6c0-2.4-1.4-4.6-4.1-5.5"/><path d="M9.8 10.3h4.4"/><path d="M12 4.9V3"/><path d="M12 3.6c1.2-1.1 2.8-1.1 3.6-.2"/>',
+    monster:  '<path d="M5.2 9.4C5.2 5.6 8.2 3.2 12 3.2s6.8 2.4 6.8 6.2v2.8c0 4.8-3 8.4-6.8 8.4s-6.8-3.6-6.8-8.4z"/><path d="M7.3 5.4 5.4 2.4M16.7 5.4l1.9-3"/><path d="M8 10.4l2.7 1.2M16 10.4l-2.7 1.2"/><path d="M8.9 15.6h6.2"/><path d="M9.9 15.6l.9 1.8.9-1.8M12.3 15.6l.9 1.8.9-1.8"/>',
+    skill:    '<path d="M20.4 3.6l-1.1 3.7-9.4 9.4-2.6-2.6 9.4-9.4z"/><path d="M6 12.9l5.1 5.1"/><path d="M8.3 15.7 4.9 19.1"/><circle cx="4.2" cy="19.8" r="1"/><path d="M13.6 20.6c3.1-.6 5.7-3.1 6.4-6.4" stroke-dasharray="1.6 1.8"/>',
+    exchange: '<circle cx="12" cy="12" r="8.6"/><path d="M12 3.4a4.3 4.3 0 0 1 0 8.6 4.3 4.3 0 0 0 0 8.6"/><circle cx="12" cy="7.7" r="1" fill="currentColor"/><circle cx="12" cy="16.3" r="1"/>',
+    mapMenu:  '<path d="M8.6 3.2h6.8l5.4 5.4v6.8l-5.4 5.4H8.6l-5.4-5.4V8.6z"/><circle cx="12" cy="12" r="3.6"/><path d="M12 6.6l1.1 5.4-1.1 5.4-1.1-5.4z" fill="currentColor" stroke="none"/><path d="M12 3.2v1.6M12 19.2v1.6M3.2 12h1.6M19.2 12h1.6"/>',
+    updates:  '<path d="M6.8 2.6h10.4v18.8L12 18.8l-5.2 2.6z"/><circle cx="12" cy="6.4" r="1.5"/><path d="M9.4 10.2h5.2M12 10.2v6.4M9.8 13.2l4.4 2"/>',
+    jiang:    '<path d="M4 11h16"/><path d="M5.2 11c0 4.3 3 7.4 6.8 7.4s6.8-3.1 6.8-7.4"/><path d="M8.2 17.8 7 21M15.8 17.8 17 21"/><path d="M5.2 11 3.6 8.6M18.8 11l1.6-2.4"/><path d="M10 8.2c-1.1-1.3 0-2.4.9-3.4M13.6 8.2c1.1-1.4.1-2.6-.7-3.6"/>',
+    autodata: '<circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.2"/><path d="M12 3.4v4.4M12 16.2v4.4M3.4 12h4.4M16.2 12h4.4"/><path d="M5.9 5.9l3.1 3.1M15 15l3.1 3.1M18.1 5.9 15 9M9 15l-3.1 3.1"/>',
+    trade:    '<circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="6.4"/><path d="M9.6 9.6h4.8v4.8H9.6z"/>',
+    downloads:'<path d="M6 3.4v12.4M10 3.4v12.4M14 3.4v12.4M18 3.4v12.4"/><path d="M4.8 6.4h14.4M4.8 12.8h14.4"/><path d="M12 17.6v3.6M10.4 19.8l1.6 1.6 1.6-1.6"/>',
+    more:     '<path d="M4.6 7c3.2-.8 9.6.8 14.8 0"/><path d="M4.6 12c3.2-.8 9.6.8 14.8 0"/><path d="M4.6 17c2.4-.6 6.4.6 9.2 0"/>'
+  };
+  P.map = P.mapMenu;
+  const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true" class="xxIco">${P[k]}</svg>`;
+  window.SZO_NAV_ICON = k => (P[k] ? svg(k) : '');
+  function apply(root){
+    (root || document).querySelectorAll('#navGroup .navBtn.major .navIco').forEach(i => {
+      const k = i.closest('[data-view]')?.dataset.view; if(P[k] && !i.querySelector('svg')) i.innerHTML = svg(k);
+    });
+    (root || document).querySelectorAll('#bottomNav button').forEach(b => {
+      const k = b.dataset.view || (b.hasAttribute('data-bottom-menu') ? 'more' : ''); const i = b.querySelector('i');
+      if(i && P[k] && !i.querySelector('svg')) i.innerHTML = svg(k);
+    });
+  }
+  window.SZO_APPLY_NAV_ICONS = apply;
+  apply();
 })();
