@@ -1806,9 +1806,12 @@
     const needle = norm(targetMap);
     const queryNeedle = norm(targetQuery.split('、')[0]);
     const stages = mapData.stages || [];
-    const stageByQuery = queryNeedle ? stages.find(s => (s.monsters || []).some(m => norm(m.name || '').includes(queryNeedle) || queryNeedle.includes(norm(m.name || '')))
-      || (s.npcs || []).some(n => norm(n.name || '').includes(queryNeedle) || queryNeedle.includes(norm(n.name || '')))) : null;
-    const stage = stages.find(s => norm(s.stageName) === needle)
+    const hasQuery = s => (s.monsters || []).some(m => norm(m.name || '').includes(queryNeedle) || queryNeedle.includes(norm(m.name || '')))
+      || (s.npcs || []).some(n => norm(n.name || '').includes(queryNeedle) || queryNeedle.includes(norm(n.name || '')));
+    const stageByQuery = queryNeedle ? stages.find(hasQuery) : null;
+    // V1011：同名地圖（神兵塚 152／153 兩層）優先選有這隻怪的那層
+    const named = stages.filter(s => norm(s.stageName) === needle);
+    const stage = (queryNeedle && named.find(hasQuery)) || named[0]
       || stages.find(s => norm(s.stageName).includes(needle) || needle.includes(norm(s.stageName)))
       || stages.find(s => `${String(s.stageId).padStart(3, '0')} ${s.stageName || ''}`.includes(targetMap))
       || stageByQuery;
