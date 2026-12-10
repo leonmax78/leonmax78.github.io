@@ -194,23 +194,6 @@ function scheduleIdleTask(fn,delay=1200){
  else setTimeout(run,delay);
 }
 
-function prefetchLookupBundles(){
- const version=document.body?.dataset?.version||'dev';
- const files=['data/search_monsters.bundle.js','data/search_items.bundle.js','data/monsters.bundle.js','data/items.bundle.js','data/drop_reverse.bundle.js','data/magic.bundle.js','data/locations.bundle.js','data/status.bundle.js'];
- files.forEach(src=>{
-  const join=src.includes('?')?'&':'?';
-  prefetchResourceOnce(`${src}${join}v=${encodeURIComponent(version)}`,'script');
- });
-}
-
-function warmLookupDataInBackground(){
- return;
-}
-
-function warmHeavyLookupPages(){
-  return;
-}
-
 // V210d: keep shared data references synced for extracted modules.
 function SZO_SYNC_DATA(){
   try{
@@ -1833,7 +1816,5 @@ async function init(){
  const ok=initAuth();
  if(ok!==false&&routed){Promise.resolve().then(szoOpenRoute).catch(()=>{}).finally(()=>{if(byId('reader')?.querySelector('.routeLoading'))renderHome();});}
  else if(routed)renderHome();
- warmLookupDataInBackground();
- warmHeavyLookupPages();
 }
 window.SZOAppInit = init;
