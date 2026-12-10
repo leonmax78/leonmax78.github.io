@@ -514,8 +514,7 @@ function itemContentsHTML(it){
  const contents=window.SZO_ITEM_CONTENTS?.[String(it.ID)];
  if(!contents)return '<div class="muted itemContentsUnavailable">目前資料未提供可確認的內容物清單。</div>';
  const trade=window.SZO_ITEM_TRADE||{};
- const hasTrade=contents.ids.some(id=>trade[id]);
- return `<button type="button" class="shareCardBtn inline" onclick="openShareCard('box','${esc(it.ID)}')">📷 內容機率存成圖卡</button><details class="itemContents"><summary>查看內容物（${contents.ids.length} 項）</summary><p class="muted">${esc(contents.revision||'機率依原始內容物權重換算。')}</p>${hasTrade?`<div class="itemTradeSort"><span>排序：</span><button type="button" class="active" data-item-trade-sort="rate">機率</button><button type="button" data-item-trade-sort="price">賣價</button></div>`:''}<div class="itemContentsGrid">${contents.ids.map((id,i)=>{
+ return `<button type="button" class="shareCardBtn inline" onclick="openShareCard('box','${esc(it.ID)}')">📷 內容機率存成圖卡</button><details class="itemContents"><summary>查看內容物（${contents.ids.length} 項）</summary><p class="muted">${esc(contents.revision||'機率依原始內容物權重換算。')}</p><div class="itemContentsGrid">${contents.ids.map((id,i)=>{
   const entry=itemIndex[id];
   const rate=Number.isFinite(contents.rates?.[id])?contents.rates[id].toFixed(6).replace(/\.?0+$/,'')+'%':'資料未提供';
   const card=entry?`<button type="button" class="resultItem" data-item="${esc(id)}">${itemThumbHTML(entry)}<span><span class="rName">${esc(nameOf(entry))}</span><span class="rSub">ID ${esc(id)}</span><span class="itemContentRate">機率 ${rate}</span></span></button>`:`<div class="muted">道具 ID ${esc(id)}（名稱資料未提供）<div class="itemContentRate">機率 ${rate}</div></div>`;
