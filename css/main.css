@@ -6335,3 +6335,7 @@ html[data-szo-tone~="light"] #reader .navBtn:is(:focus,:active,.active,[aria-cur
 html[data-szo-tone~="light"] :is(.assetThumb,.dropIcon,.shopItemThumb,.mapShopThumb,.globalSuggest .gsImg){background:#2a241d!important;border-color:#4a3d2c!important}
 html[data-szo-tone~="light"] .dropIcon .assetThumb{border:0!important}
 html[data-szo-tone~="light"] :is(.questMat img,.exIcon img){background:#2a241d;border-radius:5px}
+/* 任務分類上方提醒（例：四轉、五轉前置條件） */
+.questGroupNote{margin:12px 0 4px;padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent,#c9a14a) 55%,var(--line));background:color-mix(in srgb,var(--accent,#c9a14a) 10%,var(--panel));font-size:14.5px;line-height:1.7}
+.questGroupNote b{display:block;margin-bottom:2px}
+.questGroupNote ul{margin:0;padding-left:1.3em}
