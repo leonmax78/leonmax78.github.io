@@ -36,6 +36,7 @@
     addRange('damage','傷害',raw.DamageMin,raw.DamageMax);
     add('level','等級',raw.Level ?? eq?.base_stats?.level);
     add('clevel','職等(CL)',raw.CLevel ?? eq?.base_stats?.clevel);
+    for(const [k,f] of [['hp','HPFlag'],['mp','MPFlag']])if(base[k]&&['AFFECT_MAX_RATIO','AFFECT_RATIO'].includes(raw[f]))base[k]=Object.assign({},base[k],{unit:'%'});  // V1000：拂塵血量/精力為 %
     return base;
   };
 

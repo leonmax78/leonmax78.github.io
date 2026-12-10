@@ -5808,3 +5808,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .uiBaseThemes{grid-template-columns:1fr 1fr!important;margin-bottom:6px}
 .uiBaseThemes .uiThemeCard{padding:12px 10px}
 .uiBaseThemes .uiThemeText b{font-size:17px}
+
+/* V1000：裝備比較視窗跟著主題配色（原本寫死藏青色） */
+.equipmentCompareDialog{background:var(--panel)!important;color:var(--text)!important;border-color:var(--line)!important}
+.equipmentCompareDialog th,.equipmentCompareDialog td{border-bottom-color:var(--line)!important;color:var(--text)}
+.equipmentCompareDialog thead th{background:var(--panel2)!important}
+.equipmentCompareDialog tbody th{background:color-mix(in srgb,var(--accent) 12%,var(--panel))!important;color:var(--accent)!important}
+.equipmentCompareDialog tbody td{background:transparent!important}
+.equipmentCompareDialog .equipmentDifference td{background:color-mix(in srgb,var(--accent2,var(--accent)) 14%,transparent)!important}
+.equipmentCompareZoom button,.equipmentCompareDialog header button,.equipmentSlotTitle button{background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:8px}
+.equipmentCompareZoom input,.equipmentDifferenceToggle input{accent-color:var(--accent)}
+.equipmentSaveFeedback{color:var(--accent2,var(--accent))}
+.equipmentSavedSlots dt{color:var(--accent)}
