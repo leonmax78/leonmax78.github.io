@@ -132,6 +132,11 @@ def build(out, published):
     # 道具「取得方式」分批資料，見 tools/item_sources_shards.py
     from item_sources_shards import write_shards
     write_shards(ROOT, out / 'data/item_sources')
+    # 頭像類 PNG 轉成無損 WebP（網站改抓 .webp，沒有時退回 .png），見 tools/webp_assets.py
+    from webp_assets import write_webp
+    n, png_bytes, webp_bytes = write_webp(out)
+    if n:
+        print(f'webp: {n} images, PNG {png_bytes / 1e6:,.1f} MB -> WebP {webp_bytes / 1e6:,.1f} MB')
     return out
 
 
@@ -154,6 +159,16 @@ def check(out, keep_always):
         problems.append('missing data/stage_maps.lite.json')
     if not (out / 'data/stage_maps.index.json').exists():
         problems.append('missing data/stage_maps.index.json')
+    try:
+        import PIL  # noqa: F401
+        from webp_assets import missing_webp, verify_samples
+        gone = missing_webp(out)
+        if gone:
+            problems.append(f'{len(gone)} portrait PNGs have no webp, e.g. {gone[0]}')
+        else:
+            problems.extend(f'webp differs from png: {rel}' for rel in verify_samples(out))
+    except ImportError:
+        print('WARNING: Pillow missing, webp portraits not checked')
     stage_maps = json.loads((ROOT / 'data/stage_maps.json').read_text(encoding='utf-8'))
     for stage in stage_maps.get('stages', []):
         image = stage.get('image')

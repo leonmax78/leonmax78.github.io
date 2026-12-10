@@ -83,7 +83,7 @@
       if(src) return src;
     }
     const icon = String(item.icon || item.Icon || '').trim();
-    return icon ? `${assetBase()}/item-icons/i${icon}.png?v=${version()}` : '';
+    return icon ? `${assetBase()}/item-icons/i${icon}.webp?v=${version()}` : '';
   }
   function monsterIcon(monster){
     const media = window.SZO_ASSET_MEDIA;
@@ -92,7 +92,7 @@
       if(src) return src;
     }
     const pic = String(monster.Pic || monster.pic || '').trim();
-    return pic ? `${assetBase()}/monster-portraits/m${pic}.png?v=${version()}` : '';
+    return pic ? `${assetBase()}/monster-portraits/m${pic}.webp?v=${version()}` : '';
   }
   async function mapsByName(){
     const maps = await json('maps');
@@ -968,7 +968,7 @@
       const q = norm(term);
       if(sk && q) skillRows = sk.skills.filter(x => norm(x.n).includes(q) || norm(x.tool?.[1]).includes(q)).sort((a, b) => (norm(b.n) === q) - (norm(a.n) === q)).slice(0, 12);
     }catch(e){}
-    const skillSection = skillRows.length ? `<div class="qaAnswer" id="qaSecSkill"><h2>技能</h2><div class="qaLines">${skillRows.map(x => `<div class="qaLine"><span class="qaLineMain">${x.ic ? `<img class="qaSkillIcon" src="assets/test-media/skill-icons/${html(x.ic)}.png" alt="" width="24" height="24" loading="lazy">` : ''}<button type="button" class="qaLink" data-qa-skill="${html(x.n)}">${html(x.n)}</button><small>${html(x.k)}・${html(x.t)}${x.lv ? '・Lv' + html(String(x.lv).replace(/（.*$/, '')) : ''}</small></span>${x.tool ? `<span class="qaLineGet">法器 <button type="button" class="qaLink" data-qa-preview-item="${html(x.tool[0])}">${html(x.tool[1])}</button></span>` : ''}</div>`).join('')}</div></div>` : '';
+    const skillSection = skillRows.length ? `<div class="qaAnswer" id="qaSecSkill"><h2>技能</h2><div class="qaLines">${skillRows.map(x => `<div class="qaLine"><span class="qaLineMain">${x.ic ? `<img class="qaSkillIcon" src="assets/test-media/skill-icons/${html(x.ic)}.webp" alt="" width="24" height="24" loading="lazy">` : ''}<button type="button" class="qaLink" data-qa-skill="${html(x.n)}">${html(x.n)}</button><small>${html(x.k)}・${html(x.t)}${x.lv ? '・Lv' + html(String(x.lv).replace(/（.*$/, '')) : ''}</small></span>${x.tool ? `<span class="qaLineGet">法器 <button type="button" class="qaLink" data-qa-preview-item="${html(x.tool[0])}">${html(x.tool[1])}</button></span>` : ''}</div>`).join('')}</div></div>` : '';
     const getSection = getHtml ? `<div class="qaAnswer" id="qaSecGet"><h2>取得方式</h2>${getHtml}</div>` : '';
     const useSection = useHtml ? `<div class="qaAnswer" id="qaSecUse"><h2>用途</h2>${useHtml}</div>` : '';
     const mapSection = mapMatches.length ? `<div class="qaAnswer" id="qaSecMap"><h2>地圖</h2><div class="qaMapChips">${mapMatches.map(stage => mapChip(stage.stageName, '')).join('')}</div></div>` : '';

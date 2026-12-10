@@ -1008,10 +1008,10 @@
     const pic = marker.pic;
     if(pic === undefined || pic === null || pic === '') return '';
     const base = assetBase();
-    if(marker.kind === 'monster') return withAssetVersion(`${base}/monster-portraits/m${pic}.png`);
+    if(marker.kind === 'monster') return withAssetVersion(`${base}/monster-portraits/m${pic}.webp`);
     const fix = NPC_PIC_FIX[Number(marker.id)];
-    if(fix && (!fix.from || Number(fix.from) === Number(pic))) return withAssetVersion(`${base}/npc-portraits/n${fix.pic}.png`);
-    return withAssetVersion(`${base}/npc-portraits/n${pic}.png`);
+    if(fix && (!fix.from || Number(fix.from) === Number(pic))) return withAssetVersion(`${base}/npc-portraits/n${fix.pic}.webp`);
+    return withAssetVersion(`${base}/npc-portraits/n${pic}.webp`);
   }
 
   function mountMapSelector(){
@@ -1703,7 +1703,7 @@
     else if((m.n || []).length > 1) next = `<p class="npcTalkHint">接下來依條件會是：</p>${branchButtons()}`;
     else if(!shop) next = '<div class="npcTalkChoices"><button type="button" data-npc-talk-end>（對話結束）關閉視窗</button></div>';
     if(shop && !next) next = '<div class="npcTalkChoices"><button type="button" data-npc-talk-end>（對話結束）關閉視窗</button></div>';
-    const face = !m.p && m.f ? `<img class="npcTalkFace" src="${withAssetVersion(`${assetBase()}/npc-faces/f${m.f}.png`)}" alt="" loading="lazy" onerror="this.remove()">` : '';
+    const face = !m.p && m.f ? `<img class="npcTalkFace" src="${withAssetVersion(`${assetBase()}/npc-faces/f${m.f}.webp`)}" alt="" loading="lazy" onerror="this.remove()">` : '';
     return `${nav}<div class="npcTalkBubble${m.p ? ' you' : ''}${face ? ' hasFace' : ''}">${face}<div class="npcTalkText"><b>${htmlEscape(who)}</b><p>${htmlEscape(m.m || '').replace(/\n/g, '<br>')}</p></div></div>${effectBox}${shop}${next}`;
   }
   window.renderNpcPreviewHTML = async function(key){
