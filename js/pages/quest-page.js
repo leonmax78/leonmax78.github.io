@@ -217,7 +217,7 @@
       const mons = (h.mo || []).map(m => m[0]);
       if(mons.length && mons.every(m => text.includes(m))) continue;
       const btns = hintButtons(id, data);
-      if(btns) rows.push({ id, html: `<div class="questStepHint"><b>${esc(name)}</b><span>${mons.length ? '打' : '在'}</span>${btns}</div>` });
+      if(btns) rows.push({ id, html: `<div class="questStepHint"><b>${esc(name)}</b><span>${mons.length ? '打' : '在'}</span>${btns}${h.x ? `<small class="questHintNote">${esc(h.x)}</small>` : ''}</div>` });
     }
     return rows.map(r => r.html).join('');
   }

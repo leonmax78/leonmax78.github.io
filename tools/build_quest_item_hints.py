@@ -161,6 +161,16 @@ def main():
         if iid and mon in mon_maps:
             out[iid] = {'n': name, 'mo': [[mon, mon_maps[mon]]], 'st': mon_maps[mon][:1],
                         't': f'在四聖祭台打「{mon}」取得「{name}」（站長確認）', 'q': [qid]}
+    # 2026-12-10 站長確認：五轉劍俠「龍劍天晶」不是太初劍魄掉的。帶著 25 片天晶破片到神兵塚最底層（stage 153）打萬年魑魅
+    # （萬年魑魅非我旁邊）；STAGE153.MPC 怪物死亡事件 264：任務 232 在第 3 步時給「龍劍天晶」×1。
+    # 萬年魑魅出生點的重生欄位是 0（由伺服器控制），重生時間是站長回報的約數，不是遊戲資料。
+    iid = next((i for i, n in items.items() if n == '龍劍天晶'), None)
+    if iid:
+        mons = [m for m in ('萬年魑魅', '真萬年魑魅') if '153' in mon_maps.get(m, [])]
+        out[iid] = {'n': '龍劍天晶', 'mo': [[m, ['153']] for m in mons], 'st': ['153'],
+                    't': '身上帶著 25 片「天晶破片」，到地靈穴深處神兵塚最底層打倒「萬年魑魅」（萬年魑魅非我旁，約 (85,107)），打完合成「龍劍天晶」（站長確認）',
+                    'x': '需攜帶天晶破片×25；神兵塚最底層 (85,107) 附近。重生約 40～45 分鐘一隻（玩家回報，遊戲資料未記載）',
+                    'q': [232]}
     (DATA / 'quest_item_hints.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print('需要提示的任務道具', len(need), '找到提示', len(out), '有怪物', sum(1 for v in out.values() if v['mo']))
 
