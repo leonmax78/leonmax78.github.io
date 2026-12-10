@@ -9,3 +9,6 @@ data/stage_maps.lite.json
 data/item_sources/
 data/stage_maps.index.json
 data/stage_maps/
+
+# 武冠正式版 ZIP 改發布到 GitHub Releases（tools/publish_wuguan_release.py），新版不要再進 Git
+downloads/Wuguan_*.zip
