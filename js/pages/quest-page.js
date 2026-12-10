@@ -312,20 +312,31 @@
 
   // tab order chosen by the site owner; any new category goes after these
   // 分類上方的提醒（站長手寫）。鍵為「任務類別|分類」；每行一點。
+  // 連結寫法：[[g:資料片分類]] 跳到該資料片的任務、[[q:任務名稱]] 開任務資訊、[[i:道具ID|道具名稱]] 開道具資訊。
   const GROUP_NOTES = {
     '轉職任務|四轉': [
-      '需能進入香格里拉神廟（至少要完成五派頂峰的「香格里拉之路」取得香格里拉之鑰，或使用香格里拉遁天符入內）。',
-      '建議先解完五派頂峰主線。'
+      '需能進入香格里拉神廟（至少要完成[[g:五派頂峰]]的「[[q:香格里拉之路]]」取得[[i:24198|香格里拉之鑰]]，或使用[[i:24199|香格里拉遁天符]]入內）。',
+      '建議先解完[[g:五派頂峰]]主線。'
     ],
     '轉職任務|五轉': [
-      '需完成無間煉獄、十字聖戰、問頂仙途、俠者無敵、勝者為王、惟我頂天等六大主線。',
-      '劍俠需額外完成地火神兵「與狂戰將的對決」，取得進入神兵塚資格。'
+      '需完成[[g:無間煉獄]]、[[g:十字聖戰]]、[[g:問頂仙途]]、[[g:俠者無敵]]、[[g:勝者為王]]、[[g:唯我頂天]]等六大主線。',
+      '劍俠需額外完成[[g:地火神兵]]「[[q:與狂戰將的對決]]」，取得進入神兵塚資格。'
     ]
   };
+  function noteLineHTML(line){
+    return line.split(/(\[\[[gqi]:[^\]]+\]\])/).map(part => {
+      const m = /^\[\[([gqi]):([^\]]+)\]\]$/.exec(part);
+      if(!m) return esc(part);
+      if(m[1] === 'g') return `<button type="button" class="questNoteLink" data-quest-goto="${esc(m[2])}" title="查看「${esc(m[2])}」資料片任務">${esc(m[2])}</button>`;
+      if(m[1] === 'q') return `<button type="button" class="questNoteLink" data-quest-find="${esc(m[2])}" title="查看任務內容">${esc(m[2])}</button>`;
+      const [id, name] = m[2].split('|');
+      return `<button type="button" class="questNoteLink questNoteItem" data-quest-item="${esc(id)}" title="查看道具資訊">${esc(name || id)}</button>`;
+    }).join('');
+  }
   function groupNoteHTML(cat, group){
     const lines = GROUP_NOTES[cat + '|' + group];
     if(!lines) return '';
-    return `<div class="questGroupNote"><b>開始前請先確認</b><ul>${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>`;
+    return `<div class="questGroupNote"><b>開始前請先確認</b><ul>${lines.map(l => `<li>${noteLineHTML(l)}</li>`).join('')}</ul></div>`;
   }
   const CAT_ORDER = ['資料片任務','一般任務','迷你任務','職業任務','轉職任務','聯動任務','新手任務'];
   // V792: 主線所需道具一覽 (data/quest_main_mats.json, tools/build_main_quest_mats.py)
@@ -463,6 +474,13 @@
     if(cat){ state.cat = cat.dataset.questCat; state.group = ''; renderQuestPage(); return; }
     const cls = t.closest?.('[data-quest-cls]');
     if(cls){ state.cls = cls.dataset.questCls; renderQuestPage(); return; }
+    const gotoGroup = t.closest?.('[data-quest-goto]');
+    if(gotoGroup){
+      state.cat = '資料片任務'; state.group = gotoGroup.dataset.questGoto; state.query = '';
+      await renderQuestPage();
+      document.querySelector('.questPage')?.scrollIntoView({ block: 'start' });
+      return;
+    }
     const group = t.closest?.('[data-quest-group]');
     if(group){ state.group = group.dataset.questGroup; renderQuestPage(); return; }
     if(t.closest?.('[data-quest-clear]')){ state.query = ''; renderQuestPage(); return; }
