@@ -1,9 +1,9 @@
 {
   "display_name": "神州ONLINE 帳號啟動器 By尼扣扣",
-  "version": "2.5.54",
-  "published_at": "2026-11-16 15:42",
-  "file_name": "SZOnline_Launcher_ByNikoko_2.5.54.7z",
-  "download_url": "https://leonmax78.github.io/downloads/SZOnline_Launcher_ByNikoko_2.5.54.7z",
+  "version": "2.5.55",
+  "published_at": "2026-12-10 17:40",
+  "file_name": "SZOnline_Launcher_ByNikoko_2.5.55.7z",
+  "download_url": "https://leonmax78.github.io/downloads/SZOnline_Launcher_ByNikoko_2.5.55.7z",
   "page_url": "downloads/",
-  "notes": "修正少數電腦帳號密碼欄位仍是空白，啟動器卻誤判輸入成功的問題；帳密驗證新增橫向文字分布檢查，不再把閃爍游標或欄位裝飾誤認成帳密。正常登入維持原本速度，只有未偵測到帳密時才重新聚焦、清空並改用逐字輸入。"
+  "notes": "修正批次登入並勾選視窗最大化時，最後一個帳號停在角色選單、跳出「無法確認保護密碼畫面」的問題；改為全部帳號完成後才一起最大化，點擊前會先把目標視窗移到最上層，仍停在角色選單時自動再點開始遊戲。"
 }
