@@ -6235,7 +6235,7 @@ html[data-szo-tone~="light"] .topbar{--text:#f1e9da;--muted:#b9ad97;--panel:#2a2
 html[data-szo-tone~="light"] body::before{opacity:.035;filter:invert(1)}
 html[data-szo-tone~="light"]{color-scheme:light}
 /* 宣紙：寫死的淡金／淡黃／淡青文字改成深色版 */
-html[data-szo-tone~="light"]{--gold-ink:#8a5a12;--jade-ink:#2f6f5e}
+html[data-szo-tone~="light"]{--gold-ink:#3b2a1a;--jade-ink:#2f6f5e}
 html[data-szo-tone~="light"] .drawerTitle,html[data-szo-tone~="light"] .navSection{color:var(--accent)!important}
 html[data-szo-tone~="light"] #navGroup .navIco{background:linear-gradient(180deg,#fffdf8,#efe6d3)!important;border-color:var(--line)!important}
 html[data-szo-tone~="light"] .installAppBtn{color:var(--accent)!important;border-color:color-mix(in srgb,var(--accent) 50%,transparent)!important;background:color-mix(in srgb,var(--accent) 8%,transparent)!important}
@@ -6246,7 +6246,7 @@ html[data-szo-tone~="light"] .questMonLink,html[data-szo-tone~="light"] .questMo
 html[data-szo-tone~="light"] .questItemLink,html[data-szo-tone~="light"] .skillItem,html[data-szo-tone~="light"] .srTool,html[data-szo-tone~="light"] .exItem{color:var(--gold-ink)!important;border-color:color-mix(in srgb,var(--gold-ink) 45%,transparent)!important}
 html[data-szo-tone~="light"] .skillQuest{color:#6a3d8a!important}
 html[data-szo-tone~="light"] details>summary{color:var(--text)}
-html[data-szo-tone~="light"] .mapFlag.warn{color:#b42318}html[data-szo-tone~="light"] .mapFlag.no{color:#8a5a12}html[data-szo-tone~="light"] .mapFlag.ok{color:#1f7a55}
+html[data-szo-tone~="light"] .mapFlag.warn{color:#b42318}html[data-szo-tone~="light"] .mapFlag.no{color:var(--gold-ink)}html[data-szo-tone~="light"] .mapFlag.ok{color:#1f7a55}
 html[data-szo-tone~="light"] .mapSide h2,html[data-szo-tone~="light"] .heroChoiceToggle,html[data-szo-tone~="light"] .mlClose,html[data-szo-tone~="light"] .mapZoomBar label{color:var(--text)!important}
 html[data-szo-tone~="light"] .mlChip{color:var(--muted)!important}
 html[data-szo-tone~="light"] .skillRow h3{color:var(--text)!important}
