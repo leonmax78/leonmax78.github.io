@@ -6339,3 +6339,6 @@ html[data-szo-tone~="light"] :is(.questMat img,.exIcon img){background:#2a241d;b
 .questGroupNote{margin:12px 0 4px;padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent,#c9a14a) 55%,var(--line));background:color-mix(in srgb,var(--accent,#c9a14a) 10%,var(--panel));font-size:14.5px;line-height:1.7}
 .questGroupNote b{display:block;margin-bottom:2px}
 .questGroupNote ul{margin:0;padding-left:1.3em}
+.questGroupNote button.questNoteLink{all:unset;cursor:pointer;font-weight:700;color:inherit;border-bottom:1px dotted currentColor}
+.questGroupNote button.questNoteLink:hover{opacity:.75}
+.questGroupNote button.questNoteItem{border-bottom-style:solid}
