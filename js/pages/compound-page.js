@@ -220,7 +220,7 @@ function eqRecipesForType(tp){
 
 function eqFmtVal(v){return v===undefined||v===null||v===''?'':fmt(Number(v)||0)}
 
-function eqStatValueText(o){if(!o)return''; if(o.min!==undefined||o.max!==undefined)return `${eqFmtVal(o.min)}～${eqFmtVal(o.max)}`; return eqFmtVal(o.value)}
+function eqStatValueText(o){if(!o)return''; const u=o.unit==='%'?'%':''; if(o.min!==undefined||o.max!==undefined)return `${eqFmtVal(o.min)}～${eqFmtVal(o.max)}${u}`; return eqFmtVal(o.value)+u}
 
 function eqStatNum(o,side){if(!o)return 0; if(o.value!==undefined)return Number(o.value)||0; if(side==='max')return Number(o.max)||0; return Number(o.min)||0}
 
@@ -352,6 +352,8 @@ function eqBaseStatsWithRaw(eq){
  addRange('damage','傷害',raw.DamageMin,raw.DamageMax);
  add('level','等級',raw.Level);
  add('clevel','職等(CL)',raw.CLevel);
+ // V1000：拂塵等裝備的血量／精力是「最大值 %」（HPFlag=AFFECT_MAX_RATIO），跟道具頁一樣顯示 %
+ for(const [k,f] of [['hp','HPFlag'],['mp','MPFlag']])if(base[k]&&['AFFECT_MAX_RATIO','AFFECT_RATIO'].includes(raw[f]))base[k]=Object.assign({},base[k],{unit:'%'});
  return base;
 }
 
