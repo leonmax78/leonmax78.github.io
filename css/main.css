@@ -5759,6 +5759,14 @@ html body #navGroup .navBtn.major.active .navIco .xxIco{filter:drop-shadow(0 0 4
 }
 /* V1001 自動產生：淺色主題把寫死給深底用的亮色字/深色底換成墨色（tools 產生，勿手改） */
 html[data-szo-tone~="light"] #gemPage .gemShapeFill{color:var(--text)!important}
+html[data-szo-tone~="light"] .ae-muted{color:var(--text)!important}
+html[data-szo-tone~="light"] .ae-page .ae-star{color:var(--text)!important}
+html[data-szo-tone~="light"] .ae-page button{color:var(--text)!important}
+html[data-szo-tone~="light"] .ae-page dialog{color:var(--text)!important}
+html[data-szo-tone~="light"] .ae-page h2 small{color:var(--text)!important}
+html[data-szo-tone~="light"] .ae-page input:not([type=checkbox]){color:var(--text)!important}
+html[data-szo-tone~="light"] .ae-page select{color:var(--text)!important}
+html[data-szo-tone~="light"] .ae-page td small{color:var(--text)!important}
 html[data-szo-tone~="light"] .authBox textarea{color:var(--text)!important}
 html[data-szo-tone~="light"] .backBtn{color:var(--text)!important}
 html[data-szo-tone~="light"] .bigTitle{color:var(--text)!important}
@@ -5889,6 +5897,8 @@ html[data-szo-tone~="light"] .shopSuggestions{color:#2b5a8a!important}
 html[data-szo-tone~="light"] .siteCopyrightLine{color:#2b5a8a!important}
 html[data-szo-tone~="light"] .skillWho{color:#2b5a8a!important}
 html[data-szo-tone~="light"] .subTitle{color:#2b5a8a!important}
+html[data-szo-tone~="light"] .tradeKind.buy{color:#2b5a8a!important}
+html[data-szo-tone~="light"] .tradeServer{color:#2b5a8a!important}
 html[data-szo-tone~="light"] .trainBadge{color:#2b5a8a!important}
 html[data-szo-tone~="light"] .visitorCounterTitle{color:#2b5a8a!important}
 html[data-szo-tone~="light"] th{color:#2b5a8a!important}
@@ -5949,6 +5959,7 @@ html[data-szo-tone~="light"] html body .detailPreview .itemSectionGrid>.kv .k{co
 html[data-szo-tone~="light"] html.szoDrawerCollapsed .drawerExpandBtn{color:var(--jade-ink)!important}
 html[data-szo-tone~="light"] #gemPage .gemFlow span{color:var(--gold-ink)!important}
 html[data-szo-tone~="light"] #gemPage .gemRecTable td:first-child b{color:var(--gold-ink)!important}
+html[data-szo-tone~="light"] .ae-notice{color:var(--gold-ink)!important}
 html[data-szo-tone~="light"] .collectBonusScore{color:var(--gold-ink)!important}
 html[data-szo-tone~="light"] .detailPreview footer .previewShareCard{color:var(--gold-ink)!important}
 html[data-szo-tone~="light"] .eqYellow{color:var(--gold-ink)!important}
@@ -6023,6 +6034,7 @@ html[data-szo-tone~="light"] .skillQuest{color:var(--gold-ink)!important}
 html[data-szo-tone~="light"] .skillRow .srTool{color:var(--gold-ink)!important}
 html[data-szo-tone~="light"] .soulStat .bonus{color:var(--gold-ink)!important}
 html[data-szo-tone~="light"] .supportBest{color:var(--gold-ink)!important}
+html[data-szo-tone~="light"] .tradeKind.sell{color:var(--gold-ink)!important}
 html[data-szo-tone~="light"] .trainGroup>summary::before{color:var(--gold-ink)!important}
 html[data-szo-tone~="light"] .trainSticky b{color:var(--gold-ink)!important}
 html[data-szo-tone~="light"] .updatesPage .upOfficialAll{color:var(--gold-ink)!important}
@@ -6035,6 +6047,11 @@ html[data-szo-tone~="light"] #gemPage #gemRecResult .compareTable td:first-child
 html[data-szo-tone~="light"] #gemPage #gemRecResult .compareTable th:first-child{background:var(--panel2)!important}
 html[data-szo-tone~="light"] #gemPage button:not(.gemCell):not(.gemArt *){background:var(--panel2)!important}
 html[data-szo-tone~="light"] #reader .jsNav button{background:var(--panel2)!important}
+html[data-szo-tone~="light"] .ae-page button{background:var(--panel2)!important}
+html[data-szo-tone~="light"] .ae-page dialog{background:var(--panel2)!important}
+html[data-szo-tone~="light"] .ae-page input:not([type=checkbox]){background:var(--panel2)!important}
+html[data-szo-tone~="light"] .ae-page select{background:var(--panel2)!important}
+html[data-szo-tone~="light"] .ae-page th{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .assetThumb{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .authBox{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .authBox textarea{background:var(--panel2)!important}
@@ -6157,6 +6174,9 @@ html[data-szo-tone~="light"] .subTitle{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .supportPlan{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .supportSaveBar button{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .tableWrap{background:var(--panel2)!important}
+html[data-szo-tone~="light"] .tradeImagePicks figure{background:var(--panel2)!important}
+html[data-szo-tone~="light"] .tradePage .tradeImagePicks button{background:var(--panel2)!important}
+html[data-szo-tone~="light"] .tradePage button.tradeThumb{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .trainBadge{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .trainCard{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .trainNeedBox{background:var(--panel2)!important}
@@ -6202,6 +6222,8 @@ html[data-szo-tone~="light"] .qaTrainTabs .qaChip.active{background:var(--accent
 html[data-szo-tone~="light"] .exLimitBtn.active{background:var(--accent)!important;color:#fff!important}
 html[data-szo-tone~="light"] .qaTrainMode.active i{background:color-mix(in srgb,#dda84d 18%,var(--panel2))!important}
 html[data-szo-tone~="light"] .qaSeg button.active{background:var(--accent)!important;color:#fff!important}
+html[data-szo-tone~="light"] .ae-page .ae-tabs [aria-selected=true]{background:var(--accent)!important;color:#fff!important}
+html[data-szo-tone~="light"] .ae-page tr.chosen{background:var(--accent)!important;color:#fff!important}
 html[data-szo-tone~="light"] #gemPage .gemTabs button[aria-selected=true]{background:var(--accent)!important;color:#fff!important}
 html[data-szo-tone~="light"] #gemPage .gemBrushRow button[aria-pressed=true]{background:var(--accent)!important;color:#fff!important}
 html[data-szo-tone~="light"] #gemPage .gemProcTabs button.on{background:var(--accent)!important;color:#fff!important}
@@ -6302,3 +6324,9 @@ html[data-szo-tone~="light"] .monsterCompact .monsterTopActions .primary small{c
 html[data-szo-tone~="light"] .monsterCompact .monsterTopActions .mapJumpBtn small{color:var(--muted)!important}
 html[data-szo-tone~="light"] .navBtn:hover,html[data-szo-tone~="light"] .navBtn:hover span{color:var(--text)!important}
 html[data-szo-tone~="light"] .drawer .navBtn.sub:hover{background:color-mix(in srgb,var(--accent) 10%,var(--panel2))!important;border-color:var(--line)!important}
+/* V1010：淺色主題的狀態色（成功／警示）改深一點，交易區已成交、已過期、刪除等字才看得清楚 */
+html[data-szo-tone~="light"]{--ok:#2f7d4a;--danger:#b3261e}
+html[data-szo-tone~="light"] .tradeKind.sell{background:rgba(168,110,20,.12)!important;border-color:rgba(168,110,20,.45)!important}
+html[data-szo-tone~="light"] .tradeKind.buy{background:rgba(43,90,138,.10)!important;border-color:rgba(43,90,138,.40)!important}
+html[data-szo-tone~="light"] .tradeServer{color:#6a3f8f!important;background:rgba(106,63,143,.08)!important;border-color:rgba(106,63,143,.35)!important}
+html[data-szo-tone~="light"] #reader .navBtn:is(:focus,:active,.active,[aria-current]),html[data-szo-tone~="light"] #reader .navBtn:is(:focus,:active,.active,[aria-current]) span{color:var(--text)!important}

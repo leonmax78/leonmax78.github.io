@@ -30,6 +30,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check equipment data against game items (warnings only)
         run: python3 tools/check_compound_vs_items.py
+      - name: Install Pillow (portrait PNG -> WebP)
+        run: python3 -m pip install --quiet --user --break-system-packages pillow || sudo apt-get install -y python3-pil
       - name: Build site folder
         run: python3 tools/build_pages_site.py --out _site --check
       - name: Report published size

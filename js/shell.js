@@ -1,3 +1,16 @@
+// V1010：怪物／NPC／道具／技能等頭像改用 webp（發布時由 PNG 轉成，畫質不變、檔案約小一半）。
+// 若某張沒有 webp（例如本機預覽或新加的圖還沒轉），自動改抓原本的 png；
+// 在擷取階段攔下錯誤，避免圖片元素自己的 onerror 先把圖移除。
+document.addEventListener('error', function(e){
+  var img = e.target;
+  if(!img || img.tagName !== 'IMG' || img.dataset.pngFallback) return;
+  var src = img.getAttribute('src') || '';
+  if(!/\/assets\/(?:test-media\/)?[a-z-]+\/[^?#]+\.webp(?:[?#]|$)/i.test(src) && !/^assets\/(?:test-media\/)?[a-z-]+\/[^?#]+\.webp(?:[?#]|$)/i.test(src)) return;
+  img.dataset.pngFallback = '1';
+  e.stopPropagation();
+  img.setAttribute('src', src.replace(/\.webp(?=[?#]|$)/i, '.png'));
+}, true);
+
 // V212 shell: 只負責產生網站外框 DOM。
 // V990：一開始就標出主題（ui-settings.js 載入前），墨韻主題的背景、頂端列不會先閃一下藍色
 try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null') || {}).theme; document.documentElement.dataset.szoTheme = t || 'paper'; document.documentElement.dataset.szoTone = ['jade','azure','violet'].includes(t) ? 'cool' : (!t || t === 'paper') ? 'warm light' : 'warm'; }catch(e){ document.documentElement.dataset.szoTheme = 'paper'; document.documentElement.dataset.szoTone = 'warm light'; }
@@ -474,7 +487,7 @@ try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null')
     try{
       if(r.kind === 'item' && media && icons?.items?.[r.id]) src = media.itemIconSrc({ ID: r.id, Icon: icons.items[r.id], Type: r.type });
       else if(r.kind === 'monster' && media) src = media.monsterPortraitSrc({ ID: r.id, Pic: icons?.monsters?.[r.id] || '' });
-      else if(r.kind === 'skill' && r.icon) src = `assets/test-media/skill-icons/${r.icon}.png`;
+      else if(r.kind === 'skill' && r.icon) src = `assets/test-media/skill-icons/${r.icon}.webp`;
     }catch(e){}
     return src ? `<span class="gsIco gsImg"><img src="${esc(src)}" alt="" loading="lazy" onerror="this.parentNode.innerHTML=''"></span>` : `<span class="gsIco gsGlyph gs-${r.kind}">${glyph(r.kind)}</span>`;
   }

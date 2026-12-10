@@ -20,7 +20,7 @@
     return v?`?v=${encodeURIComponent(v)}`:'';
   }
   const monsterPortraitOverrides={
-    '15714':'monster-portraits/m15714.png',
+    '15714':'monster-portraits/m15714.webp',
   };
   function pad4(v){const n=parseInt(String(v||'').trim(),10);return Number.isFinite(n)?String(n%10000).padStart(4,'0'):''}
   function legacyIconSuffixes(iconId,itemType){
@@ -39,7 +39,7 @@
     const tries=[pad4(icon),...legacyIconSuffixes(icon,item&&(item.Type||item.type))].filter(Boolean);
     const set=setOf('item');
     const suffix=tries.find(x=>set.has(x));
-    return suffix?`${base()}/item-icons/i${suffix}.png${mediaVersion()}`:'';
+    return suffix?`${base()}/item-icons/i${suffix}.webp${mediaVersion()}`:'';
   }
   function monsterPortraitSrc(monster){
     const id=String(monster&&(monster.ID!==undefined?monster.ID:monster.id)||'').trim();
@@ -47,16 +47,16 @@
     if(beast)return beastPortraitSrc(beast.portrait);
     if(id&&monsterPortraitOverrides[id])return `${base()}/${monsterPortraitOverrides[id]}${mediaVersion()}`;
     const pic=String(monster&&(monster.Pic!==undefined?monster.Pic:monster.pic)||'').trim();
-    return pic&&setOf('monster').has(pic)?`${base()}/monster-portraits/m${pic}.png${mediaVersion()}`:'';
+    return pic&&setOf('monster').has(pic)?`${base()}/monster-portraits/m${pic}.webp${mediaVersion()}`:'';
   }
   function soulPortraitSrc(soul){
     const id=String(soul&&(soul.ID!==undefined?soul.ID:soul.id)||'').trim();
-    return id&&setOf('soul').has(id)?`${base()}/soul-portraits/s${id}.png${mediaVersion()}`:'';
+    return id&&setOf('soul').has(id)?`${base()}/soul-portraits/s${id}.webp${mediaVersion()}`:'';
   }
   // V662: one URL per beast portrait so list rows and detail views share a single request.
   const BEAST_PORTRAIT_VERSION='528';
   function beastPortraitSrc(path){
-    const clean=String(path||'').replace(/^\/+/, '');
+    const clean=String(path||'').replace(/^\/+/, '').replace(/\.png$/i,'.webp');
     return `${base().replace(/\/assets\/test-media$/, '')}/${clean}?v=${BEAST_PORTRAIT_VERSION}`;
   }
   function img(src,alt,cls){

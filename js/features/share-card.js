@@ -17,7 +17,11 @@
       if(!src) return resolve(null);
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
+      img.onerror = () => {
+        // V1010：頭像改用 webp；沒有 webp 時退回原本的 png
+        if(/\.webp(\?|$)/.test(src) && !img.dataset.png){ img.dataset.png = '1'; img.src = src.replace(/\.webp(\?|$)/, '.png$1'); }
+        else resolve(null);
+      };
       img.src = src;
     });
   }
