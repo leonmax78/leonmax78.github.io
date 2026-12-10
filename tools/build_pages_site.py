@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 KEEP_RECENT = 3
 
-EXCLUDED_DIRS = {'.git', '.github', 'planning', 'reports', 'tools', 'tmp', '_site', 'node_modules', 'outputs'}
+EXCLUDED_DIRS = {'.git', '.github', 'planning', 'reports', 'tools', 'tmp', '_site', 'node_modules', 'outputs', 'docs'}
 EXCLUDED_PREFIXES = ('assets/test-media/stage-maps/',)
 EXCLUDED_FILES = {'data/runtime-data.js'}
 EXCLUDED_SUFFIXES_AT_ROOT = ('.bat',)
