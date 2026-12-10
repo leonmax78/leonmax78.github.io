@@ -311,6 +311,22 @@
   }
 
   // tab order chosen by the site owner; any new category goes after these
+  // 分類上方的提醒（站長手寫）。鍵為「任務類別|分類」；每行一點。
+  const GROUP_NOTES = {
+    '轉職任務|四轉': [
+      '需能進入香格里拉神廟（至少要完成五派頂峰的「香格里拉之路」取得香格里拉之鑰，或使用香格里拉遁天符入內）。',
+      '建議先解完五派頂峰主線。'
+    ],
+    '轉職任務|五轉': [
+      '需完成無間煉獄、十字聖戰、問頂仙途、俠者無敵、勝者為王、惟我頂天等六大主線。',
+      '劍俠需額外完成地火神兵「與狂戰將的對決」，取得進入神兵塚資格。'
+    ]
+  };
+  function groupNoteHTML(cat, group){
+    const lines = GROUP_NOTES[cat + '|' + group];
+    if(!lines) return '';
+    return `<div class="questGroupNote"><b>開始前請先確認</b><ul>${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>`;
+  }
   const CAT_ORDER = ['資料片任務','一般任務','迷你任務','職業任務','轉職任務','聯動任務','新手任務'];
   // V792: 主線所需道具一覽 (data/quest_main_mats.json, tools/build_main_quest_mats.py)
   let matsPromise = null;
@@ -395,6 +411,7 @@
       ${state.query ? `<p class="questCount">「${esc(state.query)}」找到 ${list.length} 個任務 <button type="button" class="ghost" data-quest-clear>清除搜尋</button></p>` : `
       <div class="questTabs" role="tablist">${catsInOrder(data.cats).map(c => `<button type="button" role="tab" class="${c === state.cat ? 'active' : ''}" data-quest-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
       <div class="questPick">${classRow}${groups.length ? `<label><span>${GROUP_LABEL[state.cat] || '分類'}</span><select data-quest-group-select>${groups.map(g => `<option value="${esc(g)}"${g === state.group ? ' selected' : ''}>${esc(g)}（${data.quests.filter(x => inCat(x, data) && x.g === g).length}）</option>`).join('')}</select></label>` : ''}</div>`}
+      ${!state.query ? groupNoteHTML(state.cat, state.group) : ''}
       ${!state.query && state.cat === '資料片任務' ? mainMatsHTML(state.group, mats, data) : ''}
       <div class="questList">${list.slice(0, 200).map(q => `<details class="questCard${q.tag === '主線任務' ? ' questMain' : ''}" data-quest-id="${q.i}"${state.open.has(q.i) ? ' open' : ''}><summary>${questHeadHTML(q, data)}${state.query ? `<small>${esc(q.c)}・${esc(q.g)}</small>` : ''}</summary>${state.open.has(q.i) ? questBodyHTML(q, data) : ''}</details>`).join('') || '<div class="empty">沒有符合的任務。</div>'}</div>
       ${list.length > 200 ? `<p class="muted">只顯示前 200 筆，請輸入更精確的關鍵字。</p>` : ''}`;
