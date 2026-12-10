@@ -1,1 +1,37 @@
-[]
+[
+  {
+    "kind": "weapon",
+    "itemId": "30631",
+    "name": "金梁天佐鎮",
+    "before": 1,
+    "after": 2
+  },
+  {
+    "kind": "weapon",
+    "itemId": "30632",
+    "name": "水嶷天佐針",
+    "before": 2,
+    "after": 3
+  },
+  {
+    "kind": "weapon",
+    "itemId": "30633",
+    "name": "火熒天佐徽",
+    "before": 2,
+    "after": 3
+  },
+  {
+    "kind": "weapon",
+    "itemId": "30634",
+    "name": "土伏天佐玉",
+    "before": 1,
+    "after": 2
+  },
+  {
+    "kind": "weapon",
+    "itemId": "30635",
+    "name": "木篁天佐戒",
+    "before": 2,
+    "after": 3
+  }
+]

@@ -1,5 +1,5 @@
 {
-  "version": "shop-1202",
+  "version": "shop-1210",
   "description": "All SHOP.INI entries joined with data/items.json values. Percent 100 means 100% of item Value.",
   "shops": [
     {
@@ -8631,17 +8631,6 @@
           "sellPrice": null,
           "buyPercent": 5,
           "buyPrice": 1
-        },
-        {
-          "itemId": 32877,
-          "name": "金葉子",
-          "icon": "26873",
-          "type": "MATERIAL",
-          "value": 5000000,
-          "sellPercent": null,
-          "sellPrice": null,
-          "buyPercent": 5,
-          "buyPrice": 250000
         },
         {
           "itemId": 32878,
@@ -50420,17 +50409,6 @@
           "buyPrice": 1
         },
         {
-          "itemId": 32877,
-          "name": "金葉子",
-          "icon": "26873",
-          "type": "MATERIAL",
-          "value": 5000000,
-          "sellPercent": null,
-          "sellPrice": null,
-          "buyPercent": 5,
-          "buyPrice": 250000
-        },
-        {
           "itemId": 32878,
           "name": "藏寶圖殘片",
           "icon": "26872",
@@ -56387,17 +56365,6 @@
           "buyPrice": 1
         },
         {
-          "itemId": 32877,
-          "name": "金葉子",
-          "icon": "26873",
-          "type": "MATERIAL",
-          "value": 5000000,
-          "sellPercent": null,
-          "sellPrice": null,
-          "buyPercent": 5,
-          "buyPrice": 250000
-        },
-        {
           "itemId": 32878,
           "name": "藏寶圖殘片",
           "icon": "26872",
@@ -62341,17 +62308,6 @@
           "sellPrice": null,
           "buyPercent": 5,
           "buyPrice": 1
-        },
-        {
-          "itemId": 32877,
-          "name": "金葉子",
-          "icon": "26873",
-          "type": "MATERIAL",
-          "value": 5000000,
-          "sellPercent": null,
-          "sellPrice": null,
-          "buyPercent": 5,
-          "buyPrice": 250000
         },
         {
           "itemId": 32878,
@@ -131336,8 +131292,8 @@
           "icon": "20125",
           "type": "MATERIAL",
           "value": 100,
-          "sellPercent": 800,
-          "sellPrice": 800,
+          "sellPercent": 1800,
+          "sellPrice": 1800,
           "buyPercent": null,
           "buyPrice": null
         },
