@@ -29,7 +29,7 @@
     "updatedAt": "2026-09-17",
     "officialScoreTotal": 35704,
     "dropSource": "data/drop_reverse.json",
-    "dropSourceSha256": "3b59af5c6ef7cec3bd946b4be91fa6ec8a0ed80cc89a243a76dd878941c92743"
+    "dropSourceSha256": "52908ea97927391f6ec0064884b4617f5004cd3bcbc91fd0086e366439a3af33"
   },
   "weapon": [
     {
@@ -223128,6 +223128,13 @@
       ],
       "reverseDrops": [
         {
+          "monsterId": "17002",
+          "monster": "五佐天座飾箱",
+          "level": "",
+          "rate": 20.0,
+          "locations": []
+        },
+        {
           "monsterId": "16779",
           "monster": "玉旭神龍",
           "level": "1900",
@@ -223137,8 +223144,8 @@
           ]
         }
       ],
-      "reverseDropCount": 1,
-      "searchText": "金梁天佐鎮 30631 飾品 5   玉旭神龍 五佐天座飾箱 玉旭神龍 30631 金梁天佐鎮",
+      "reverseDropCount": 2,
+      "searchText": "金梁天佐鎮 30631 飾品 5 玉旭神龍 五佐天座飾箱 五佐天座飾箱 玉旭神龍 鷗揚浪嶼",
       "collectOrder": 3911
     },
     {
@@ -223161,6 +223168,13 @@
       ],
       "reverseDrops": [
         {
+          "monsterId": "17002",
+          "monster": "五佐天座飾箱",
+          "level": "",
+          "rate": 20.0,
+          "locations": []
+        },
+        {
           "monsterId": "16779",
           "monster": "玉旭神龍",
           "level": "1900",
@@ -223179,8 +223193,8 @@
           ]
         }
       ],
-      "reverseDropCount": 2,
-      "searchText": "水嶷天佐針 30632 飾品 5 玉旭神龍 五佐天座飾箱 玉旭神龍 瑯王重裝兵 鷗揚浪嶼 龍川府",
+      "reverseDropCount": 3,
+      "searchText": "水嶷天佐針 30632 飾品 5 玉旭神龍 五佐天座飾箱 五佐天座飾箱 玉旭神龍 瑯王重裝兵 鷗揚浪嶼 龍川府",
       "collectOrder": 3912
     },
     {
@@ -223203,6 +223217,13 @@
       ],
       "reverseDrops": [
         {
+          "monsterId": "17002",
+          "monster": "五佐天座飾箱",
+          "level": "",
+          "rate": 20.0,
+          "locations": []
+        },
+        {
           "monsterId": "16779",
           "monster": "玉旭神龍",
           "level": "1900",
@@ -223221,8 +223242,8 @@
           ]
         }
       ],
-      "reverseDropCount": 2,
-      "searchText": "火熒天佐徽 30633 飾品 5 玉旭神龍 五佐天座飾箱 玉旭神龍 萬神殿狂戰士 鷗揚浪嶼 朗星街",
+      "reverseDropCount": 3,
+      "searchText": "火熒天佐徽 30633 飾品 5 玉旭神龍 五佐天座飾箱 五佐天座飾箱 玉旭神龍 萬神殿狂戰士 鷗揚浪嶼 朗星街",
       "collectOrder": 3913
     },
     {
@@ -223245,6 +223266,13 @@
       ],
       "reverseDrops": [
         {
+          "monsterId": "17002",
+          "monster": "五佐天座飾箱",
+          "level": "",
+          "rate": 20.0,
+          "locations": []
+        },
+        {
           "monsterId": "16779",
           "monster": "玉旭神龍",
           "level": "1900",
@@ -223254,8 +223282,8 @@
           ]
         }
       ],
-      "reverseDropCount": 1,
-      "searchText": "土伏天佐玉 30634 飾品 5   玉旭神龍 五佐天座飾箱 玉旭神龍 30634 土伏天佐玉",
+      "reverseDropCount": 2,
+      "searchText": "土伏天佐玉 30634 飾品 5 玉旭神龍 五佐天座飾箱 五佐天座飾箱 玉旭神龍 鷗揚浪嶼",
       "collectOrder": 3914
     },
     {
@@ -223278,6 +223306,13 @@
       ],
       "reverseDrops": [
         {
+          "monsterId": "17002",
+          "monster": "五佐天座飾箱",
+          "level": "",
+          "rate": 20.0,
+          "locations": []
+        },
+        {
           "monsterId": "16779",
           "monster": "玉旭神龍",
           "level": "1900",
@@ -223296,8 +223331,8 @@
           ]
         }
       ],
-      "reverseDropCount": 2,
-      "searchText": "木篁天佐戒 30635 飾品 5 玉旭神龍 五佐天座飾箱 玉旭神龍 九界樹花精 鷗揚浪嶼 越霞關",
+      "reverseDropCount": 3,
+      "searchText": "木篁天佐戒 30635 飾品 5 玉旭神龍 五佐天座飾箱 五佐天座飾箱 玉旭神龍 九界樹花精 鷗揚浪嶼 越霞關",
       "collectOrder": 3915
     },
     {

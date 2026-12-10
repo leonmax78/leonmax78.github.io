@@ -1072,7 +1072,7 @@
     ['STAGE_FLAG_PK', '⚔ 可 PK', 'warn'], ['STAGE_FLAG_NewPK_FreePKMap', '⚔ 自由 PK', 'warn'], ['STAGE_FLAG_NEWPKSystem', '新 PK 制度', 'warn'],
     ['STAGE_FLAG_NOPUNISH', 'PK 不受懲罰', 'warn'], ['STAGE_FLAG_NOSAFEZONE', '沒有安全區', 'warn'],
     ['STAGE_FLAG_NOMARK', '不能定點', 'no'], ['STAGE_FLAG_NOTELEPORT', '不能用傳送大法', 'no'], ['STAGE_FLAG_NOSUMMON', '不能召喚', 'no'],
-    ['STAGE_FLAG_ForbidAutoPlay', '禁止自動掛機', 'no'], ['STAGE_FLAG_ForbidOriginalReborn', '不能原地復活', 'no'], ['STAGE_FLAG_ForbidGive', '禁止交易／給予', 'no'],
+    ['STAGE_FLAG_ForbidAutoPlay', '禁止自動掛機', 'no'], ['STAGE_FLAG_ForbidOriginalReborn', '不能原地復活', 'no'], ['STAGE_FLAG_ForbidGive', '禁止交易／給予', 'no'], ['STAGE_FLAG_ForbidStall', '禁止擺攤', 'no'],
     ['STAGE_FLAG_SAFE', '安全區', 'ok'], ['STAGE_FLAG_NOFIGHT', '禁止戰鬥', 'ok'], ['STAGE_FLAG_SEABED', '海底', '']
   ];
   function stageFlagsHTML(stage){
