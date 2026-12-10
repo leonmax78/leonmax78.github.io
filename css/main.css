@@ -6331,3 +6331,7 @@ html[data-szo-tone~="light"] .tradeKind.sell{background:rgba(168,110,20,.12)!imp
 html[data-szo-tone~="light"] .tradeKind.buy{background:rgba(43,90,138,.10)!important;border-color:rgba(43,90,138,.40)!important}
 html[data-szo-tone~="light"] .tradeServer{color:#6a3f8f!important;background:rgba(106,63,143,.08)!important;border-color:rgba(106,63,143,.35)!important}
 html[data-szo-tone~="light"] #reader .navBtn:is(:focus,:active,.active,[aria-current]),html[data-szo-tone~="light"] #reader .navBtn:is(:focus,:active,.active,[aria-current]) span{color:var(--text)!important}
+/* V1012：淺色主題下道具／怪物圖示維持黑底（遊戲圖示原本就畫在深色底上） */
+html[data-szo-tone~="light"] :is(.assetThumb,.dropIcon,.shopItemThumb,.mapShopThumb,.globalSuggest .gsImg){background:#2a241d!important;border-color:#4a3d2c!important}
+html[data-szo-tone~="light"] .dropIcon .assetThumb{border:0!important}
+html[data-szo-tone~="light"] :is(.questMat img,.exIcon img){background:#2a241d;border-radius:5px}
