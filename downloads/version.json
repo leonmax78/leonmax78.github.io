@@ -3,7 +3,7 @@
   "version": "261114-56",
   "published_at": "2026-11-14 20:00",
   "file_name": "Wuguan_261114-56.zip",
-  "download_url": "https://leonmax78.github.io/downloads/Wuguan_261114-56.zip",
+  "download_url": "https://github.com/leonmax78/leonmax78.github.io/releases/download/wuguan-261114-56/Wuguan_261114-56.zip",
   "page_url": "downloads/",
   "notes": "雙螢幕修正：校正、偵測與全自動只看「最上層神州視窗所在的螢幕」，校正畫面不再出現兩個螢幕；逛街模式的已收納／未收納標籤與小視窗在副螢幕上也會貼著遊戲，不再跑到很遠。原本的綠框校正會自動換算，單螢幕不受影響；把遊戲移到另一個螢幕後若綠框偏掉，請重新校正一次。沿用原本角色槽位與校正設定。",
   "sha256": "ca5b161404ba4a8a8c1fe1eeeabf4c1604291069f4805dd257f5643366e79c9c"
