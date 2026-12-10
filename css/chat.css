@@ -32,3 +32,12 @@
 @media(max-width:480px){.szoChatPanel{max-height:var(--chat-viewport-height,calc(100dvh - 16px - env(safe-area-inset-bottom)));bottom:var(--chat-viewport-bottom,calc(8px + env(safe-area-inset-bottom)))}}
 @media(max-height:520px){.szoChatHeader{padding:6px 12px}.szoChatStatus{padding:4px 12px}.szoChatPrivacy{font-size:11px;padding-bottom:4px}.szoChatComposer{padding:6px 12px;gap:5px}.szoChatComposer textarea{height:48px}.szoChatMessages{min-height:24px}.szoChatJoin{padding:4px 12px}}
 .chatCompact .szoChatHeader{padding:6px 12px}.chatCompact .szoChatStatus{padding:4px 12px}.chatCompact .szoChatPrivacy{font-size:11px;padding-bottom:4px}.chatCompact .szoChatComposer{padding:6px 12px;gap:5px}.chatCompact .szoChatComposer textarea{height:48px}.chatCompact .szoChatMessages{min-height:24px}.chatCompact .szoChatJoin{padding:4px 12px}
+/* V1002：淺色主題下聊天室文字加深 */
+html[data-szo-tone~="light"] .szoChatStatus{color:var(--jade-ink,#2f6f5e)}
+html[data-szo-tone~="light"] .szoChatPrivacy,html[data-szo-tone~="light"] .szoChatMessage time,html[data-szo-tone~="light"] .szoChatMessage[data-removed="true"] p,html[data-szo-tone~="light"] .szoChatSendRow small,html[data-szo-tone~="light"] .szoChatComposer label,html[data-szo-tone~="light"] .szoChatMessages:empty::before{color:var(--muted,#6e6151)}
+html[data-szo-tone~="light"] .szoChatMessage header{color:var(--jade-ink,#2f6f5e);font-weight:700}
+html[data-szo-tone~="light"] .szoChatMessage p{color:var(--text,#2a2118)}
+html[data-szo-tone~="light"] .szoChatHeader,html[data-szo-tone~="light"] .szoChatComposer{border-color:var(--line,#d3c5a8)}
+html[data-szo-tone~="light"] .szoChatMessage{border-top-color:var(--line,#d3c5a8)}
+html[data-szo-tone~="light"] .szoChatComposer input,html[data-szo-tone~="light"] .szoChatComposer textarea{border-color:var(--line,#d3c5a8);background:var(--panel,#fbf8f1)}
+html[data-szo-tone~="light"] .szoChatSendRow button{background:var(--accent,#a8322a);border-color:var(--accent,#a8322a)}
