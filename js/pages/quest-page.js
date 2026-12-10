@@ -2,7 +2,7 @@
 (function(){
   const state = { cat: '資料片任務', group: '', cls: '劍俠', query: '', open: new Set() };
   const CLASSES = ['劍俠', '勇士', '術者', '道人', '僧侶'];
-  const GROUP_LABEL = { '資料片任務': '版本', '一般任務': '地圖', '新手任務': '地圖', '聯動任務': '活動', '轉職任務': '分類', '職業任務': '城市' };
+  const GROUP_LABEL = { '資料片任務': '版本', '一般任務': '地圖', '新手任務': '地圖', '聯動任務': '活動', '迷你任務': '年份', '轉職任務': '分類', '職業任務': '城市' };
   // 職業任務 is split by class first, then by city
   const inCat = (x, data) => x.c === state.cat && (state.cat !== '職業任務' || x.cl === state.cls);
   let dataPromise = null;
@@ -311,7 +311,7 @@
   }
 
   // tab order chosen by the site owner; any new category goes after these
-  const CAT_ORDER = ['資料片任務','一般任務','職業任務','轉職任務','聯動任務','新手任務'];
+  const CAT_ORDER = ['資料片任務','一般任務','迷你任務','職業任務','轉職任務','聯動任務','新手任務'];
   // V792: 主線所需道具一覽 (data/quest_main_mats.json, tools/build_main_quest_mats.py)
   let matsPromise = null;
   function loadMainMats(){

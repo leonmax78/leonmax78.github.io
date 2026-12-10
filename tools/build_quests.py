@@ -422,7 +422,11 @@ def main(ini):
         pre = [by_id.get(x.strip()) for x in m.get('MustFinishMission', '').split(',') if x.strip()]
         if any(pre): row['pre'] = [p for p in pre if p]
         out.append(row)
-    cats = ['資料片任務', '聯動任務', '轉職任務', '職業任務', '一般任務', '新手任務']
+    # 迷你任務（每月迷你活動）：客戶端任務檔只有名稱，內容手寫在 tools/data/quest_mini.json
+    mini = json.load(open(os.path.join(ROOT, 'tools/data/quest_mini.json'), encoding='utf-8'))
+    mini_ids = {r['i'] for r in mini}
+    out = [r for r in out if r['i'] not in mini_ids] + mini
+    cats = ['資料片任務', '聯動任務', '轉職任務', '職業任務', '一般任務', '迷你任務', '新手任務']
     ver_groups = [g for g in order if g != '中原地圖']
     # 時界任務併入俠者無敵（站長指定，見 quest_overrides.json 的 g），排在主線任務後面
     groups = {
@@ -430,6 +434,7 @@ def main(ini):
         '聯動任務': tax.get('series', []),
         '轉職任務': ['二轉', '三轉', '四轉', '五轉'],
         '新手任務': ['義勇軍校場', '勇士', '劍俠', '術者', '道人', '僧侶'],
+        '迷你任務': sorted({r['g'] for r in mini}, reverse=True),
     }
     # 一般任務 / 職業任務: by map order (stage id); 活動與其他 last.
     for c in ('一般任務', '職業任務'):
