@@ -6059,6 +6059,7 @@ html[data-szo-tone~="light"] .collectTag{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .compareNameCard.alt{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .detailPreview{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .detailPreview footer .previewShareCard{background:var(--panel2)!important}
+html[data-szo-tone~="light"] .detailPreviewDrops .searchedDrop{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .donationCodeList div{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .donationPanel{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .downloadsPage .downloadTableWrap{background:var(--panel2)!important}
@@ -6069,6 +6070,7 @@ html[data-szo-tone~="light"] .empty{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .equipmentCompareDialog{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .equipmentCompareDialog thead th{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .equipmentCompareZoom button{background:var(--panel2)!important}
+html[data-szo-tone~="light"] .equipmentDifference td{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .exVerPick select option{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .expPill{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .globalSuggest{background:var(--panel2)!important}
@@ -6113,6 +6115,7 @@ html[data-szo-tone~="light"] .mapToolbar input{background:var(--panel2)!importan
 html[data-szo-tone~="light"] .mapToolbar select{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .mapZoomBar{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .mlFloor{background:var(--panel2)!important}
+html[data-szo-tone~="light"] .monsterCompact .monsterPanel{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .monsterSearchPage .results{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .navBtn{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .navBtn.major{background:var(--panel2)!important}
@@ -6159,6 +6162,7 @@ html[data-szo-tone~="light"] .trainCard{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .trainNeedBox{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .trainSticky{background:var(--panel2)!important}
 html[data-szo-tone~="light"] .uiMiniTop{background:var(--panel2)!important}
+html[data-szo-tone~="light"] .updatesPage .upWeekBox{background:var(--panel2)!important}
 html[data-szo-tone~="light"] body{background:var(--panel2)!important}
 html[data-szo-tone~="light"] html{background:var(--panel2)!important}
 html[data-szo-tone~="light"] html body button.questMat{background:var(--panel2)!important}
@@ -6292,3 +6296,9 @@ html[data-szo-tone~="light"] .updatesPage .upOfficialAll{color:#1c1204!important
 html[data-szo-tone~="light"] td[style*="#facc15"]{color:var(--gold-ink)!important}
 html[data-szo-tone~="light"] .mapShopModes button.active{background:var(--accent)!important;color:#fff!important}
 html[data-szo-tone~="light"] #reader .navBtn.active,html[data-szo-tone~="light"] #reader .navBtn.active span{color:var(--text)!important}
+/* V1009：怪物頁「查看掉落資訊」在淺色主題看不清 */
+html[data-szo-tone~="light"] .monsterCompact .monsterTopActions .primary{background:rgba(168,110,20,.12)!important;border-color:rgba(168,110,20,.5)!important;color:var(--gold-ink)!important}
+html[data-szo-tone~="light"] .monsterCompact .monsterTopActions .primary small{color:var(--muted)!important}
+html[data-szo-tone~="light"] .monsterCompact .monsterTopActions .mapJumpBtn small{color:var(--muted)!important}
+html[data-szo-tone~="light"] .navBtn:hover,html[data-szo-tone~="light"] .navBtn:hover span{color:var(--text)!important}
+html[data-szo-tone~="light"] .drawer .navBtn.sub:hover{background:color-mix(in srgb,var(--accent) 10%,var(--panel2))!important;border-color:var(--line)!important}
