@@ -5,7 +5,7 @@
 沒有條件 33 的事件 = 打到就給，不列。
 
 用法：python3 tools/build_quest_drop_rates.py <遊戲資料夾（含 data1.pak、update.pak）或已解出的 MAP 資料夾>
-輸出：{任務ID: [[道具ID, 道具名, 數量, 百分比, [[怪物名, 地圖ID], …]], …]}
+輸出：{任務ID: [[道具ID, 道具名, 數量, 百分比, [[怪物名, 地圖ID], …], 步驟（0 起算，-1 不明）], …]}
 """
 import collections
 import json
@@ -55,16 +55,17 @@ def main(arg):
             for b in branches:
                 pct = [c[3] for c in b['cond'] if c[0] == 33 and 1 <= c[3] <= 100]
                 quest = [c[3] for c in b['cond'] if c[0] == 27]
+                step = next((c[5] for c in b['cond'] if c[0] == 27 and c[1] == 0), -1)   # 「第 N 步未完成」= 這一步掉
                 give = [a for a in b['act'] if a[0] == 8 and str(a[3]) in items]
                 if not (pct and quest and give and by_event.get(eid)) or quest[0] not in qids:
                     continue
                 for a in give:
-                    key = (str(a[3]), max(1, a[5]), pct[0])
+                    key = (str(a[3]), max(1, a[5]), pct[0], step)
                     rows[quest[0]].setdefault(key, set()).update((m, sid) for m in by_event[eid])
     out = {}
     for q, d in sorted(rows.items()):
-        out[str(q)] = [[iid, LABEL.get(iid, items[iid]), qty, p, sorted([m, s] for m, s in ms)]
-                       for (iid, qty, p), ms in sorted(d.items(), key=lambda kv: (items[kv[0][0]], -kv[0][2]))]
+        out[str(q)] = [[iid, LABEL.get(iid, items[iid]), qty, p, sorted([m, s] for m, s in ms), st]
+                       for (iid, qty, p, st), ms in sorted(d.items(), key=lambda kv: (items[kv[0][0]], -kv[0][2]))]
     (ROOT / 'data/quest_drop_rates.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print(len(out), 'quests,', sum(len(v) for v in out.values()), 'drops -> data/quest_drop_rates.json')
 
