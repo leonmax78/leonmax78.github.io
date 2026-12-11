@@ -135,7 +135,7 @@ def main(ini):
     Q = re.compile(r'「(.+?)」')
     QTY = re.compile(r'「(.+?)」×(\d+)')
     rewards_of, handin_of, items_of = {}, {}, {}
-    REWARD = ('獲得「', '經驗 ', '金錢 ', '名聲 ')
+    REWARD = ('獲得「', '經驗 ', '金錢 ', '名聲 ', '降神「')
     takers_of = {}   # quest -> item -> [npc ids] that take / check the item in this quest's dialogue
     for path in glob.glob(os.path.join(ROOT, 'data/npc-talk/n*.json')):
         d = json.load(open(path, encoding='utf-8'))
