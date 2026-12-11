@@ -54,14 +54,17 @@ def main(arg):
         for eid, branches in ev.items():
             for b in branches:
                 pct = [c[3] for c in b['cond'] if c[0] == 33 and 1 <= c[3] <= 100]
-                quest = [c[3] for c in b['cond'] if c[0] == 27]
+                # 多數事件用條件 27（第 N 步未完成）指定任務；少數只寫 28～30（任務進度／時限），一樣算
+                quest = [c[3] for c in b['cond'] if c[0] == 27] or [c[3] for c in b['cond'] if c[0] in (28, 29, 30)]
                 step = next((c[5] for c in b['cond'] if c[0] == 27 and c[1] == 0), -1)   # 「第 N 步未完成」= 這一步掉
                 give = [a for a in b['act'] if a[0] == 8 and str(a[3]) in items]
+                # 沒有掛在任何怪物身上的事件（可能由對話或其他機制觸發）來源不明，不列
                 if not (pct and quest and give and by_event.get(eid)) or quest[0] not in qids:
                     continue
+                src = by_event[eid]
                 for a in give:
                     key = (str(a[3]), max(1, a[5]), pct[0], step)
-                    rows[quest[0]].setdefault(key, set()).update((m, sid) for m in by_event[eid])
+                    rows[quest[0]].setdefault(key, set()).update((m, sid) for m in src)
     out = {}
     for q, d in sorted(rows.items()):
         out[str(q)] = [[iid, LABEL.get(iid, items[iid]), qty, p, sorted([m, s] for m, s in ms), st]
