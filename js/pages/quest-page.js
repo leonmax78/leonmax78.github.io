@@ -213,9 +213,20 @@
     if(!data.hints) return '';
     const text = plain(q.s[step]) + ' ' + String((data.simple && data.simple[q.i] && data.simple[q.i][step]) || '');
     const rows = [];
+    // V1031：這一步提到的道具若有掉落機率（地圖事件），直接列在步驟下面；步驟文字已寫了 % 的不重複
+    const covered = new Set();
+    if(!/\d+(?:\.\d+)?\s*%/.test(text)) for(const r of ((data.drops || {})[q.i] || [])){
+      const name = r[1], base = name.replace(/（.*?）/g, ''), tail = base.includes('的') ? base.slice(base.lastIndexOf('的') + 1) : '';
+      const hit = [name, base, tail].find(n => n && n.length >= 2 && text.includes(n));
+      // 地圖事件記得是哪一步掉的：有步驟就照步驟，沒有才看文字有沒有提到
+      if(r[5] != null && r[5] >= 0 ? r[5] !== step : !hit) continue;
+      if(hit) covered.add(hit);
+      rows.push({ id: 'd' + r[0] + r[3], html: `<div class="questStepHint"><b>${esc(name)}</b><span class="questDropPct">約 ${r[3]}%</span>${dropMonButtons(r[4], data)}</div>` });
+    }
     for(const [id, name] of [...(q.ho || []), ...(q.it || [])].map(r => [String(r[0] || ''), r[1]])){
       const h = data.hints[id];
       if(!h || !name || !text.includes(name) || rows.some(r => r.id === id) || (h.stp && !h.stp.includes(step))) continue;
+      if([...covered].some(c => c.includes(name) || name.includes(c))) continue;
       const mons = (h.mo || []).map(m => m[0]);
       if(mons.length && mons.every(m => text.includes(m))) continue;
       const btns = hintButtons(id, data);
@@ -223,17 +234,20 @@
     }
     return rows.map(r => r.html).join('');
   }
+  function dropMonButtons(mons, data){
+    const byMon = new Map();
+    for(const [m, st] of mons) (byMon.get(m) || byMon.set(m, []).get(m)).push(String(st));
+    return [...byMon].map(([m, sts]) => {
+      const names = sts.map(st => data.stages[st]).filter(Boolean);
+      return `<button type="button" class="questMonLink" title="點擊開啟地圖" data-quest-map="${esc(names[0] || '')}" data-quest-map-name="${esc(m)}" data-quest-map-npc="">${esc(m)}${names.length ? `<small>${esc(names.join('、'))}</small>` : ''}</button>`;
+    }).join('<i>、</i>');
+  }
   // V1029 掉落機率：同一道具、同一機率的怪合併；同名怪在多張地圖列成「怪（地圖、地圖）」
   function dropRatesHTML(q, data){
     const rows = (data.drops || {})[q.i];
     if(!rows || !rows.length) return '';
     const li = rows.map(([id, name, qty, pct, mons]) => {
-      const byMon = new Map();
-      for(const [m, st] of mons) (byMon.get(m) || byMon.set(m, []).get(m)).push(String(st));
-      const monHtml = [...byMon].map(([m, sts]) => {
-        const names = sts.map(st => data.stages[st]).filter(Boolean);
-        return `<button type="button" class="questMonLink" title="點擊開啟地圖" data-quest-map="${esc(names[0] || '')}" data-quest-map-name="${esc(m)}" data-quest-map-npc="">${esc(m)}${names.length ? `<small>${esc(names.join('、'))}</small>` : ''}</button>`;
-      }).join('<i>、</i>');
+      const monHtml = dropMonButtons(mons, data);
       return `<li><button type="button" class="questItemLink" data-quest-item="${esc(id)}">${esc(name)}</button>${qty > 1 ? ` ×${qty}` : ''}<span class="questDropPct">約 ${pct}%</span>${monHtml}</li>`;
     }).join('');
     return `<div class="questMeta"><b>掉落機率</b><small class="questDropNote">依遊戲資料：每打倒一隻的機率</small><ul class="questDrops">${li}</ul></div>`;
