@@ -71,6 +71,28 @@ def read_ini(path):
     return common, missions
 
 
+def chain_order(quests):
+    """同一分類／群組／主支線內，前置任務一定排在後續任務前面（原本只照編號，狂戰將 #112 會掉到最後）。
+    其餘維持原順序：依序輸出，輸出某任務前先輸出它還沒出現的前置。"""
+    key = lambda r: (r['c'], r['g'], r.get('tag'))
+    out, i = [], 0
+    while i < len(quests):
+        j = i
+        while j < len(quests) and key(quests[j]) == key(quests[i]): j += 1
+        block = quests[i:j]
+        by_name = {r['n']: r for r in block}
+        done, seen = set(), set()
+        def emit(r):
+            if id(r) in done or id(r) in seen: return
+            seen.add(id(r))
+            for p in r.get('pre', []):
+                if p in by_name: emit(by_name[p])
+            done.add(id(r)); out.append(r)
+        for r in block: emit(r)
+        i = j
+    return out
+
+
 def main(ini):
     common, missions = read_ini(ini)
     versions = {int(k[9:]): v for k, v in common.items() if k.startswith('SzVerName')}
@@ -421,6 +443,9 @@ def main(ini):
         if section == 'team': row['tm'] = 1
         pre = [by_id.get(x.strip()) for x in m.get('MustFinishMission', '').split(',') if x.strip()]
         if any(pre): row['pre'] = [p for p in pre if p]
+        # 客戶端沒寫、但地圖事件有檢查的前置任務（例：重組器靈現神兵 要先完成 與狂戰將的對決，STAGE151 事件 260）
+        for p in ov.get('pre_add', []):
+            if p not in row.setdefault('pre', []): row['pre'].append(p)
         out.append(row)
     # 迷你任務（每月迷你活動）：客戶端任務檔只有名稱，內容手寫在 tools/data/quest_mini.json
     mini = json.load(open(os.path.join(ROOT, 'tools/data/quest_mini.json'), encoding='utf-8'))
@@ -452,6 +477,7 @@ def main(ini):
                             tag_rank.get(r.get('tag'), 2), r.get('_o', 0), (r['m'] or 99999) if r['c'] == '聯動任務' else 0,
                             list(CLASS.values()).index(r['cl']) if r['c'] == '職業任務' and r.get('cl') in CLASS.values() else 0, r['i']))
     for r in out: r.pop('_o', None)
+    out = chain_order(out)
     data = {'cats': cats, 'groups': groups, 'stages': {str(k): v for k, v in stage_name.items()}, 'quests': out}
     with open(os.path.join(ROOT, 'data/quests.json'), 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, separators=(',', ':'))
