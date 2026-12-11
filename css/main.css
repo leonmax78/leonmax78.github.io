@@ -6342,3 +6342,7 @@ html[data-szo-tone~="light"] :is(.questMat img,.exIcon img){background:#2a241d;b
 .questGroupNote button.questNoteLink{all:unset;cursor:pointer;font-weight:700;color:inherit;border-bottom:1px dotted currentColor}
 .questGroupNote button.questNoteLink:hover{opacity:.75}
 .questGroupNote button.questNoteItem{border-bottom-style:solid}
+.questDrops{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.questDrops li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.questDropPct{font-weight:700;color:var(--danger,#e06c5f);margin-right:2px}
+.questDropNote{display:block;color:var(--muted,#9fb0c0);font-size:12px;margin-top:2px}

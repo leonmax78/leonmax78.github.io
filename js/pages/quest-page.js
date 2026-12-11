@@ -17,8 +17,10 @@
       const simple = fetch('data/quest_simple.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       // V962：客戶端查不到掉落的任務道具，NPC 對話交代去哪打什麼怪（tools/build_quest_item_hints.py）
       const hints = fetch('data/quest_item_hints.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+      // V1029：任務道具掉落機率（地圖事件的隨機條件，tools/build_quest_drop_rates.py）
+      const drops = fetch('data/quest_drop_rates.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       dataPromise = fetch('data/quests.json?v=' + v, { cache: 'force-cache' }).then(r => { if(!r.ok) throw Error('任務資料載入失敗'); return r.json(); })
-        .then(async d => { d.byId = new Map(d.quests.map(q => [q.i, q])); d.starts = await starts; d.hints = await hints; const sj = await simple; d.simple = sj.s || sj; d.simpleMo = sj.mo || {}; d.simpleAll = sj.all || {}; return d; })
+        .then(async d => { d.byId = new Map(d.quests.map(q => [q.i, q])); d.starts = await starts; d.hints = await hints; d.drops = await drops; const sj = await simple; d.simple = sj.s || sj; d.simpleMo = sj.mo || {}; d.simpleAll = sj.all || {}; return d; })
         .catch(e => { dataPromise = null; throw e; });
     }
     return dataPromise;
@@ -221,6 +223,21 @@
     }
     return rows.map(r => r.html).join('');
   }
+  // V1029 掉落機率：同一道具、同一機率的怪合併；同名怪在多張地圖列成「怪（地圖、地圖）」
+  function dropRatesHTML(q, data){
+    const rows = (data.drops || {})[q.i];
+    if(!rows || !rows.length) return '';
+    const li = rows.map(([id, name, qty, pct, mons]) => {
+      const byMon = new Map();
+      for(const [m, st] of mons) (byMon.get(m) || byMon.set(m, []).get(m)).push(String(st));
+      const monHtml = [...byMon].map(([m, sts]) => {
+        const names = sts.map(st => data.stages[st]).filter(Boolean);
+        return `<button type="button" class="questMonLink" title="點擊開啟地圖" data-quest-map="${esc(names[0] || '')}" data-quest-map-name="${esc(m)}" data-quest-map-npc="">${esc(m)}${names.length ? `<small>${esc(names.join('、'))}</small>` : ''}</button>`;
+      }).join('<i>、</i>');
+      return `<li><button type="button" class="questItemLink" data-quest-item="${esc(id)}">${esc(name)}</button>${qty > 1 ? ` ×${qty}` : ''}<span class="questDropPct">約 ${pct}%</span>${monHtml}</li>`;
+    }).join('');
+    return `<div class="questMeta"><b>掉落機率</b><small class="questDropNote">依遊戲資料：每打倒一隻的機率</small><ul class="questDrops">${li}</ul></div>`;
+  }
   // 連續任務：上一個（前置任務）／下一個（以這個任務為前置的任務）
   function questChainHTML(q, data){
     if(!data._next){
@@ -243,6 +260,7 @@
       ${q.s.length ? `<ol class="questSteps">${q.s.map((s, i) => { const sim = data.simple && data.simple[q.i] && data.simple[q.i][i]; const tg = (q.tg || []).find(t => t[0] === i); const pts = (q.pt || []).filter(t => t[0] === i); const hintRows = stepHintsHTML(q, i, data); const stepHtml = sim ? simpleStepHTML(sim, s, data, q, i) : richText(s, data, q); return `<li>${hintRows && stepHtml.includes('<details class="questOrig">') ? stepHtml.replace('<details class="questOrig">', hintRows + '<details class="questOrig">') : stepHtml + hintRows}${pts.length ? `<div class="questSpots"><span>地點</span>${pts.map(([, st, x, y, msg]) => `<div class="questSpot"><button type="button" class="questCoord" title="在地圖上標出位置" data-quest-map="${esc(data.stages[st] || '')}" data-quest-map-name="觸發點" data-quest-map-npc="" data-quest-map-x="${esc(x)}" data-quest-map-y="${esc(y)}">${esc(data.stages[st] || '')}</button><b class="questSpotXY">(${esc(x)}, ${esc(y)})</b>${msg ? `<small>「${esc(msg)}」</small>` : ''}</div>`).join('')}</div>` : ''}${tg ? `<div class="questTargets"><span>對象</span>${tg[1].map(([st, id, nm]) => `<button type="button" class="questNpc" title="${esc(`${data.stages[st] || ''}・點擊看對話與地圖位置`)}" data-quest-npc="${esc(st)}:${esc(id)}">${esc(nm)}</button>`).join('<i>、</i>')}</div>` : ''}</li>`; }).join('')}</ol>` : ''}
       ${!inOverview && (q.ho || []).length ? `<div class="questMeta"><b>繳交道具與數量</b><ul class="questHandins">${q.ho.map(([id, n, qty, who]) => `<li>${id ? `<button type="button" class="questItemLink" data-quest-item="${esc(id)}">${esc(n)}</button>` : esc(n)} <span>${esc(qty).replace(/（(月服|免服)）/g, '<em class="questSrv" data-srv="$1">$1</em>')}</span>${who ? ` <small>${esc(who)}</small>` : ''}</li>`).join('')}</ul></div>` : ''}
       ${!inOverview && items ? `<div class="questMeta"><b>任務道具</b><div class="questItems">${items}</div></div>` : ''}
+      ${!inOverview ? dropRatesHTML(q, data) : ''}
       ${q.r ? `<div class="questMeta"><b>獎勵${q.rx ? '<small class="questRewardNote">依選擇或結果不同，以下擇一</small>' : ''}</b><ul class="questRewards">${q.r.map(r => `<li>${rewardHTML(r, itemLinker(q.ri))}</li>`).join('')}</ul></div>` : ''}
     </div>`;
   }

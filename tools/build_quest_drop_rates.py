@@ -1,0 +1,69 @@
+"""任務道具的掉落機率（依遊戲地圖事件）→ data/quest_drop_rates.json
+
+地圖 MPC 的怪物死亡事件：條件「任務 X 進行中」＋條件 33（隨機，值 1～100 視為百分比）→ 動作 8 給道具。
+條件 33 的意思是從全部地圖的數值分布推定（1～100，幾乎都接在給道具前），站長以實際手感核對過幾個任務。
+沒有條件 33 的事件 = 打到就給，不列。
+
+用法：python3 tools/build_quest_drop_rates.py <遊戲資料夾（含 data1.pak、update.pak）或已解出的 MAP 資料夾>
+輸出：{任務ID: [[道具ID, 道具名, 數量, 百分比, [[怪物名, 地圖ID], …]], …]}
+"""
+import collections
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+_src = (ROOT / 'tools/npc_shop_dialogs.py').read_text(encoding='utf-8')
+_env = {'__file__': str(ROOT / 'tools/npc_shop_dialogs.py')}
+exec(_src[:_src.index("if __name__ == '__main__':")], _env)
+parse_mpc, extract_install = _env['parse_mpc'], _env['extract_install']
+
+
+def map_dir(arg):
+    p = Path(arg)
+    if (p / 'data1.pak').exists():
+        tmp = tempfile.mkdtemp()
+        extract_install(str(p), tmp)
+        return Path(tmp) / 'MAP'
+    return p / 'MAP' if (p / 'MAP').is_dir() else p
+
+
+def main(arg):
+    mons = {m['ID']: m['Name'] for m in json.load(open(ROOT / 'data/monsters.json', encoding='utf-8'))}
+    items = {str(i['ID']): i['Name'] for i in json.load(open(ROOT / 'data/items.json', encoding='utf-8'))}
+    quests = json.load(open(ROOT / 'data/quests.json', encoding='utf-8'))['quests']
+    qids = {q['i'] for q in quests}
+    rows = collections.defaultdict(dict)   # quest -> (item, qty, pct) -> {(monster, stage)}
+    for f in sorted(map_dir(arg).glob('*.MPC')) + sorted(map_dir(arg).glob('*.mpc')):
+        try:
+            sid = int(f.stem[5:])
+            objs, ev = parse_mpc(str(f))
+        except Exception:
+            continue
+        by_event = collections.defaultdict(set)
+        for o in objs:
+            if o[7] == 7001 and o[8] and str(o[9]) in mons:
+                by_event[o[8]].add(mons[str(o[9])])
+        for eid, branches in ev.items():
+            for b in branches:
+                pct = [c[3] for c in b['cond'] if c[0] == 33 and 1 <= c[3] <= 100]
+                quest = [c[3] for c in b['cond'] if c[0] == 27]
+                give = [a for a in b['act'] if a[0] == 8 and str(a[3]) in items]
+                if not (pct and quest and give and by_event.get(eid)) or quest[0] not in qids:
+                    continue
+                for a in give:
+                    key = (str(a[3]), max(1, a[5]), pct[0])
+                    rows[quest[0]].setdefault(key, set()).update((m, sid) for m in by_event[eid])
+    out = {}
+    for q, d in sorted(rows.items()):
+        out[str(q)] = [[iid, items[iid], qty, p, sorted([m, s] for m, s in ms)]
+                       for (iid, qty, p), ms in sorted(d.items(), key=lambda kv: (items[kv[0][0]], -kv[0][2]))]
+    (ROOT / 'data/quest_drop_rates.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print(len(out), 'quests,', sum(len(v) for v in out.values()), 'drops -> data/quest_drop_rates.json')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])
