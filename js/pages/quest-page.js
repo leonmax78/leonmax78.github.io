@@ -213,7 +213,7 @@
     const rows = [];
     for(const [id, name] of [...(q.ho || []), ...(q.it || [])].map(r => [String(r[0] || ''), r[1]])){
       const h = data.hints[id];
-      if(!h || !name || !text.includes(name) || rows.some(r => r.id === id)) continue;
+      if(!h || !name || !text.includes(name) || rows.some(r => r.id === id) || (h.stp && !h.stp.includes(step))) continue;
       const mons = (h.mo || []).map(m => m[0]);
       if(mons.length && mons.every(m => text.includes(m))) continue;
       const btns = hintButtons(id, data);
