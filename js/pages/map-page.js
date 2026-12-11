@@ -803,9 +803,12 @@
     const t = state.pointTarget;
     if(!t || String(t.stageId) !== String(stage.stageId)) return '';
     const w = Number(stage.width) || 1, h = Number(stage.height) || 1;
-    const left = Math.max(0, Math.min(100, t.gx * 4 / w * 100));
-    const top = Math.max(0, Math.min(100, (h - t.gy * 4) / h * 100));
-    return `<span class="mapPlacePin" style="left:${left}%;top:${top}%;" title="${htmlEscape(t.name)} (${t.gx}, ${t.gy})"><span class="mapPinBody"><b>📍</b><span>${htmlEscape(t.name)}</span></span></span>`;
+    // V1016：任務可一次標多個點（例：三種器靈各自的晶石巨怪位置）
+    return (t.pts || [[t.gx, t.gy]]).map(([gx, gy]) => {
+      const left = Math.max(0, Math.min(100, gx * 4 / w * 100));
+      const top = Math.max(0, Math.min(100, (h - gy * 4) / h * 100));
+      return `<span class="mapPlacePin" style="left:${left}%;top:${top}%;" title="${htmlEscape(t.name)} (${gx}, ${gy})"><span class="mapPinBody"><b>📍</b><span>${htmlEscape(t.name)} (${gx}, ${gy})</span></span></span>`;
+    }).join('');
   }
 
   function updateMapSelectionDom(stage){
@@ -1827,7 +1830,7 @@
       return;
     }
     if(point && stage && (Number(point.x) || Number(point.y))){
-      state.pointTarget = { stageId: stage.stageId, gx: Number(point.x), gy: Number(point.y), name: targetQuery };
+      state.pointTarget = { stageId: stage.stageId, gx: Number(point.x), gy: Number(point.y), name: targetQuery, pts: point.pts || null };
       state.query = targetMap;   // nothing on the map is named after the place; show the whole map
       const current = stage;
       await renderStageMapPage();

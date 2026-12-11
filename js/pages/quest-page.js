@@ -202,7 +202,7 @@
       if(!byMap.has(st)) byMap.set(st, []);
       byMap.get(st).push(mon);
     }
-    const btns = [...byMap].map(([st, mons]) => `<button type="button" class="questMonLink" title="${esc(h.t)}" data-quest-map="${esc(data.stages[st])}" data-quest-map-name="${esc(mons.join('、'))}" data-quest-map-npc="">${esc(mons.join('、'))}<small>${esc(data.stages[st])}</small></button>`);
+    const btns = [...byMap].map(([st, mons]) => `<button type="button" class="questMonLink" title="${esc(h.t)}" data-quest-map="${esc(data.stages[st])}" data-quest-map-name="${esc(mons.join('、'))}" data-quest-map-npc=""${h.pt && h.pt[st] ? ` data-quest-map-pts="${esc(h.pt[st].map(p => p.join(',')).join(';'))}"` : ''}>${esc(mons.join('、'))}<small>${esc(data.stages[st])}</small></button>`);
     for(const st of h.st || []) if(!byMap.has(st) && data.stages[st]) btns.push(`<button type="button" class="questMapLink" title="${esc(h.t)}" data-quest-map="${esc(data.stages[st])}" data-quest-map-name="" data-quest-map-npc="">${esc(data.stages[st])}</button>`);
     return btns.join('<i>、</i>');
   }
@@ -500,7 +500,8 @@
     if(map){
       ev.preventDefault();
       if(typeof window.ensureMapPageLoaded === 'function') await window.ensureMapPageLoaded();
-      const point = map.dataset.questMapX ? { x: map.dataset.questMapX, y: map.dataset.questMapY } : undefined;
+      const pts = map.dataset.questMapPts ? map.dataset.questMapPts.split(';').map(p => p.split(',').map(Number)) : null;
+      const point = pts ? { x: pts[0][0], y: pts[0][1], pts } : map.dataset.questMapX ? { x: map.dataset.questMapX, y: map.dataset.questMapY } : undefined;
       await window.openMapSearchLocation?.(map.dataset.questMap, map.dataset.questMapName, map.dataset.questMapNpc || undefined, point);
     }
   });

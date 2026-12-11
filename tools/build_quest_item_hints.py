@@ -171,6 +171,18 @@ def main():
                     't': '身上帶著 25 片「天晶破片」，到地靈穴深處神兵塚最底層打倒「萬年魑魅」（萬年魑魅非我旁，約 (85,107)），打完合成「龍劍天晶」（站長確認）',
                     'x': '需攜帶天晶破片×25；神兵塚最底層 (85,107) 附近。重生約 40～45 分鐘一隻（玩家回報，遊戲資料未記載）',
                     'q': [232]}
+    # 2026-12-11 重組器靈現神兵：三種器靈各由固定位置的晶石巨怪掉落（STAGE151.MPC 死亡事件 261／262／263，
+    # 任務 109 進行中且身上沒有該器靈才給 1 個；晶石巨怪重生欄位 1500 = 150 秒）。座標 = raw/32、rows − raw/32。
+    qiling = {'劍鋒器靈': ([[42, 119], [46, 148], [74, 128]], '地圖西側 3 隻'),
+              '劍身器靈': ([[140, 50], [180, 26]], '東側偏上 2 隻'),
+              '劍柄器靈': ([[147, 117], [182, 122]], '東側中段 2 隻')}
+    for name, (pts, where) in qiling.items():
+        iid = next((i for i, n in items.items() if n == name), None)
+        if iid:
+            out[iid] = {'n': name, 'mo': [['晶石巨怪', ['151']]], 'st': ['151'], 'pt': {'151': pts},
+                        't': f'只有特定位置的晶石巨怪會掉「{name}」：' + '、'.join(f'({x},{y})' for x, y in pts),
+                        'x': f'{where}：' + '、'.join(f'({x},{y})' for x, y in pts) + '。點按鈕會在地圖上標出這幾隻；重生約 2 分半',
+                        'q': [109]}
     (DATA / 'quest_item_hints.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print('需要提示的任務道具', len(need), '找到提示', len(out), '有怪物', sum(1 for v in out.values() if v['mo']))
 
