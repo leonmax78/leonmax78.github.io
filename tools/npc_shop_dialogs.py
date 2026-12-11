@@ -182,6 +182,8 @@ if __name__ == '__main__':
 
     mis={int(d['ID'][0]):d['Name'][0] for d in blocks(f'{CUR}/SETTING/MISSION.INI','MISSION') if d.get('ID') and d['ID'][0].isdigit() and d.get('Name')}
     items={str(i['ID']):i.get('Name','') for i in json.load(open(f'{SITE}/data/items.json'))}
+    # 降神（HERODEVELOPDROUP.INI）：動作 102 = 直接灌入某款降神的魂魄
+    heroes={d['ID'][0]:d['Name'][0] for d in blocks(f'{CUR}/SETTING/HERODEVELOPDROUP.INI','LIST') if d.get('ID') and d.get('Name')}
     CLS={1:'勇士',2:'劍俠',4:'道人',8:'僧侶',16:'術者'}
     OPS={'0':'=','1':'>','2':'<','3':'≤','4':'≥','5':'≠'}
     NEG={'=':'≠','≠':'=','>':'≤','≤':'>','<':'≥','≥':'<'}
@@ -322,6 +324,7 @@ if __name__ == '__main__':
         if code == 41: return '開啟倉庫'
         if code == 43: return '開啟合成'
         if code == 49 and v: return f'等級設為 {v[0]}'
+        if code == 102 and len(v) > 1: return f'降神「{heroes.get(str(v[0]), v[0])}」魂魄 ×{max(1, v[1])}'
         if code == 106: return '隨機獲得物品'
         if code == 108: return '領取禮物'
         if code == 94: return '兌換獎章'
