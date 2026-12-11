@@ -22,6 +22,10 @@ exec(_src[:_src.index("if __name__ == '__main__':")], _env)
 parse_mpc, extract_install = _env['parse_mpc'], _env['extract_install']
 
 
+# 同名的真／假道具（站長說明；騰雲飛只收 21360 ×10，21361 當假墨囊收回，見 STGMSG92 226011／226012）
+LABEL = {'21360': '章魚墨囊（真）', '21361': '章魚墨囊（假，會被收回）'}
+
+
 def map_dir(arg):
     p = Path(arg)
     if (p / 'data1.pak').exists():
@@ -59,7 +63,7 @@ def main(arg):
                     rows[quest[0]].setdefault(key, set()).update((m, sid) for m in by_event[eid])
     out = {}
     for q, d in sorted(rows.items()):
-        out[str(q)] = [[iid, items[iid], qty, p, sorted([m, s] for m, s in ms)]
+        out[str(q)] = [[iid, LABEL.get(iid, items[iid]), qty, p, sorted([m, s] for m, s in ms)]
                        for (iid, qty, p), ms in sorted(d.items(), key=lambda kv: (items[kv[0][0]], -kv[0][2]))]
     (ROOT / 'data/quest_drop_rates.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print(len(out), 'quests,', sum(len(v) for v in out.values()), 'drops -> data/quest_drop_rates.json')
