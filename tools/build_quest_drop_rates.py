@@ -26,6 +26,17 @@ parse_mpc, extract_install = _env['parse_mpc'], _env['extract_install']
 LABEL = {'21360': '章魚墨囊（真）', '21361': '章魚墨囊（假，會被收回）'}
 
 
+# 地圖上沒有任何怪物掛著、但站長確認是「打任務怪」機率掉的事件（2026-12-11）：
+# 任務ID: [(道具ID, 機率, [(怪物, 地圖ID)], 步驟)]；機率仍取自該事件的條件 33。
+EXTRA = {
+    88: [('21764', 25, [('阿修羅戰士', 271)], 0)],                                  # 異時界‧修羅窟 STAGE271 事件 258
+    10359: [('31012', 60, [('曹軍水師士兵', 353), ('曹軍水師槍兵', 353)], 0)],       # 赤壁水戰 STAGE353 事件 257
+    10390: [('31667', 45, [('道觀內四周敵人', 375)], 0)],                          # 真平道觀 STAGE375 事件 260
+}
+# 站長確認是一般掉落（怪物掉落表，機率取 data/drop_reverse.json）：任務ID: [(道具ID, 步驟)]
+NORMAL = {82: [('21645', 0), ('21646', 0)]}   # 戰火遺孤：草原的山羊、黃牛
+
+
 def map_dir(arg):
     p = Path(arg)
     if (p / 'data1.pak').exists():
@@ -65,6 +76,17 @@ def main(arg):
                 for a in give:
                     key = (str(a[3]), max(1, a[5]), pct[0], step)
                     rows[quest[0]].setdefault(key, set()).update((m, sid) for m in src)
+    for q, extra in EXTRA.items():
+        for iid, p, ms, st in extra:
+            rows[q].setdefault((iid, 1, p, st), set()).update(ms)
+    drev = json.load(open(ROOT / 'data/drop_reverse.json', encoding='utf-8'))
+    stages = {s['stageId']: s for s in json.load(open(ROOT / 'data/stage_maps.json', encoding='utf-8'))['stages']}
+    for q, lst in NORMAL.items():
+        for iid, st in lst:
+            for x in drev.get(iid) or []:
+                if not x.get('rate'): continue
+                where = {(x['monsterName'], s['stageId']) for s in stages.values() for m in s.get('monsters', []) if m.get('name') == x['monsterName']}
+                rows[q].setdefault((iid, 1, x['rate'], st), set()).update(where or {(x['monsterName'], 0)})
     out = {}
     for q, d in sorted(rows.items()):
         out[str(q)] = [[iid, LABEL.get(iid, items[iid]), qty, p, sorted([m, s] for m, s in ms), st]

@@ -221,7 +221,7 @@
       // 地圖事件記得是哪一步掉的：有步驟就照步驟，沒有才看文字有沒有提到
       if(r[5] != null && r[5] >= 0 ? r[5] !== step : !hit) continue;
       if(hit) covered.add(hit);
-      rows.push({ id: 'd' + r[0] + r[3], html: `<div class="questStepHint"><b>${esc(name)}</b><span class="questDropPct">約 ${r[3]}%</span>${dropMonButtons(r[4], data)}</div>` });
+      rows.push({ id: 'd' + r[0] + r[3], html: `<div class="questStepHint"><b>${esc(name)}</b><span class="questDropPct">約 ${+(+r[3]).toFixed(3)}%</span>${dropMonButtons(r[4], data)}</div>` });
     }
     for(const [id, name] of [...(q.ho || []), ...(q.it || [])].map(r => [String(r[0] || ''), r[1]])){
       const h = data.hints[id];
@@ -248,7 +248,7 @@
     if(!rows || !rows.length) return '';
     const li = rows.map(([id, name, qty, pct, mons]) => {
       const monHtml = dropMonButtons(mons, data);
-      return `<li><button type="button" class="questItemLink" data-quest-item="${esc(id)}">${esc(name)}</button>${qty > 1 ? ` ×${qty}` : ''}<span class="questDropPct">約 ${pct}%</span>${monHtml}</li>`;
+      return `<li><button type="button" class="questItemLink" data-quest-item="${esc(id)}">${esc(name)}</button>${qty > 1 ? ` ×${qty}` : ''}<span class="questDropPct">約 ${+(+pct).toFixed(3)}%</span>${monHtml}</li>`;
     }).join('');
     return `<div class="questMeta"><b>掉落機率</b><small class="questDropNote">依遊戲資料：每打倒一隻的機率</small><ul class="questDrops">${li}</ul></div>`;
   }
