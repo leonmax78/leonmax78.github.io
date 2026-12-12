@@ -358,6 +358,8 @@ if __name__ == '__main__':
                     if not p: continue
                     for c,ps in p[1]:
                         if c==12 and ps and ps[0].isdigit(): nxt.append(int(ps[0]))
+                        # 動作 6 = 隨機跳到其中一段（例：小水泉平常的閒聊）
+                        if c==6: nxt.extend(int(x) for x in ps if x.strip().isdigit() and int(x) > 0)
                         if c in (5,60): shops.append(int(ps[0]) if ps and ps[0].lstrip('-').isdigit() else 0)
         tr=[]
         for k in sorted((k for k in d if k.startswith('Trigger')), key=lambda k: int(k[7:] or 0)):
@@ -373,6 +375,10 @@ if __name__ == '__main__':
                     if acts: t['a']=acts
                     if j: t['j']=j
                     tr.append(t)
+                for c, ps in p[1]:
+                    if c==6:
+                        for x in ps:
+                            if x.strip().isdigit() and int(x) > 0: tr.append({'c': cs + ['隨機其中一段'], 'j': int(x)})
         if tr: e['tr']=tr
         if opts: e['o']=opts
         if nxt: e['n']=list(dict.fromkeys(nxt))
