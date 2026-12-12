@@ -8,7 +8,9 @@
   const JIGUAN_TAB = '@機關工坊';
   const WUGUAN_TAB = '@武冠摸彩';
   // V1036：抽獎類集中一個選單（tools/build_lottery.py → data/lottery.json）
-  const LOTTERY = [[JIGUAN_TAB, '機關工坊速成軸'], [WUGUAN_TAB, '武冠兵甲摸彩券']];
+  // V1042：侯利勇的三種神兵摸彩券
+  const CHAO_TAB = '@超神兵摸彩', ZHEN_TAB = '@真神兵摸彩', SHEN_TAB = '@神兵摸彩';
+  const LOTTERY = [[JIGUAN_TAB, '機關工坊速成軸'], [WUGUAN_TAB, '武冠兵甲摸彩券'], [CHAO_TAB, '超‧神兵摸彩券'], [ZHEN_TAB, '真‧神兵摸彩券'], [SHEN_TAB, '神兵摸彩券']];
   const isLot = t => LOTTERY.some(([k]) => k === t);
   const state = { tab: MATS_TAB, map: '', pick: '', query: '', more: 0 };
   const CITIES = ['京城', '祁州城', '玄州城', '鬼城'];
@@ -277,6 +279,12 @@
       body = jiguanHTML(ws.filter(w => mapName(w) === state.map));
     }else if(state.tab === WUGUAN_TAB){
       body = wuguanHTML((data.lottery || {}).wuguan);
+    }else if(state.tab === CHAO_TAB){
+      const w = (data.lottery || {}).chao;
+      body = w ? wuguanHTML(w, `拿 ${item([w.ticket[1], 1, w.ticket[0]])} 找侯利勇選【以超　神兵摸彩券兌換摸彩箱！】，1 張換 1 個 ${item([w.box[1], 1, w.box[0]])}。開箱得到下列獎包之一，點獎包看裡面每樣東西的機率。`) : '';
+    }else if(state.tab === ZHEN_TAB || state.tab === SHEN_TAB){
+      const b = ((data.lottery || {}).shenbing || []).find(x => x.key === (state.tab === ZHEN_TAB ? 'zhen' : 'shen'));
+      body = b ? shenbingHTML(b, state.tab === ZHEN_TAB ? '【以真　神兵摸彩券進行摸彩！】' : '【以神兵摸彩券進行摸彩！】') : '';
     }else if(state.tab === MATS_TAB){
       if(!matCounts.some(([m]) => m === state.pick)) state.pick = matCounts[0]?.[0] || '';
       const sp = MATS_SPECIAL.find(s => s.key === state.pick);
@@ -321,11 +329,17 @@
       list.map(w => `<section class="exNpc"><header><h3>${esc(w.n)}</h3><span class="exVer">${esc(w.title)}</span><div class="exPlaces">${w.loc.map(([sid, stage, x, y]) => `<button type="button" class="exPlace" data-ex-npc="${sid}:${w.npc}" title="看 NPC 對話與地圖位置">${esc(stage)} <small>(${x}, ${y})</small></button>`).join('')}</div></header>
         <ul class="exRows exGacha">${w.r.map(([id, name, qty, pct]) => `<li class="exRow"><span class="exGet">${item([name, qty, id])}</span><b class="exPct">${+pct.toFixed(3)}%</b></li>`).join('')}</ul></section>`).join('');
   }
-  function wuguanHTML(w){
+  const npcPlaces = npcs => npcs.map(n => `<section class="exNpc"><header><h3>${esc(n.n)}</h3><div class="exPlaces">${n.loc.map(([sid, stage, x, y]) => `<button type="button" class="exPlace" data-ex-npc="${sid}:${n.npc}" title="看 NPC 對話與地圖位置">${esc(stage)} <small>(${x}, ${y})</small></button>`).join('')}</div></header></section>`).join('');
+  // V1042：神兵／真‧神兵摸彩券（tools/build_lottery.py 從侯利勇的對話樹算出的機率）
+  function shenbingHTML(b, opt){
+    return `<p class="muted exHint">拿 ${item([b.ticket[1], 1, b.ticket[0]])} 找侯利勇選${esc(opt)}，1 張摸 1 次，直接得到下列其中一樣。機率依遊戲資料的對話樹計算。「神兵摸彩豪禮券」可找京城錢莊旁的侯利紅跟班換超、真、神兵摸彩券各 50 張。</p>${npcPlaces(b.npcs)}
+      <section class="exNpc"><header><h3>${esc(b.ticket[1])}</h3></header><ul class="exRows exGacha">${b.r.map(([id, name, qty, pct]) => `<li class="exRow"><span class="exGet">${item([name, qty, id])}</span><b class="exPct">${+(+pct).toFixed(4)}%</b></li>`).join('')}</ul></section>`;
+  }
+  function wuguanHTML(w, hint){
     if(!w) return '';
     const pct = x => x == null ? '' : `<b class="exPct">${+(+x).toFixed(3)}%</b>`;
-    const places = w.npcs.map(n => `<section class="exNpc"><header><h3>${esc(n.n)}</h3><div class="exPlaces">${n.loc.map(([sid, stage, x, y]) => `<button type="button" class="exPlace" data-ex-npc="${sid}:${n.npc}" title="看 NPC 對話與地圖位置">${esc(stage)} <small>(${x}, ${y})</small></button>`).join('')}</div></header></section>`).join('');
-    return `<p class="muted exHint">拿 ${item([w.ticket[1], 1, w.ticket[0]])} 找侯利勇，1 張換 1 個 ${item([w.box[1], 1, w.box[0]])}（也可一次 5 張換 5 個）。開箱得到下列寶袋之一，點寶袋看裡面每樣東西的機率。</p>${places}
+    const places = npcPlaces(w.npcs);
+    return `<p class="muted exHint">${hint || `拿 ${item([w.ticket[1], 1, w.ticket[0]])} 找侯利勇，1 張換 1 個 ${item([w.box[1], 1, w.box[0]])}（也可一次 5 張換 5 個）。開箱得到下列寶袋之一，點寶袋看裡面每樣東西的機率。`}</p>${places}
       <section class="exNpc"><header><h3>${esc(w.box[1])}</h3></header><div class="exGachaBags">${w.bags.map(([id, name, p, inner]) => `<details class="exCat"><summary><span>${item([name, 1, id])}</span>${pct(p)}</summary><ul class="exRows exGacha">${inner.map(([iid, iname, ip]) => `<li class="exRow"><span class="exGet">${item([iname, 1, iid])}</span>${pct(ip)}</li>`).join('')}</ul></details>`).join('')}</div></section>`;
   }
   window.renderExchangePage = renderExchangePage;

@@ -5,6 +5,9 @@
 STGMSG 對話：速成軸成果節點 Trigger「6,N,節點…」= 隨機跳到 N 個製程之一（各 1/N）；
 每個製程依序檢查 Trigger「33,False,1,P,…」= P% 機率給該項，沒中就看下一行，最後一行是保底。
 所以第 k 行的實際機率 = P_k × Π(1 − P_前面)。每個結果節點第一行「給棄置的機關表殼再收回」只是檢查背包空位，不是附贈；真正的成品是最後一筆動作 8。
+三、神兵／真‧神兵摸彩券：侯利勇（6399）的對話樹，從【別囉嗦，我要摸彩！】的節點一路算：
+動作 6 = 平均隨機跳到其中一段；條件 33 = 依序 P% 機率；條件 31 = 身上有沒有那張券（算的時候假設有）。
+四、超‧神兵摸彩券：1 張換 1 個「超神兵摸彩寶箱」，箱子與寶包機率取自 data/item-contents.js。
 二、武冠兵甲摸彩券：侯利勇／小水泉 1 張換 1 個「武冠兵甲驚奇箱」，箱子與 13 種寶袋的內容機率取自 data/item-contents.js（網站道具頁同一份）。
 用法：python3 tools/build_lottery.py <已解出的 SETTING 資料夾或遊戲資料夾>
 """
@@ -58,10 +61,58 @@ def gives(node):
     return out
 
 
-def build_wuguan(items, stages):
+def parse_trigger(s):
+    """Trigger = 條件數, (代碼, 反向, 參數數, 參數…)…, 動作數, (代碼, 參數數, 參數…)…"""
+    x = s.split(','); i = 0
+    conds, acts = [], []
+    for _ in range(int(x[i])):
+        n = int(x[i + 3]); conds.append((int(x[i + 1]), x[i + 2] == 'True', [int(v) for v in x[i + 4:i + 4 + n]])); i += 3 + n
+    i += 1
+    for _ in range(int(x[i])):
+        n = int(x[i + 2]); acts.append((int(x[i + 1]), [int(v) for v in x[i + 3:i + 3 + n]])); i += 2 + n
+    return conds, acts
+
+
+def tree_dist(M, node, ticket):
+    """從對話節點算出「最後拿到哪個道具」的機率（只算有給道具的結局）"""
+    def run(n, ti):
+        T = [parse_trigger(M[n][k]) for k in sorted((k for k in M[n] if k.startswith('Trigger')), key=lambda k: int(k[7:]))]
+        if ti >= len(T): return {}
+        conds, acts = T[ti]
+        p = 1.0
+        for code, neg, ps in conds:
+            if code == 31: p *= 1.0 if (ps[0] == ticket) != neg else 0.0   # 只有那張券；其他道具當作沒有
+            elif code == 33: p *= ps[0] / 100
+            else: raise ValueError((n, code, ps))
+        out = {}
+        def add(d, w):
+            for k, v in d.items(): out[k] = out.get(k, 0) + v * w
+        if p > 0:
+            got = [(a[0], a[1]) for c, a in acts if c == 8 and a[0] != 23848]   # 23848 兌獎收據：先給再收，只是測背包空位
+            jump = next(((c, [t for t in a if t]) for c, a in acts if c in (6, 12)), None)
+            if got: add({got[-1]: 1}, p)
+            elif jump:
+                ts = jump[1] if jump[0] == 6 else jump[1][:1]
+                for t in ts: add(run(t, 0), p / len(ts))
+            else: add(run(n, ti + 1), p)
+        if p < 1: add(run(n, ti + 1), 1 - p)
+        return out
+    return run(node, 0)
+
+
+def build_shenbing(M, items, npcs):
+    out = []
+    for key, ticket, start in (('zhen', 26991, 20916), ('shen', 23791, 16582)):
+        d = tree_dist(M, start, ticket)
+        assert abs(sum(d.values()) - 1) < 1e-9, (key, sum(d.values()))
+        out.append({'key': key, 'ticket': [str(ticket), items.get(str(ticket))], 'npcs': npcs,
+                    'r': sorted([[str(i), items.get(str(i), str(i)), q, round(v * 100, 4)] for (i, q), v in d.items()], key=lambda r: -r[3])})
+    return out
+
+
+def build_wuguan(items, stages, box='29987', ticket='29971'):   # 預設：武冠兵甲驚奇箱
     js = (ROOT / 'data/item-contents.js').read_text(encoding='utf-8')
     C = json.loads(js[js.index('{'):js.rindex('}') + 1])
-    box = '29987'   # 武冠兵甲驚奇箱
     rates = lambda c: c.get('rates') or {}
     bags = []
     for b in C[box]['ids']:
@@ -75,7 +126,7 @@ def build_wuguan(items, stages):
     for nid in ('6399',):   # 小水泉（6857）只有身上有「聖誕禮物」時才會轉到侯利勇的摸彩對話，平常不能換
         loc = [[s['stageId'], s['stageName'], x['coordX'], x['coordY']] for s in stages for x in s.get('npcs', []) if str(x.get('id')) == nid]
         if loc: npcs.append({'npc': int(nid), 'n': next(x['name'] for s in stages for x in s.get('npcs', []) if str(x.get('id')) == nid), 'loc': loc})
-    return {'ticket': ['29971', items.get('29971')], 'box': [box, items.get(box)], 'npcs': npcs, 'bags': bags}
+    return {'ticket': [ticket, items.get(ticket)], 'box': [box, items.get(box)], 'npcs': npcs, 'bags': bags}
 
 
 def main(arg):
@@ -109,8 +160,12 @@ def main(arg):
                     'procs': n,
                     'r': sorted([[iid, items.get(iid, iid), qty, round(pr * 100, 4)] for (iid, qty), pr in total.items()], key=lambda r: -r[3])})
     wuguan = build_wuguan(items, stages)
-    (ROOT / 'data/lottery.json').write_text(json.dumps({'jiguan': out, 'wuguan': wuguan}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    chao = build_wuguan(items, stages, '28636', '28591')   # 超神兵摸彩寶箱 ← 超‧神兵摸彩券
+    shenbing = build_shenbing(M, items, wuguan['npcs'])
+    (ROOT / 'data/lottery.json').write_text(json.dumps({'jiguan': out, 'wuguan': wuguan, 'chao': chao, 'shenbing': shenbing}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print('武冠兵甲驚奇箱', len(wuguan['bags']), '種寶袋', round(sum(b[2] for b in wuguan['bags']), 3))
+    print('超神兵摸彩寶箱', len(chao['bags']), '種', round(sum(b[2] for b in chao['bags']), 3))
+    for b in shenbing: print(b['ticket'][1], len(b['r']), '項', round(sum(r[3] for r in b['r']), 3))
     for w in out:
         print(w['title'], w['loc'], len(w['r']), round(sum(r[3] for r in w['r']), 3))
 
