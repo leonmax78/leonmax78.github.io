@@ -74,7 +74,7 @@
     for(const [id, m] of mg){
       if(seen.has('m' + m.n)) continue; seen.add('m' + m.n);
       const nb = m.mo.filter(x => d.beast[x]).length;
-      out.push({ kind: 'effect', ek: 'magic', id, label: m.n, sub: `怪物技能・${m.k}${nb ? `・${nb} 隻封獸` : ''}・${m.mo.length} 隻怪物`, icon: m.ic });
+      out.push({ kind: 'effect', ek: 'magic', id, label: m.n, sub: `怪物技能・${m.k}${nb ? `・${nb} 隻封獸` : ''}${m.mo.length - nb ? `・${m.mo.length - nb} 隻怪物` : ''}`, icon: m.ic });
       if(out.length >= limit) break;
     }
     for(const [id, s] of Object.entries(d.status)){

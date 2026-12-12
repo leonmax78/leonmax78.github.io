@@ -969,10 +969,14 @@
       if(sk && q) skillRows = sk.skills.filter(x => norm(x.n).includes(q) || norm(x.tool?.[1]).includes(q)).sort((a, b) => (norm(b.n) === q) - (norm(a.n) === q)).slice(0, 12);
     }catch(e){}
     const skillSection = skillRows.length ? `<div class="qaAnswer" id="qaSecSkill"><h2>技能</h2><div class="qaLines">${skillRows.map(x => `<div class="qaLine"><span class="qaLineMain">${x.ic ? `<img class="qaSkillIcon" src="assets/test-media/skill-icons/${html(x.ic)}.webp" alt="" width="24" height="24" loading="lazy">` : ''}<button type="button" class="qaLink" data-qa-skill="${html(x.n)}">${html(x.n)}</button><small>${html(x.k)}・${html(x.t)}${x.lv ? '・Lv' + html(String(x.lv).replace(/（.*$/, '')) : ''}</small></span>${x.tool ? `<span class="qaLineGet">法器 <button type="button" class="qaLink" data-qa-preview-item="${html(x.tool[0])}">${html(x.tool[1])}</button></span>` : ''}</div>`).join('')}</div></div>` : '';
+    // V1044 怪物技能、狀態（十神詛咒 → 開視窗看哪些封獸會用）
+    let effRows = [];
+    try{ if(typeof window.ensureEffectsLoaded === 'function') await window.ensureEffectsLoaded(); effRows = await window.szoEffectRows(term, 10); }catch(e){}
+    const effSection = effRows.length ? `<div class="qaAnswer" id="qaSecEffect"><h2>怪物技能・狀態</h2><div class="qaLines">${effRows.map(r => `<div class="qaLine"><span class="qaLineMain">${r.icon ? `<img class="qaSkillIcon" src="assets/test-media/skill-icons/${html(r.icon)}.webp" alt="" width="24" height="24" loading="lazy">` : ''}<button type="button" class="qaLink" data-szo-open="${html(r.ek)}:${html(r.id)}">${html(r.label)}</button><small>${html(r.sub)}</small></span></div>`).join('')}</div><p class="muted">點名稱看效果說明與會用的封獸、怪物。</p></div>` : '';
     const getSection = getHtml ? `<div class="qaAnswer" id="qaSecGet"><h2>取得方式</h2>${getHtml}</div>` : '';
     const useSection = useHtml ? `<div class="qaAnswer" id="qaSecUse"><h2>用途</h2>${useHtml}</div>` : '';
     const mapSection = mapMatches.length ? `<div class="qaAnswer" id="qaSecMap"><h2>地圖</h2><div class="qaMapChips">${mapMatches.map(stage => mapChip(stage.stageName, '')).join('')}</div></div>` : '';
-    const hasAny = itemMatches.length || monsterMatches.length || mapMatches.length || npcRows.length || getCount || useCount || questRows.length || shopHasResult || skillRows.length;
+    const hasAny = itemMatches.length || monsterMatches.length || mapMatches.length || npcRows.length || getCount || useCount || questRows.length || shopHasResult || skillRows.length || effRows.length;
     if(!hasAny){
       // 打錯、少打或多打一個字：列出名稱最接近的道具、怪物、NPC、地圖
       const q = norm(term), near = [];
@@ -984,13 +988,13 @@
       }
       return near.length ? `<div class="empty">找不到「${html(term)}」。</div><div class="qaAlias">你是不是要找：${near.slice(0, 12).map(n => chip(n, `data-qa-search="${html(n)}"`)).join('')}</div>` : '<div class="empty">目前找不到符合的資料，可以換更短或更完整的關鍵字。</div>';
     }
-    const navList = [['qaSecItem','道具',itemMatches.length],['qaSecMonster','怪物',monsterMatches.length],['qaSecShop','商店商品',shopHasResult ? '有' : 0],['qaSecUse','用途',useCount],['qaSecGet','取得方式',getCount],['qaSecQuest','任務',questRows.length],['qaSecSkill','技能',skillRows.length],['qaSecNpc','NPC',npcRows.length],['qaSecMap','地圖',mapMatches.length]]
+    const navList = [['qaSecItem','道具',itemMatches.length],['qaSecMonster','怪物',monsterMatches.length],['qaSecShop','商店商品',shopHasResult ? '有' : 0],['qaSecUse','用途',useCount],['qaSecGet','取得方式',getCount],['qaSecQuest','任務',questRows.length],['qaSecSkill','技能',skillRows.length],['qaSecEffect','怪物技能・狀態',effRows.length],['qaSecNpc','NPC',npcRows.length],['qaSecMap','地圖',mapMatches.length]]
       .filter(x => x[2]);
     // V906：分頁顯示，一次只展開一類，避免幾百筆擠在同一頁
     const first = navList[0]?.[0] || '';
     const tabbed = navList.length > 1;
     const nav = navList.map(([id, label, n]) => `<button type="button" class="qaNavChip${tabbed && id === first ? ' active' : ''}" data-qa-tab="${id}">${label}<b>${n}</b></button>`).join('') + (tabbed ? '<button type="button" class="qaNavChip qaNavAll" data-qa-tab="all">全部展開</button>' : '');
-    const panes = [['qaSecItem', itemSection], ['qaSecMonster', monsterSection], ['qaSecShop', shopHasResult ? `<div id="qaSecShop">${shopHtml}</div>` : ''], ['qaSecUse', useSection], ['qaSecGet', getSection], ['qaSecQuest', questSection], ['qaSecSkill', skillSection], ['qaSecNpc', npcSection], ['qaSecMap', mapSection]]
+    const panes = [['qaSecItem', itemSection], ['qaSecMonster', monsterSection], ['qaSecShop', shopHasResult ? `<div id="qaSecShop">${shopHtml}</div>` : ''], ['qaSecUse', useSection], ['qaSecGet', getSection], ['qaSecQuest', questSection], ['qaSecSkill', skillSection], ['qaSecEffect', effSection], ['qaSecNpc', npcSection], ['qaSecMap', mapSection]]
       .filter(x => x[1]).map(([id, body]) => `<section class="qaPane${id === first ? ' qaOn' : ''}" data-qa-pane="${id}">${body}</section>`).join('');
     return `${aliasNote}<nav class="qaNav${tabbed ? ' qaTabs' : ''}">${nav}</nav><div class="qaPanes${tabbed ? ' qaTabbed' : ''}">${panes}</div>`;
   }
