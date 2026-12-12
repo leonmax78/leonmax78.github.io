@@ -154,6 +154,11 @@ async function ensureExchangePageLoaded(){
  return await loadScriptGroupOnce('page_exchange');
 }
 window.ensureExchangePageLoaded = ensureExchangePageLoaded;
+async function ensureEffectsLoaded(){
+ if(typeof window.renderEffectPreviewHTML==='function')return true;
+ return await loadScriptGroupOnce('features_effects');
+}
+window.ensureEffectsLoaded = ensureEffectsLoaded;
 async function ensureEventsPageLoaded(){
  if(typeof window.renderEventsPage==='function')return true;
  return await loadScriptGroupOnce('page_events');

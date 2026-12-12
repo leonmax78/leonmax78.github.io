@@ -136,6 +136,9 @@ window.SZO_SCRIPT_GROUPS = {
   "page_exchange": [
     "js/pages/exchange-page.js"
   ],
+  "features_effects": [
+    "js/features/effects-info.js"
+  ],
   "page_events": [
     "js/pages/events-page.js"
   ],

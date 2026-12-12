@@ -503,7 +503,9 @@ function clearItemSearchFilters(){
 function itemApprovedStatusHTML(it){
  if(itemRemovesStatus(it))return '';
  const ids=[...new Set(itemStatusEntries(it).filter(e=>!e.remove).map(e=>e.id))];
- return ids.map(id=>{
+ // V1043：每個狀態都可點開看效果說明（站長確認過的照舊直接列在下面）
+ const links=ids.filter(id=>statusName(id)).map(id=>`<button type="button" class="effStatusBtn" data-szo-open="status:${esc(id)}">${esc(statusName(id))} 效果說明 ›</button>`).join('');
+ return (links?`<div class="effStatusLinks">${links}</div>`:'')+ids.map(id=>{
   const entry=window.SZO_APPROVED_STATUS_DESCRIPTIONS?.[id];
   if(!entry)return '';
   return `<div class="itemStatusDescription" data-status-description="${esc(id)}">${ids.length>1?`<strong>${esc(entry.name)}</strong>`:''}${entry.lines.map(line=>`<div>${esc(line)}</div>`).join('')}</div>`;
