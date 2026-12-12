@@ -1,9 +1,12 @@
-"""機關工坊速成軸（慕容智四間工坊）抽獎清單 → data/jiguan_gacha.json
+"""兌換頁「抽獎」區 → data/lottery.json
+
+一、機關工坊速成軸（慕容智四間工坊）
 
 STGMSG 對話：速成軸成果節點 Trigger「6,N,節點…」= 隨機跳到 N 個製程之一（各 1/N）；
 每個製程依序檢查 Trigger「33,False,1,P,…」= P% 機率給該項，沒中就看下一行，最後一行是保底。
 所以第 k 行的實際機率 = P_k × Π(1 − P_前面)。每個結果節點第一行「給棄置的機關表殼再收回」只是檢查背包空位，不是附贈；真正的成品是最後一筆動作 8。
-用法：python3 tools/build_jiguan_gacha.py <已解出的 SETTING 資料夾或遊戲資料夾>
+二、武冠兵甲摸彩券：侯利勇／小水泉 1 張換 1 個「武冠兵甲驚奇箱」，箱子與 13 種寶袋的內容機率取自 data/item-contents.js（網站道具頁同一份）。
+用法：python3 tools/build_lottery.py <已解出的 SETTING 資料夾或遊戲資料夾>
 """
 import glob
 import json
@@ -55,6 +58,24 @@ def gives(node):
     return out
 
 
+def build_wuguan(items, stages):
+    js = (ROOT / 'data/item-contents.js').read_text(encoding='utf-8')
+    C = json.loads(js[js.index('{'):js.rindex('}') + 1])
+    box = '29987'   # 武冠兵甲驚奇箱
+    rates = lambda c: c.get('rates') or {}
+    bags = []
+    for b in C[box]['ids']:
+        c = C.get(b) or {}
+        bags.append([b, items.get(b, b), rates(C[box]).get(b, 0),
+                     sorted([[i, items.get(i, i), rates(c).get(i)] for i in c.get('ids', [])], key=lambda r: -(r[2] or 0))])
+    bags.sort(key=lambda r: r[2])
+    npcs = []
+    for nid in ('6399', '6857'):
+        loc = [[s['stageId'], s['stageName'], x['coordX'], x['coordY']] for s in stages for x in s.get('npcs', []) if str(x.get('id')) == nid]
+        if loc: npcs.append({'npc': int(nid), 'n': next(x['name'] for s in stages for x in s.get('npcs', []) if str(x.get('id')) == nid), 'loc': loc})
+    return {'ticket': ['29971', items.get('29971')], 'box': [box, items.get(box)], 'npcs': npcs, 'bags': bags}
+
+
 def main(arg):
     sd = setting_dir(arg)
     M = load_msgs(sd)
@@ -85,7 +106,9 @@ def main(arg):
         out.append({'npc': npc, 'n': '慕容智', 'title': title, 'loc': loc,
                     'procs': n,
                     'r': sorted([[iid, items.get(iid, iid), qty, round(pr * 100, 4)] for (iid, qty), pr in total.items()], key=lambda r: -r[3])})
-    (ROOT / 'data/jiguan_gacha.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    wuguan = build_wuguan(items, stages)
+    (ROOT / 'data/lottery.json').write_text(json.dumps({'jiguan': out, 'wuguan': wuguan}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    print('武冠兵甲驚奇箱', len(wuguan['bags']), '種寶袋', round(sum(b[2] for b in wuguan['bags']), 3))
     for w in out:
         print(w['title'], w['loc'], len(w['r']), round(sum(r[3] for r in w['r']), 3))
 

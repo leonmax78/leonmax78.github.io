@@ -6348,3 +6348,4 @@ html[data-szo-tone~="light"] :is(.questMat img,.exIcon img){background:#2a241d;b
 .questDropNote{display:block;color:var(--muted,#9fb0c0);font-size:12px;margin-top:2px}
 .exGacha .exRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .exPct{font-variant-numeric:tabular-nums;color:var(--danger,#e06c5f);white-space:nowrap}
+.exGachaBags .exCat summary{display:flex;align-items:center;justify-content:space-between;gap:8px}
