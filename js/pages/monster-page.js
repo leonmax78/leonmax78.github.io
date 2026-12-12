@@ -415,9 +415,9 @@ function beastDetailHTML(index){
  const stats=m?[['體魄',m.Con],['力量',m.Str],['智慧',m.Int],['靈敏',m.Dex]]:[];
  const speedLabels={1:'最慢',2:'次慢',3:'普通',4:'次快',5:'最快'};
  ability.push(['攻擊距離（原始值）',m?.AttackRange??'待補'],['攻擊速度',speedLabels[m?.Attack]||'待補'],['移動速度',speedLabels[m?.Move]||'待補']);
- const skills=m?[["技能1",monsterSkillText(m.Skill1)],["技能2",monsterSkillText(m.Skill2)],["技能3",monsterSkillText(m.Skill3)],["技能4",monsterSkillText(m.Skill4)]]:(row.skills||[]).map((skill,i)=>[`技能${i+1}`,skill]);
+ const skills=m?[["技能1",m.Skill1],["技能2",m.Skill2],["技能3",m.Skill3],["技能4",m.Skill4]]:(row.skills||[]).map((skill,i)=>[`技能${i+1}`,skill]);
  const capture=(row.captureLocations||[]).map((place,i)=>`<button type="button" class="collectTag collectMapTag" onclick="showBeastCaptureLocation(${Number(index)},${i})">${esc(place.stageName)}</button>`).join('');
- return `<section class="monsterCompact"><div class="assetPreviewPanel monsterPreviewPanel"><div class="assetArtPanel">${hero}<h1>${esc(row.name)}</h1><span class="beastTag">封獸 · ${esc(row.stars)}星甕</span></div><div class="assetInfoPanel"><div class="monsterPanel"><h3>怪物資料</h3>${monsterRowsHTML(basic,'monsterDataGrid')}</div>${lv?`<div class="monsterPanel beastLvPanel" data-lv="1"><h3>能力資訊<span class="beastLvTabs" role="tablist"><button type="button" role="tab" class="beastLvTab" data-beast-lv="1" aria-selected="true">Lv.1</button><button type="button" role="tab" class="beastLvTab" data-beast-lv="100" aria-selected="false">Lv.100</button></span></h3><div class="beastLvPane" data-pane="1">${monsterRowsHTML(ability,'monsterStatGrid')}</div><div class="beastLvPane" data-pane="100" hidden>${monsterRowsHTML(lv100(),'monsterStatGrid')}</div></div>`:`<div class="monsterPanel"><h3>能力資訊</h3>${monsterRowsHTML(ability,'monsterStatGrid')}</div>`}</div></div><div class="monsterGrid"><div class="monsterPanel"><h3>四圍</h3>${monsterRowsHTML(stats,'monsterStatGrid')}</div>${skills.some(item=>item[1])?`<div class="monsterPanel monsterSkillPanel"><h3>技能資訊</h3>${monsterRowsHTML(skills,'monsterSkillGrid')}</div>`:''}${capture?`<div class="monsterPanel beastCapturePanel"><h3>捕捉位置</h3><div class="beastCaptureLinks">${capture}</div></div>`:''}</div></section>`;
+ return `<section class="monsterCompact"><div class="assetPreviewPanel monsterPreviewPanel"><div class="assetArtPanel">${hero}<h1>${esc(row.name)}</h1><span class="beastTag">封獸 · ${esc(row.stars)}星甕</span></div><div class="assetInfoPanel"><div class="monsterPanel"><h3>怪物資料</h3>${monsterRowsHTML(basic,'monsterDataGrid')}</div>${lv?`<div class="monsterPanel beastLvPanel" data-lv="1"><h3>能力資訊<span class="beastLvTabs" role="tablist"><button type="button" role="tab" class="beastLvTab" data-beast-lv="1" aria-selected="true">Lv.1</button><button type="button" role="tab" class="beastLvTab" data-beast-lv="100" aria-selected="false">Lv.100</button></span></h3><div class="beastLvPane" data-pane="1">${monsterRowsHTML(ability,'monsterStatGrid')}</div><div class="beastLvPane" data-pane="100" hidden>${monsterRowsHTML(lv100(),'monsterStatGrid')}</div></div>`:`<div class="monsterPanel"><h3>能力資訊</h3>${monsterRowsHTML(ability,'monsterStatGrid')}</div>`}</div></div><div class="monsterGrid"><div class="monsterPanel"><h3>四圍</h3>${monsterRowsHTML(stats,'monsterStatGrid')}</div>${skills.some(item=>item[1])?`<div class="monsterPanel monsterSkillPanel"><h3>技能資訊</h3>${monsterSkillGridHTML(skills)}</div>`:''}${capture?`<div class="monsterPanel beastCapturePanel"><h3>捕捉位置</h3><div class="beastCaptureLinks">${capture}</div></div>`:''}</div></section>`;
 }
 
 async function showBeastCaptureLocation(index,locationIndex){
@@ -499,6 +499,13 @@ function monsterSkillText(v){
   const n=mg&&mg.Name?String(mg.Name).trim():'';
   return n||id;
  }).join('、');
+}
+
+// V1043：技能名稱可點，開技能說明視窗（js/features/effects-info.js）
+function monsterSkillGridHTML(rows){
+ const show=rows.filter(x=>x[1]!==''&&x[1]!==undefined&&x[1]!==null&&String(x[1]).trim()!=='0');
+ const cell=v=>{const raw=String(v).trim();if(!/^[\d,\s]+$/.test(raw))return esc(v);return raw.split(',').map(x=>x.trim()).filter(Boolean).map(id=>{const mg=magicIndex[id];return mg?`<button type="button" class="effSkillBtn" data-szo-open="magic:${esc(id)}" title="看技能說明">${esc(String(mg.Name||id).trim())}</button>`:esc(id);}).join('');};
+ return `<div class="kvGrid monsterSkillGrid">${show.map(([k,v])=>`<div class="kv" data-k="${esc(k)}"><div class="k">${esc(k)}</div><div class="v">${cell(v)}</div></div>`).join('')}</div>${show.length?'<p class="muted effSkillHint">點技能名稱看效果說明</p>':''}`;
 }
 
 function monsterMoneyText(m){
@@ -636,8 +643,8 @@ function showMonster(id,skipPush){
   ['抗定身',m.ParalysisRes],['抗毒',m.PosionRes],['抗盲目',m.BlindRes],['抗禁咒',m.SilentRes]
  ];
  const skills=[
-  ['技能1',monsterSkillText(m.Skill1)],['技能2',monsterSkillText(m.Skill2)],
-  ['技能3',monsterSkillText(m.Skill3)],['技能4',monsterSkillText(m.Skill4)]
+  ['技能1',m.Skill1],['技能2',m.Skill2],
+  ['技能3',m.Skill3],['技能4',m.Skill4]
  ];
  const defenseVisible=defense.some(x=>x[1]!==''&&x[1]!==undefined&&x[1]!==null&&String(x[1]).trim()!=='0');
  const skillVisible=skills.some(x=>x[1]!==''&&x[1]!==undefined&&x[1]!==null&&String(x[1]).trim()!=='0');
@@ -660,7 +667,7 @@ function showMonster(id,skipPush){
   </div>
   <div class="monsterGrid">
     ${defenseVisible?`<div class="monsterPanel"><h3>防禦資訊</h3>${monsterRowsHTML(defense,'monsterDefenseGrid')}${breakNote}</div>`:''}
-    ${skillVisible?`<div class="monsterPanel monsterSkillPanel"><h3>技能資訊</h3>${monsterRowsHTML(skills,'monsterSkillGrid')}</div>`:''}
+    ${skillVisible?`<div class="monsterPanel monsterSkillPanel"><h3>技能資訊</h3>${monsterSkillGridHTML(skills)}</div>`:''}
   </div>
  </section>`;
  closeDrawer();window.scrollTo({top:0,behavior:'smooth'});

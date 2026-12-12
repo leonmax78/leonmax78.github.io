@@ -82,6 +82,9 @@
     await ensureMonsterPageLoaded();if(!await ensureMonsterDataLoaded())throw Error('怪物資料載入失敗');if(!await ensureItemDataLoaded())throw Error('道具資料載入失敗');
     const m=monsters.find(row=>String(row.ID)===String(id));if(!m)throw Error('找不到這個怪物');
     html=`<div class="itemGroupedDetail"><h1>${esc(nameOf(m))}：掉落資料<small class="dropSortNote">機率低到高，稀有的在前</small></h1>${m.DropRevision&&window.monsterDropRevisionNote?`<p class="notice">${esc(window.monsterDropRevisionNote(m))}</p>`:''}<div class="detailPreviewDrops">${dropRowsSorted(monsterDropRows(m)).map(([itemId,name,rate])=>`<button type="button" data-item="${esc(itemId)}">${dropIconHTML(itemId,name)}<span class="dropText"><span>${esc(name)}</span><small>${esc(rate)}</small></span></button>`).join('')||'<p>沒有掉落資料</p>'}</div></div>`;
+   }else if(kind==='magic'||kind==='status'){
+    await ensureEffectsLoaded();
+    html=await window.renderEffectPreviewHTML(kind,id);
    }else if(kind==='npc'){
     await ensureMapPageLoaded();
     html=await window.renderNpcPreviewHTML(id);
@@ -124,7 +127,7 @@
    if(kind==='npcshop'){const [sid,nid]=String(id).split(':');actions.innerHTML=`<button type="button" data-preview-open="npc" data-id="${esc(id)}">NPC 對話</button><button type="button" data-preview-npcshop-full="${esc(sid)}:${esc(nid)}">前往商店頁</button>`;}
    else if(kind==='npc'){actions.innerHTML=((await window.npcPreviewHasShop(id))?`<button type="button" data-preview-open="npcshop" data-id="${esc(id)}">看商店</button>`:'')+(String(id).startsWith(':')?'':`<button type="button" data-preview-npc-map="${esc(id)}">地圖位置</button>`);}
    else if(kind==='quest')actions.innerHTML='<button type="button" data-preview-quest-page>前往任務查詢頁</button>';
-   else if(['collect','shops','beast','monster-drops'].includes(kind))actions.replaceChildren();
+   else if(['collect','shops','beast','monster-drops','magic','status'].includes(kind))actions.replaceChildren();
    // V936 圖卡：視窗也能直接做（怪物、怪物掉落、有內容物的寶箱／錦囊）
    const cardKind=kind==='monster'||kind==='monster-drops'?'monster':kind==='beast'?'beast':kind==='item'&&window.SZO_ITEM_CONTENTS?.[String(id)]?'box':'';
    // V937 這隻怪物也是封獸的話，直接開封獸資料（封獸區比較完整）

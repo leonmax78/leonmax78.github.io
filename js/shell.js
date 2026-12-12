@@ -463,7 +463,7 @@ try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null')
 (function(){
   // V915：站長決定拿掉輸入時的下拉建議，直接按「搜尋」或 Enter 看完整結果（含任務、取得、用途）
   if(true) return;
-  const LIMIT = { item: 5, monster: 5, map: 3, npc: 4, quest: 4, skill: 3, talk: 4 };
+  const LIMIT = { item: 5, monster: 5, map: 3, npc: 4, quest: 4, skill: 3, effect: 4, talk: 4 };
   let talkIndex = null, iconIndex = null, dismissed = false;
   // V790: thumbnails — item icons / monster portraits by ID, line icons for the other groups
   const SVG = {
@@ -471,6 +471,7 @@ try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null')
     npc: '<circle cx="12" cy="8" r="3.4"/><path d="M5 20c.8-3.8 3.6-5.8 7-5.8s6.2 2 7 5.8"/>',
     quest: '<path d="M7 3h8l3 3v15H7z"/><path d="M10 10h5M10 14h5M10 18h3"/>',
     skill: '<path d="M13 2 5 14h6l-1 8 8-12h-6z"/>',
+    effect: '<path d="M13 2 5 14h6l-1 8 8-12h-6z"/>',
     talk: '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
     item: '<path d="M5 8h14v12H5z"/><path d="M9 8V5h6v3"/>',
     monster: '<path d="M5 19c0-6 3-10 7-10s7 4 7 10"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/><path d="M7 9 5 4l4 3M17 9l2-5-4 3"/>'
@@ -488,7 +489,7 @@ try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null')
     try{
       if(r.kind === 'item' && media && icons?.items?.[r.id]) src = media.itemIconSrc({ ID: r.id, Icon: icons.items[r.id], Type: r.type });
       else if(r.kind === 'monster' && media) src = media.monsterPortraitSrc({ ID: r.id, Pic: icons?.monsters?.[r.id] || '' });
-      else if(r.kind === 'skill' && r.icon) src = `assets/test-media/skill-icons/${r.icon}.webp`;
+      else if((r.kind === 'skill' || r.kind === 'effect') && r.icon) src = `assets/test-media/skill-icons/${r.icon}.webp`;
     }catch(e){}
     return src ? `<span class="gsIco gsImg"><img src="${esc(src)}" alt="" loading="lazy" onerror="this.parentNode.innerHTML=''"></span>` : `<span class="gsIco gsGlyph gs-${r.kind}">${glyph(r.kind)}</span>`;
   }
@@ -592,11 +593,13 @@ try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null')
       const seenSkill = new Set();
       for(const x of hits){ if(seenSkill.has(x.n)) continue; seenSkill.add(x.n); out.push({ kind: 'skill', label: x.n, sub: `${x.k}・${x.t}${x.lv ? '・Lv' + String(x.lv).replace(/（.*$/, '') : ''}`, icon: x.ic }); if(seenSkill.size >= LIMIT.skill) break; }
     }catch(e){}
+    // V1043 怪物技能、狀態（十神詛咒 → 哪些封獸會用）
+    try{ if(typeof window.ensureEffectsLoaded === 'function') await window.ensureEffectsLoaded(); out.push(...await window.szoEffectRows(raw, LIMIT.effect)); }catch(e){}
     try{ out.push(...await window.szoItemTalkRows(raw, LIMIT.talk)); }catch(e){}
-    const ORDER = ['item', 'monster', 'npc', 'map', 'quest', 'skill', 'talk'];
+    const ORDER = ['item', 'monster', 'npc', 'map', 'quest', 'skill', 'effect', 'talk'];
     return out.map((r, i) => [r, i]).sort((a, b) => ORDER.indexOf(a[0].kind) - ORDER.indexOf(b[0].kind) || a[1] - b[1]).map(x => x[0]);
   }
-  const KIND = { item: '道具', monster: '怪物', map: '地圖', npc: 'NPC', quest: '任務', skill: '技能', talk: '兌換・任務對話' };
+  const KIND = { item: '道具', monster: '怪物', map: '地圖', npc: 'NPC', quest: '任務', skill: '技能', effect: '怪物技能・狀態', talk: '兌換・任務對話' };
   function render(raw){
     const el = box(); if(!el) return;
     if(!rows.length){ el.hidden = true; el.innerHTML = ''; return; }
@@ -639,6 +642,7 @@ try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null')
       else if(r.kind === 'map'){ if(window.ensureMapPageLoaded) await window.ensureMapPageLoaded(); if(window.openMapSearchLocation) await window.openMapSearchLocation(r.label, r.query || '', r.npcId); }
       else if(r.kind === 'skill'){ if(window.ensureSkillPageLoaded) await window.ensureSkillPageLoaded(); if(window.openSkillSearch) await window.openSkillSearch(r.label); }
       else if(r.kind === 'quest'){ if(P) return P.open('quest', r.id); }
+      else if(r.kind === 'effect'){ if(P) return P.open(r.ek, r.id); }
       else if(r.kind === 'talk'){ if(P) return P.open('npc', r.key); }
       else if(r.kind === 'npc'){
         if(P) return P.open(r.shop ? 'npcshop' : 'npc', r.stageId + ':' + r.id);
