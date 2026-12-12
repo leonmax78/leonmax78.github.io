@@ -50,10 +50,12 @@
   dialog.innerHTML='<header class="detailPreviewBar"><button type="button" data-preview-back aria-label="返回上一個預覽" title="返回上一個預覽">←</button><strong>資料預覽</strong><button type="button" data-preview-close aria-label="關閉預覽" title="關閉預覽">×</button></header><div class="detailPreviewBody"></div><footer class="detailPreviewActions"></footer>';
   document.body.appendChild(dialog);
   window.SZO_FLOATING.enhance(dialog);
-  dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
+  // V1045：從封獸／怪物／道具視窗點開的技能、狀態說明，按 × 回到上一個視窗（不是整個關掉）
+  const backOrClose=()=>{const cur=trail[trail.length-1];if(trail.length>1&&cur&&(cur.kind==='magic'||cur.kind==='status')){trail.pop();const prev=trail.pop();open(prev.kind,prev.id,false,prev.highlightItemId);}else close();};
+  dialog.addEventListener('cancel',e=>{e.preventDefault();backOrClose();});
   dialog.addEventListener('click',e=>{
    if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();}
-   if(e.target.closest('[data-preview-close]'))close();
+   if(e.target.closest('[data-preview-close]'))backOrClose();
    if(e.target.closest('[data-preview-back]')&&trail.length>1){trail.pop();const prev=trail.pop();open(prev.kind,prev.id,false,prev.highlightItemId);}
    const action=e.target.closest('[data-preview-full]');if(action)full(action.dataset.previewFull,action.dataset.id);
    const sub=e.target.closest('[data-preview-open]');if(sub)open(sub.dataset.previewOpen,sub.dataset.id);
