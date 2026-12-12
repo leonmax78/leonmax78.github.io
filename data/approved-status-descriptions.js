@@ -199,5 +199,20 @@ window.SZO_APPROVED_STATUS_DESCRIPTIONS={
       "Param2": "50"
     },
     "reviewedAt": "2026-12-12T07:27:00.000Z"
+  },
+  "168": {
+    "name": "裝備破壞",
+    "lines": [
+      "高機率隨機破壞對手其中一件裝備的耐久度 50%"
+    ],
+    "source": {
+      "ID": "168",
+      "Group": "45",
+      "Order": "1",
+      "Name": "裝備破壞",
+      "Param1": "50",
+      "Param2": "50"
+    },
+    "reviewedAt": "2026-12-12T07:28:00.000Z"
   }
 };
