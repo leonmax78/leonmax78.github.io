@@ -183,5 +183,21 @@ window.SZO_APPROVED_STATUS_DESCRIPTIONS={
       "Param2": "65"
     },
     "reviewedAt": "2026-10-10T02:02:56.781Z"
+  },
+  "105": {
+    "name": "武器枷鎖",
+    "lines": [
+      "武器傷害 -50%",
+      "術攻 -50%"
+    ],
+    "source": {
+      "ID": "105",
+      "Group": "40",
+      "Order": "1",
+      "Name": "武器枷鎖",
+      "Param1": "50",
+      "Param2": "50"
+    },
+    "reviewedAt": "2026-12-12T07:27:00.000Z"
   }
 };
