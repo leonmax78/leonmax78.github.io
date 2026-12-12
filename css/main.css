@@ -6346,3 +6346,5 @@ html[data-szo-tone~="light"] :is(.questMat img,.exIcon img){background:#2a241d;b
 .questDrops li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
 .questDropPct{font-weight:700;color:var(--danger,#e06c5f);margin-right:2px}
 .questDropNote{display:block;color:var(--muted,#9fb0c0);font-size:12px;margin-top:2px}
+.exGacha .exRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.exPct{font-variant-numeric:tabular-nums;color:var(--danger,#e06c5f);white-space:nowrap}
