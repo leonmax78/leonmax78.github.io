@@ -330,7 +330,7 @@
   }
   window.renderExchangePage = renderExchangePage;
   // open the page already searched (item 取得方式 / global search)
-  // V1040：本期活動頁直接開某個限時兌換
+  // V1040：活動與加倍頁直接開某個限時兌換
   window.openExchangeTab = async tab => { state.query = ''; state.tab = tab; state.map = ''; state.pick = ''; state.more = 0; if(typeof setView === 'function') await setView('exchange'); else await renderExchangePage(); };
   window.openExchangeSearch = async q => { state.query = String(q || '').trim(); state.more = 0; if(typeof setView === 'function') await setView('exchange'); else await renderExchangePage(); };
 

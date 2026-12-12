@@ -1,4 +1,4 @@
-// V1040 本期活動：最上面是常駐的每週加倍時段，下面是官方公告的本期活動（data/events.json，手動整理），
+// V1040 活動與加倍：最上面是常駐的每週加倍時段，下面是官方公告的本期活動（data/events.json，手動整理），
 // 每月迷你活動的任務流程也放這裡（任務資料仍在 data/quests.json，任務查詢頁不再顯示）。
 (function(){
   const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -72,9 +72,9 @@
     const today = twNow().date;
     const live = (data.events || []).filter(e => !e.to || today <= e.to).sort((a, b) => (a.to || '9').localeCompare(b.to || '9'));
     reader.innerHTML = `<section class="questPage evPage">
-      <div class="questHero"><h1>本期活動</h1><p class="muted">每週固定的經驗、掉寶加倍時段，以及官方公告中正在進行的活動。時間皆為台灣時間。</p></div>
+      <div class="questHero"><h1>活動與加倍</h1><p class="muted">每週固定的經驗、掉寶加倍時段，以及官方公告中正在進行的活動。時間皆為台灣時間。</p></div>
       ${weeklyHTML(data.weekly || [])}
-      <section class="evBlock"><h2>本期活動</h2>${live.length ? `<div class="evCards">${live.map(e => eventHTML(e, data)).join('')}</div>` : '<p class="muted">目前沒有整理到進行中的活動。</p>'}
+      <section class="evBlock"><h2>進行中的活動</h2>${live.length ? `<div class="evCards">${live.map(e => eventHTML(e, data)).join('')}</div>` : '<p class="muted">目前沒有整理到進行中的活動。</p>'}
       <p class="evFoot muted">內容整理自官方公告（最後整理 ${esc(data.updated || '')}），活動結束後自動移除；實際以官方公告為準。</p></section></section>`;
   }
   window.renderEventsPage = renderEventsPage;

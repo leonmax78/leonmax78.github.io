@@ -20,7 +20,7 @@
       // V1029：任務道具掉落機率（地圖事件的隨機條件，tools/build_quest_drop_rates.py）
       const drops = fetch('data/quest_drop_rates.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       dataPromise = fetch('data/quests.json?v=' + v, { cache: 'force-cache' }).then(r => { if(!r.ok) throw Error('任務資料載入失敗'); return r.json(); })
-        // V1040：每月迷你活動改放「本期活動」頁，任務查詢不再列
+        // V1040：每月迷你活動改放「活動與加倍」頁，任務查詢不再列
         .then(async d => { d.quests = d.quests.filter(q => q.c !== '迷你任務'); d.cats = (d.cats || []).filter(c => c !== '迷你任務'); if(d.groups) delete d.groups['迷你任務']; d.byId = new Map(d.quests.map(q => [q.i, q])); d.starts = await starts; d.hints = await hints; d.drops = await drops; const sj = await simple; d.simple = sj.s || sj; d.simpleMo = sj.mo || {}; d.simpleAll = sj.all || {}; return d; })
         .catch(e => { dataPromise = null; throw e; });
     }

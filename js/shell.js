@@ -64,7 +64,7 @@ try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null')
         <button class="navBtn sub" data-view="shop">商店販賣資訊 <span>›</span></button>
         <button class="navBtn sub" data-view="mall">神州商城 <span>›</span></button>
       </div>
-      <button class="navBtn major" data-view="events"><i class="navIco" aria-hidden="true">📅</i><em class="navTxt"><b>本期活動</b><small>加倍時段、官方活動、每月迷你活動</small></em><span>›</span></button>
+      <button class="navBtn major" data-view="events"><i class="navIco" aria-hidden="true">📅</i><em class="navTxt"><b>活動與加倍</b><small>每週加倍時段、官方活動、每月迷你活動</small></em><span>›</span></button>
       <div class="navSection">工具與資訊</div>
       <button class="navBtn major" data-view="updates"><i class="navIco" aria-hidden="true">📰</i><em class="navTxt"><b>每週更新歷程</b><small>改版內容與掉落變動</small></em><span>›</span></button>
       <!-- The editor stays separate from item search and loads only when opened. -->
