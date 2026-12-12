@@ -214,5 +214,20 @@ window.SZO_APPROVED_STATUS_DESCRIPTIONS={
       "Param2": "50"
     },
     "reviewedAt": "2026-12-12T07:28:00.000Z"
+  },
+  "13": {
+    "name": "回精",
+    "lines": [
+      "每 10 秒恢復 3 點精力"
+    ],
+    "source": {
+      "ID": "13",
+      "Group": "4",
+      "Order": "2",
+      "Name": "回精",
+      "Param1": "10",
+      "Param2": "3"
+    },
+    "reviewedAt": "2026-12-12T08:06:00.000Z"
   }
 };

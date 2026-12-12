@@ -59,11 +59,13 @@ def guess(s):
         if num[1] > 0: return [f'每 {num[0]} 秒恢復一次生命（強度 {num[1]}）', '免疫毒素']
         if i == '154': return [f'每 {num[0]} 秒持續損失生命（參數 {-num[1]}）']
         return [f'每 {num[0]} 秒受到一次毒性傷害（毒性等級 {-num[1]}，等級越高扣越多）']
+    # 站長確認回精（10,3）＝每 10 秒回 3 點精力 → 同類回血、回精照「每 X 秒回 Y 點」
+    every = lambda x: f'每 {x} 秒' if x > 1 else '每秒'
     if g in ('3', '7'):
-        return [f'每 {num[0]} 秒恢復一次生命（強度 {num[1]}）' if num[0] > 1 else f'每秒恢復生命（強度 {num[1]}）']
+        return [f'{every(num[0])}恢復 {num[1]} 點生命']
     if g == '4':
-        if num[1] < 0: return [f'每 {num[0]} 秒損失精力（強度 {-num[1]}）']
-        return [f'每 {num[0]} 秒恢復一次精力（強度 {num[1]}）' if num[0] > 1 else f'每秒恢復精力（強度 {num[1]}）']
+        if num[1] < 0: return [f'{every(num[0])}損失 {-num[1]} 點精力']
+        return [f'{every(num[0])}恢復 {num[1]} 點精力']
     if g in ('5', '23', '27'):
         out = []
         if len(num) >= 2:
