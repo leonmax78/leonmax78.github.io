@@ -20,7 +20,8 @@
       // V1029：任務道具掉落機率（地圖事件的隨機條件，tools/build_quest_drop_rates.py）
       const drops = fetch('data/quest_drop_rates.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       dataPromise = fetch('data/quests.json?v=' + v, { cache: 'force-cache' }).then(r => { if(!r.ok) throw Error('任務資料載入失敗'); return r.json(); })
-        .then(async d => { d.byId = new Map(d.quests.map(q => [q.i, q])); d.starts = await starts; d.hints = await hints; d.drops = await drops; const sj = await simple; d.simple = sj.s || sj; d.simpleMo = sj.mo || {}; d.simpleAll = sj.all || {}; return d; })
+        // V1040：每月迷你活動改放「本期活動」頁，任務查詢不再列
+        .then(async d => { d.quests = d.quests.filter(q => q.c !== '迷你任務'); d.cats = (d.cats || []).filter(c => c !== '迷你任務'); if(d.groups) delete d.groups['迷你任務']; d.byId = new Map(d.quests.map(q => [q.i, q])); d.starts = await starts; d.hints = await hints; d.drops = await drops; const sj = await simple; d.simple = sj.s || sj; d.simpleMo = sj.mo || {}; d.simpleAll = sj.all || {}; return d; })
         .catch(e => { dataPromise = null; throw e; });
     }
     return dataPromise;
@@ -373,7 +374,7 @@
     if(!lines) return '';
     return `<div class="questGroupNote"><b>開始前請先確認</b><ul>${lines.map(l => `<li>${noteLineHTML(l)}</li>`).join('')}</ul></div>`;
   }
-  const CAT_ORDER = ['資料片任務','一般任務','迷你任務','職業任務','轉職任務','聯動任務','新手任務'];
+  const CAT_ORDER = ['資料片任務','一般任務','職業任務','轉職任務','聯動任務','新手任務'];
   // V792: 主線所需道具一覽 (data/quest_main_mats.json, tools/build_main_quest_mats.py)
   let matsPromise = null;
   function loadMainMats(){
