@@ -68,9 +68,11 @@ def build_wuguan(items, stages):
         c = C.get(b) or {}
         bags.append([b, items.get(b, b), rates(C[box]).get(b, 0),
                      sorted([[i, items.get(i, i), rates(c).get(i)] for i in c.get('ids', [])], key=lambda r: -(r[2] or 0))])
-    bags.sort(key=lambda r: r[2])
+    # 站長：五行（金木水火土）在前，接著照地支（子丑寅卯辰巳午未申酉戌亥）排；遊戲裡「未」寫成「末」
+    ORDER = '金木水火土子丑寅卯辰巳午未申酉戌亥'
+    bags.sort(key=lambda r: ORDER.find(r[1][-1].replace('末', '未')) if r[1][-1].replace('末', '未') in ORDER else 99)
     npcs = []
-    for nid in ('6399', '6857'):
+    for nid in ('6399',):   # 小水泉（6857）只有身上有「聖誕禮物」時才會轉到侯利勇的摸彩對話，平常不能換
         loc = [[s['stageId'], s['stageName'], x['coordX'], x['coordY']] for s in stages for x in s.get('npcs', []) if str(x.get('id')) == nid]
         if loc: npcs.append({'npc': int(nid), 'n': next(x['name'] for s in stages for x in s.get('npcs', []) if str(x.get('id')) == nid), 'loc': loc})
     return {'ticket': ['29971', items.get('29971')], 'box': [box, items.get(box)], 'npcs': npcs, 'bags': bags}

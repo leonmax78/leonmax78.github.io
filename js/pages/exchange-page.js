@@ -269,7 +269,12 @@
       const hit = data.rows.filter(r => !r.dup && (r.m.some(x => norm(x[0]).includes(q)) || r.r.some(x => norm(x[0]).includes(q)) || norm(data.npcs[r.p].n).includes(q)));
       body = `<p class="questCount">「${esc(state.query)}」找到 ${hit.length} 筆 <button type="button" class="ghost" data-ex-clear>清除搜尋</button></p>${blocksHTML(data, hit, true)}`;
     }else if(state.tab === JIGUAN_TAB){
-      body = jiguanHTML((data.lottery || {}).jiguan || []);
+      // V1037：四間工坊各一張地圖，用地圖分頁切換，不要一路排下去
+      const ws = (data.lottery || {}).jiguan || [];
+      const mapName = w => (w.loc[0] || [])[1] || w.title;
+      if(!ws.some(w => mapName(w) === state.map)) state.map = ws[0] ? mapName(ws[0]) : '';
+      mapChips = `<div class="exChipRow"><span class="exChipLabel">地圖</span><div class="questGroups exMaps">${ws.map(w => `<button type="button" class="${mapName(w) === state.map ? 'active' : ''}" data-ex-map="${esc(mapName(w))}">${esc(mapName(w))}<b>${w.r.length}</b></button>`).join('')}</div></div>`;
+      body = jiguanHTML(ws.filter(w => mapName(w) === state.map));
     }else if(state.tab === WUGUAN_TAB){
       body = wuguanHTML((data.lottery || {}).wuguan);
     }else if(state.tab === MATS_TAB){
@@ -305,8 +310,8 @@
       <div class="questHero"><h1>兌換、拆解、升階查詢</h1><p class="muted">什麼東西找誰換什麼。點道具看資料，點地點看 NPC 對話與地圖位置。</p>
         <input id="exSearch" class="questSearch" type="search" placeholder="搜尋道具或 NPC（例如：皇龍虹鉻、藥煉之菁、敖姬）" value="${esc(state.query)}"></div>
       <div data-ex-results></div></section>`;
-    reader.querySelector('[data-ex-results]').innerHTML = `${q ? '' : `<div class="exTop"><label class="exVerPick${state.tab === MATS_TAB ? ' active' : ''}"><span>${esc(MATS_LABEL)}</span><select id="exMatSel" aria-label="選擇材料"><option value="">選擇材料…</option>${matCounts.map(([m, n]) => `<option value="${esc(m)}" ${state.tab === MATS_TAB && m === state.pick ? 'selected' : ''}>${esc(matLabel(m))}（${n}）</option>`).join('')}</select></label><label class="exVerPick${state.tab !== MATS_TAB && !isLot(state.tab) ? ' active' : ''}"><span>依資料片</span><select id="exVerSel" aria-label="選擇資料片"><option value="">選擇資料片…</option>${data.vers.map(v => `<option value="${esc(v)}" ${v === state.tab ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label><label class="exVerPick${isLot(state.tab) ? ' active' : ''}"><span>抽獎</span><select id="exLotSel" aria-label="選擇抽獎"><option value="">選擇抽獎…</option>${LOTTERY.map(([k, label]) => `<option value="${k}" ${k === state.tab ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label>${(data.limits || []).map(L => `<button type="button" class="exLimitBtn${state.tab === L.ver ? ' active' : ''}" data-ex-limited="${esc(L.ver)}">${esc(L.label || L.ver)}</button>`).join('')}</div>
-      ${state.tab === MATS_TAB || isLot(state.tab) ? '' : limit ? (subTabs ? `<div class="exChips">${subTabs}</div>` : '') : `<div class="exChips">${mapChips}<div class="exChipRow"><span class="exChipLabel">NPC</span><div class="questGroups exNpcChips">${chips}</div></div></div>`}`}
+    reader.querySelector('[data-ex-results]').innerHTML = `${q ? '' : `<div class="exTop"><label class="exVerPick${state.tab === MATS_TAB ? ' active' : ''}"><span>${esc(MATS_LABEL)}</span><select id="exMatSel" aria-label="選擇材料"><option value="">選擇材料…</option>${matCounts.map(([m, n]) => `<option value="${esc(m)}" ${state.tab === MATS_TAB && m === state.pick ? 'selected' : ''}>${esc(matLabel(m))}（${n}）</option>`).join('')}</select></label><label class="exVerPick${state.tab !== MATS_TAB && !isLot(state.tab) ? ' active' : ''}"><span>依資料片</span><select id="exVerSel" aria-label="選擇資料片"><option value="">選擇資料片…</option>${data.vers.map(v => `<option value="${esc(v)}" ${v === state.tab ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label><label class="exVerPick${isLot(state.tab) ? ' active' : ''}"><span>常用抽獎</span><select id="exLotSel" aria-label="選擇抽獎"><option value="">選擇抽獎…</option>${LOTTERY.map(([k, label]) => `<option value="${k}" ${k === state.tab ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label>${(data.limits || []).map(L => `<button type="button" class="exLimitBtn${state.tab === L.ver ? ' active' : ''}" data-ex-limited="${esc(L.ver)}">${esc(L.label || L.ver)}</button>`).join('')}</div>
+      ${state.tab === JIGUAN_TAB ? `<div class="exChips">${mapChips}</div>` : state.tab === MATS_TAB || isLot(state.tab) ? '' : limit ? (subTabs ? `<div class="exChips">${subTabs}</div>` : '') : `<div class="exChips">${mapChips}<div class="exChipRow"><span class="exChipLabel">NPC</span><div class="questGroups exNpcChips">${chips}</div></div></div>`}`}
       ${!q && limit ? `<p class="exLimitNote">${esc(limit.note || '')}</p>` : ''}<div class="exList">${body}</div>`;
     fillExIcons(reader);
   }
@@ -320,7 +325,7 @@
     if(!w) return '';
     const pct = x => x == null ? '' : `<b class="exPct">${+(+x).toFixed(3)}%</b>`;
     const places = w.npcs.map(n => `<section class="exNpc"><header><h3>${esc(n.n)}</h3><div class="exPlaces">${n.loc.map(([sid, stage, x, y]) => `<button type="button" class="exPlace" data-ex-npc="${sid}:${n.npc}" title="看 NPC 對話與地圖位置">${esc(stage)} <small>(${x}, ${y})</small></button>`).join('')}</div></header></section>`).join('');
-    return `<p class="muted exHint">拿 ${item([w.ticket[1], 1, w.ticket[0]])} 找侯利勇或小水泉，1 張換 1 個 ${item([w.box[1], 1, w.box[0]])}（也可一次 5 張換 5 個）。開箱得到下列寶袋之一，點寶袋看裡面每樣東西的機率。</p>${places}
+    return `<p class="muted exHint">拿 ${item([w.ticket[1], 1, w.ticket[0]])} 找侯利勇，1 張換 1 個 ${item([w.box[1], 1, w.box[0]])}（也可一次 5 張換 5 個）。開箱得到下列寶袋之一，點寶袋看裡面每樣東西的機率。</p>${places}
       <section class="exNpc"><header><h3>${esc(w.box[1])}</h3></header><div class="exGachaBags">${w.bags.map(([id, name, p, inner]) => `<details class="exCat"><summary><span>${item([name, 1, id])}</span>${pct(p)}</summary><ul class="exRows exGacha">${inner.map(([iid, iname, ip]) => `<li class="exRow"><span class="exGet">${item([iname, 1, iid])}</span>${pct(ip)}</li>`).join('')}</ul></details>`).join('')}</div></section>`;
   }
   window.renderExchangePage = renderExchangePage;
