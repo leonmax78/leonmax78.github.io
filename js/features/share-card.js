@@ -2,7 +2,17 @@
 // 全部在瀏覽器用 canvas 畫，不經伺服器；機率照網站資料原樣顯示（不四捨五入，只去掉尾端的 0）。
 (function(){
   const W = 540, S = 2, PAD = 24, MAX_ROWS = 20;
-  const C = { gold: '#d8bd84', goldLine: 'rgba(201,168,92,.45)', text: '#e9eef5', white: '#ffffff', muted: '#9fb0c0', dim: '#7f90a3', rate: '#ffe08a' };
+  // V1038：圖卡配色跟著網站主題（淺色主題＝宣紙底、深色字，不用金色字；道具圖示仍放深色底）
+  const DARK = { gold: '#d8bd84', goldLine: 'rgba(201,168,92,.45)', text: '#e9eef5', white: '#ffffff', muted: '#9fb0c0', dim: '#7f90a3', rate: '#ffe08a',
+    bg: ['#1d2b44', '#0f1828', '#0b1220'], capBg: ['#24211c', '#100f0d'], capFlat: '#14130f', heroBg: 'rgba(0,0,0,.33)', heroLine: 'rgba(201,168,92,.35)',
+    chipBg: 'rgba(201,168,92,.14)', chipText: '#f1dcae', panel: 'rgba(255,255,255,.04)', line: 'rgba(255,255,255,.08)', row1: 'rgba(255,255,255,.05)', row2: 'rgba(255,255,255,.025)',
+    skillBg: 'rgba(126,200,255,.10)', skillLine: 'rgba(126,200,255,.35)', skillText: '#cfe8ff', bar: ['#c9a85c', '#ffe08a'], iconBg: null };
+  const LIGHT = { gold: '#9b2d20', goldLine: 'rgba(110,80,40,.35)', text: '#2b2116', white: '#1f160c', muted: '#6b5a46', dim: '#857259', rate: '#a3261b',
+    bg: ['#fbf7ee', '#f4ecdb', '#ede2ca'], capBg: ['#fbf7ee', '#efe5cf'], capFlat: '#f6efe0', heroBg: '#2a241d', heroLine: 'rgba(110,80,40,.35)',
+    chipBg: 'rgba(155,45,32,.08)', chipText: '#7a2a1c', panel: 'rgba(80,55,20,.05)', line: 'rgba(80,55,20,.16)', row1: 'rgba(80,55,20,.07)', row2: 'rgba(80,55,20,.03)',
+    skillBg: 'rgba(47,111,94,.10)', skillLine: 'rgba(47,111,94,.35)', skillText: '#2f6f5e', bar: ['#c46a4f', '#a3261b'], iconBg: '#2a241d' };
+  const C = Object.assign({}, DARK);
+  const applyTheme = () => Object.assign(C, document.documentElement.matches('[data-szo-tone~="light"]') ? LIGHT : DARK);
   const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC",sans-serif';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const num = v => { const n = Number(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : null; };
@@ -66,6 +76,7 @@
 
   // ---- 版面：先算高度，再畫 ----
   async function render(card){
+    applyTheme();
     const heroBox = 96, rowH = 42;
     const rows = card.rows || [];
     const shown = rows.slice(0, MAX_ROWS);
@@ -93,7 +104,7 @@
     const ctx = canvas.getContext('2d');
     ctx.scale(S, S);
     const g = ctx.createRadialGradient(W / 2, 0, 10, W / 2, 0, H);
-    g.addColorStop(0, '#1d2b44'); g.addColorStop(.55, '#0f1828'); g.addColorStop(1, '#0b1220');
+    g.addColorStop(0, C.bg[0]); g.addColorStop(.55, C.bg[1]); g.addColorStop(1, C.bg[2]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = C.goldLine; ctx.lineWidth = 1; rr(ctx, 10.5, 10.5, W - 21, H - 21, 14); ctx.stroke();
 
@@ -103,8 +114,8 @@
     ctx.fillStyle = C.gold; ctx.font = font(13, 600); ctx.fillText(card.kicker.split('').join(' '), PAD, y);
     y += 28;
     // 頭像框
-    ctx.fillStyle = 'rgba(0,0,0,.33)'; rr(ctx, PAD, y, heroBox, heroBox, 14); ctx.fill();
-    ctx.strokeStyle = 'rgba(201,168,92,.35)'; ctx.stroke();
+    ctx.fillStyle = C.heroBg; rr(ctx, PAD, y, heroBox, heroBox, 14); ctx.fill();
+    ctx.strokeStyle = C.heroLine; ctx.stroke();
     drawPixel(ctx, hero, PAD + 4, y + 4, heroBox - 8);
     const tx = PAD + heroBox + 16, tw = W - tx - PAD;
     ctx.fillStyle = C.white; ctx.font = font(card.title.length > 9 ? 24 : 30, 800); ctx.fillText(fit(ctx, card.title, tw), tx, y + 2);
@@ -113,9 +124,9 @@
     for(const chip of card.chips || []){
       const w = ctx.measureText(chip).width + 18;
       if(cx + w > W - PAD) break;
-      ctx.fillStyle = 'rgba(201,168,92,.14)'; rr(ctx, cx, y + 66, w, 24, 12); ctx.fill();
-      ctx.strokeStyle = 'rgba(201,168,92,.35)'; ctx.stroke();
-      ctx.fillStyle = '#f1dcae'; ctx.fillText(chip, cx + 9, y + 71);
+      ctx.fillStyle = C.chipBg; rr(ctx, cx, y + 66, w, 24, 12); ctx.fill();
+      ctx.strokeStyle = C.heroLine; ctx.stroke();
+      ctx.fillStyle = C.chipText; ctx.fillText(chip, cx + 9, y + 71);
       cx += w + 6;
     }
     y += heroBox;
@@ -126,8 +137,8 @@
       const cw = (W - PAD * 2 - 8 * 3) / 4;
       gp.stats.forEach(([k, v], i) => {
         const x = PAD + (i % 4) * (cw + 8), yy = y + Math.floor(i / 4) * 62;
-        ctx.fillStyle = 'rgba(255,255,255,.04)'; rr(ctx, x, yy, cw, 54, 10); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.stroke();
+        ctx.fillStyle = C.panel; rr(ctx, x, yy, cw, 54, 10); ctx.fill();
+        ctx.strokeStyle = C.line; ctx.stroke();
         ctx.textAlign = 'center';
         ctx.fillStyle = C.white; ctx.font = font(String(v).length > 9 ? 13 : 17, 700); ctx.fillText(fit(ctx, v, cw - 8), x + cw / 2, yy + 9);
         ctx.fillStyle = C.muted; ctx.font = font(11.5); ctx.fillText(k, x + cw / 2, yy + 33);
@@ -145,9 +156,9 @@
       skillLines.forEach((line, li) => {
         let x = PAD;
         for(const [sk, w] of line.items){
-          ctx.fillStyle = 'rgba(126,200,255,.10)'; rr(ctx, x, y + li * 36, w, 28, 8); ctx.fill();
-          ctx.strokeStyle = 'rgba(126,200,255,.35)'; ctx.stroke();
-          ctx.fillStyle = '#cfe8ff'; ctx.fillText(sk, x + 11, y + li * 36 + 6);
+          ctx.fillStyle = C.skillBg; rr(ctx, x, y + li * 36, w, 28, 8); ctx.fill();
+          ctx.strokeStyle = C.skillLine; ctx.stroke();
+          ctx.fillStyle = C.skillText; ctx.fillText(sk, x + 11, y + li * 36 + 6);
           x += w + 6;
         }
       });
@@ -163,24 +174,25 @@
       ctx.save(); rr(ctx, PAD, y, lw, Math.max(1, shown.length) * rowH, 12); ctx.clip();
       const maxRate = Math.max(...shown.map(r => Number.isFinite(r.rate) ? r.rate : 0), 0) || 1;
       if(!shown.length){
-        ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fillRect(PAD, y, lw, rowH);
+        ctx.fillStyle = C.panel; ctx.fillRect(PAD, y, lw, rowH);
         ctx.fillStyle = C.muted; ctx.font = font(14); ctx.fillText('沒有資料', PAD + 14, y + 12);
       }
       shown.forEach((r, i) => {
         const yy = y + i * rowH;
-        ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.025)'; ctx.fillRect(PAD, yy, lw, rowH);
+        ctx.fillStyle = i % 2 ? C.row1 : C.row2; ctx.fillRect(PAD, yy, lw, rowH);
+        if(C.iconBg){ ctx.fillStyle = C.iconBg; rr(ctx, PAD + 8, yy + 3, 36, 36, 6); ctx.fill(); }
         drawPixel(ctx, icons[i], PAD + 10, yy + 5, 32);
         ctx.fillStyle = C.text; ctx.font = font(15); ctx.fillText(fit(ctx, r.name, lw - 190), PAD + 54, yy + 11);
         ctx.fillStyle = C.rate; ctx.font = font(14); ctx.textAlign = 'right';
         ctx.fillText(r.rateText || pct(r.rate), W - PAD - 12, yy + 11); ctx.textAlign = 'left';
         if(Number.isFinite(r.rate)){
           const bw = Math.max(4, r.rate / maxRate * 116);
-          const bg = ctx.createLinearGradient(W - PAD - 12 - bw, 0, W - PAD - 12, 0); bg.addColorStop(0, '#c9a85c'); bg.addColorStop(1, '#ffe08a');
+          const bg = ctx.createLinearGradient(W - PAD - 12 - bw, 0, W - PAD - 12, 0); bg.addColorStop(0, C.bar[0]); bg.addColorStop(1, C.bar[1]);
           ctx.fillStyle = bg; rr(ctx, W - PAD - 12 - bw, yy + 32, bw, 3, 1.5); ctx.fill();
         }
       });
       ctx.restore();
-      ctx.strokeStyle = 'rgba(255,255,255,.08)'; rr(ctx, PAD + .5, y + .5, lw - 1, Math.max(1, shown.length) * rowH - 1, 12); ctx.stroke();
+      ctx.strokeStyle = C.line; rr(ctx, PAD + .5, y + .5, lw - 1, Math.max(1, shown.length) * rowH - 1, 12); ctx.stroke();
       y += Math.max(1, shown.length) * rowH;
       if(more > 0){ ctx.fillStyle = C.muted; ctx.font = font(13); ctx.fillText(`其餘 ${more} 項（機率較高）請見網站`, PAD + 4, y + 10); y += 30; }
     }
@@ -237,6 +249,7 @@
   }
 
   async function renderMap(data, mode, style = 'ring'){
+    applyTheme();
     // 同名同等級（只是分在不同區域／樓層）的併成一列，點數加總
     const merged = new Map();
     for(const r of (mode === 'sel' && data.selected.length ? data.selected : data.all)){
@@ -270,7 +283,7 @@
     const ctx = canvas.getContext('2d');
     ctx.scale(S, S);
     const g = ctx.createRadialGradient(LW / 2, 0, 10, LW / 2, 0, H * 1.4);
-    g.addColorStop(0, '#1d2b44'); g.addColorStop(.55, '#0f1828'); g.addColorStop(1, '#0b1220');
+    g.addColorStop(0, C.bg[0]); g.addColorStop(.55, C.bg[1]); g.addColorStop(1, C.bg[2]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, LW, H);
     ctx.strokeStyle = C.goldLine; ctx.lineWidth = 1; rr(ctx, 10.5, 10.5, LW - 21, H - 21, 14); ctx.stroke();
     const [mapImg, ...faces] = await Promise.all([loadImg(data.image), ...groups.map(r => loadImg(r.portrait))]);
@@ -300,7 +313,7 @@
       }
     });
     ctx.restore();
-    ctx.strokeStyle = 'rgba(201,168,92,.45)'; rr(ctx, mx + .5, y + .5, mw - 1, mh - 1, 10); ctx.stroke();
+    ctx.strokeStyle = C.goldLine; rr(ctx, mx + .5, y + .5, mw - 1, mh - 1, 10); ctx.stroke();
     // 右邊圖例
     ctx.textBaseline = 'top';
     ctx.fillStyle = C.gold; ctx.font = font(15, 700); ctx.fillText('怪物圖例', lx, y + 2);
@@ -309,7 +322,7 @@
     groups.forEach((row, i) => {
       const c = Math.floor(i / per), r = i % per;
       const x = lx + c * (COLW + 12), yy = y + 30 + r * ROWH;
-      ctx.fillStyle = r % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.025)'; rr(ctx, x, yy, COLW, ROWH - 2, 6); ctx.fill();
+      ctx.fillStyle = r % 2 ? C.row1 : C.row2; rr(ctx, x, yy, COLW, ROWH - 2, 6); ctx.fill();
       drawFace(ctx, faces[i], x + 16, yy + (ROWH - 2) / 2, 11, MAP_COLORS[i % MAP_COLORS.length], style);
       const cnt = `×${row.points.length}`;
       ctx.font = font(13, 600); const cw = ctx.measureText(cnt).width;
@@ -421,6 +434,7 @@
     return out;
   }
   async function captureCard(selector, title, kicker){
+    applyTheme();
     const el = typeof selector === 'string' ? document.querySelector(selector) : selector;
     if(!el || !window.htmlToImage) return null;
     // 截圖時先藏起按鈕、展開表格捲軸，讓整張表都入鏡、底部也不留空白
@@ -433,7 +447,7 @@
       // 降神面板、寶石面板是固定比例的遊戲圖，高度不能加
       const fixedBox = getComputedStyle(el).aspectRatio !== 'auto';
       // iPhone 的 Safari 截圖時字型行高常比畫面高，先多留 8% 高度，截完再把底部空白裁掉
-      const opts = { pixelRatio: S, backgroundColor: '#14130f', filter: SKIP, cacheBust: false, width: w, height: fixedBox ? el.scrollHeight : Math.ceil(el.scrollHeight * 1.08) + 24 };
+      const opts = { pixelRatio: S, backgroundColor: C.capFlat, filter: SKIP, cacheBust: false, width: w, height: fixedBox ? el.scrollHeight : Math.ceil(el.scrollHeight * 1.08) + 24 };
       await window.htmlToImage.toCanvas(el, opts).catch(() => null);          // Safari 第一次常漏圖，先跑一次暖身
       shot = await window.htmlToImage.toCanvas(el, opts);
     } finally {
@@ -449,7 +463,7 @@
     const ctx = canvas.getContext('2d'); ctx.scale(S, S);
     // 截圖卡多半是遊戲介面，底色用接近遊戲石紋的炭黑，不用網站的藍
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#24211c'); g.addColorStop(1, '#100f0d');
+    g.addColorStop(0, C.capBg[0]); g.addColorStop(1, C.capBg[1]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, cw, H);
     ctx.strokeStyle = C.goldLine; rr(ctx, 10.5, 10.5, cw - 21, H - 21, 14); ctx.stroke();
     ctx.textBaseline = 'top';

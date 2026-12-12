@@ -6349,3 +6349,15 @@ html[data-szo-tone~="light"] :is(.questMat img,.exIcon img){background:#2a241d;b
 .exGacha .exRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .exPct{font-variant-numeric:tabular-nums;color:var(--danger,#e06c5f);white-space:nowrap}
 .exGachaBags .exCat summary{display:flex;align-items:center;justify-content:space-between;gap:8px}
+/* V1038：分享圖卡視窗跟著淺色主題 */
+html[data-szo-tone~="light"] .shareCardPanel{background:var(--panel,#f6efe0)!important;color:var(--text,#2b2116)!important;border-top-color:rgba(110,80,40,.3)!important}
+html[data-szo-tone~="light"] .shareCardGrab{background:rgba(80,55,20,.25)!important}
+html[data-szo-tone~="light"] .shareCardSheet .shareCardHead .shareCardX{color:var(--text,#2b2116)!important}
+html[data-szo-tone~="light"] .shareCardPreview{background:#efe6d2!important;border-color:rgba(80,55,20,.18)!important}
+html[data-szo-tone~="light"] .shareCardLoading,html[data-szo-tone~="light"] .shareCardTip{color:var(--muted,#6b5a46)!important}
+html[data-szo-tone~="light"] .shareCardSheet .shareCardModes button{background:rgba(80,55,20,.07)!important;color:var(--text,#2b2116)!important}
+html[data-szo-tone~="light"] .shareCardSheet .shareCardModes button.on{background:#9b2d20!important;color:#fff!important}
+html[data-szo-tone~="light"] .shareCardSheet .shareCardActs .shareCardSave{background:#9b2d20!important;color:#fff!important}
+html[data-szo-tone~="light"] .shareCardSheet .shareCardActs .shareCardShare{background:#fff!important;color:#2f6f5e!important;border-color:#2f6f5e!important}
+html[data-szo-tone~="light"] .detailPreview footer .previewShareCard{background:var(--panel2,#efe6d2)!important;color:var(--text,#2b2116)!important;border-color:rgba(110,80,40,.35)!important}
+html[data-szo-tone~="light"] .shareCardBtn{background:var(--panel2,#efe6d2)!important;color:var(--text,#2b2116)!important;border-color:rgba(110,80,40,.35)!important}
