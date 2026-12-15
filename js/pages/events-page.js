@@ -67,7 +67,7 @@
       <h3>${esc(e.title)}</h3><p class="evPeriod">${md(e.from)}～${esc(e.toNote || (e.to ? md(e.to) : ''))}</p>
       ${e.quest ? questHTML(data.quests.get(e.quest), data.stages) : ''}
       ${(e.lines || []).length ? `<ul class="evLines">${e.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
-      <footer>${links}${e.src ? `<a class="evSrc" href="${esc(e.src)}" target="_blank" rel="noopener">官方公告原文 ↗</a>` : ''}</footer></article>`;
+      <footer>${links}${e.src ? `<a class="evSrc" href="${esc(e.src)}" target="_blank" rel="noopener">${esc(e.srcLabel || '官方公告原文')} ↗</a>` : ''}</footer></article>`;
   }
   async function renderEventsPage(){
     const reader = document.getElementById('reader'); if(!reader) return;
