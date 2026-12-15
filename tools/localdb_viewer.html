@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>神州資料庫</title>
+<style>
+:root{--bg:#f6f1e7;--panel:#fffaf0;--line:#d9ccb4;--text:#2b2419;--muted:#7a6c58;--link:#9c2f1f;--chip:#efe5d2;--hl:#fff1b8}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1916;--panel:#24211c;--line:#3d372e;--text:#ece3d3;--muted:#a3978a;--link:#e9a36b;--chip:#2f2a23;--hl:#4a3f1c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 "Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+header h1{font-size:18px;margin:0 8px 0 0}
+#q{flex:1;min-width:220px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:15px}
+select,button{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--text);cursor:pointer}
+main{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:0;min-height:calc(100vh - 60px)}
+#list{border-right:1px solid var(--line);overflow:auto;max-height:calc(100vh - 60px);padding:6px}
+#detail{overflow:auto;max-height:calc(100vh - 60px);padding:16px 22px}
+.row{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:8px;cursor:pointer;color:inherit}
+.row:hover,.row.on{background:var(--chip)}
+.row small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:6px;background:var(--chip);color:var(--muted);margin-right:6px;border:1px solid var(--line)}
+a.l{color:var(--link);cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+h2{font-size:20px;margin:0 0 6px}
+h3{font-size:15px;margin:18px 0 6px;color:var(--muted)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}
+.msgtext{white-space:pre-wrap}
+.rule{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:start;border-top:1px dashed var(--line);padding:6px 0}
+.rule:first-child{border-top:0}
+.rule .arrow{color:var(--muted)}
+.rule ul{margin:0;padding-left:18px}
+.muted{color:var(--muted)}
+.opts li{margin:2px 0}
+.hl{background:var(--hl)}
+#back{display:none}
+@media (max-width:760px){main{grid-template-columns:1fr}#list{max-height:40vh;border-right:0;border-bottom:1px solid var(--line)}#detail{max-height:none}.rule{grid-template-columns:1fr}.rule .arrow{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>神州資料庫</h1>
+  <button id="back" title="上一個">←</button>
+  <input id="q" placeholder="搜尋：NPC、任務、道具、怪物、對話文字，或 #對話編號" autocomplete="off">
+  <select id="kind">
+    <option value="">全部</option><option value="n">NPC</option><option value="q">任務</option><option value="i">道具</option>
+    <option value="mo">怪物</option><option value="m">對話文字</option><option value="s">地圖</option>
+  </select>
+</header>
+<main><div id="list"><p class="muted" style="padding:10px">載入中…</p></div><div id="detail"></div></main>
+<script id="blob" type="text/plain">__DATA__</script>
+<script>
+'use strict';
+let D = null, hist = [];
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KIND = { n: 'NPC', q: '任務', i: '道具', mo: '怪物', m: '對話', s: '地圖', e: '地圖事件', k: '技能' };
+function nameOf(k, id){
+  if(k === 'm') return '#' + id;
+  if(k === 'mo') return id;
+  return (D.names[k] || {})[id] || (KIND[k] || k) + ' #' + id;
+}
+// ⟦i:20628⟧ → 可點的名稱
+function rich(t){
+  return esc(t).replace(/⟦(\w+):([^⟧]+)⟧/g, (_, k, id) => `<a class="l" data-go="${k}:${esc(id)}">${esc(nameOf(k, id))}</a>`)
+    .replace(/&lt;map=(\d+),x=(\d+),y=(\d+),NPCID=(\d+),([^&]*?)&gt;/g, (_, s, x, y, n, nm) => +n ? `<a class="l" data-go="n:${n}">${nm}</a>` : `<b>${nm}</b><span class="muted">（${esc(nameOf('s', s))} ${x},${y}）</span>`);
+}
+function msgKey(id, prefer){ // 優先同一張地圖的版本
+  if(prefer && D.msg[id + '@' + prefer]) return id + '@' + prefer;
+  return D.msg[id] ? String(id) : (Object.keys(D.msg).find(k => k.startsWith(id + '@')) || String(id));
+}
+function refsHTML(target, title){
+  const lst = D.refs[target] || [];
+  if(!lst.length) return '';
+  const by = {};
+  lst.forEach(([[k, id], role]) => (by[role] = by[role] || []).push([k, id]));
+  return `<h3>${esc(title || '哪裡用到')}（${lst.length}）</h3>` + Object.entries(by).map(([role, xs]) => {
+    const seen = new Set(); const u = xs.filter(([k, id]) => !seen.has(k + id) && seen.add(k + id));
+    return `<div class="box"><b>${esc(role)}</b>：${u.slice(0, 300).map(([k, id]) => link(k, id)).join('、')}${u.length > 300 ? ` …共 ${u.length} 筆` : ''}</div>`;
+  }).join('');
+}
+function link(k, id){
+  if(k === 'm'){ const e = D.msg[id]; return `<a class="l" data-go="m:${esc(id)}" title="${esc((e && e.t || '').slice(0, 80))}">#${esc(id)}</a>`; }
+  if(k === 'e'){ const [s, e] = String(id).split(':'); return `<a class="l" data-go="e:${esc(id)}">${esc(nameOf('s', s))} 事件 ${e}</a>`; }
+  return `<a class="l" data-go="${k}:${esc(id)}">${esc(nameOf(k, id))}</a>`;
+}
+function rulesHTML(rules, isEv){
+  if(!rules || !rules.length) return '';
+  return `<h3>觸發規則（由上往下判斷）</h3><div class="box">${rules.map(r => `<div class="rule">
+    <div>${r[0].length ? `<ul>${r[0].map(c => `<li>${rich(c)}</li>`).join('')}</ul>` : '<span class="muted">（無條件）</span>'}${isEv && r[2] != null ? `<div class="muted" style="font-size:12px">觸發方式代碼 ${r[2]}</div>` : ''}</div>
+    <div class="arrow">→</div>
+    <div>${r[1].length ? `<ul>${r[1].map(a => `<li>${rich(a)}</li>`).join('')}</ul>` : '<span class="muted">（無動作）</span>'}</div></div>`).join('')}</div>`;
+}
+function show(k, id, push = true){
+  if(push && hist.length && hist[hist.length - 1].join() === [k, id].join()) push = false;
+  if(push) hist.push([k, id]);
+  $('#back').style.display = hist.length > 1 ? '' : 'none';
+  let h = '';
+  if(k === 'm'){
+    const key = D.msg[id] ? id : msgKey(id);
+    const e = D.msg[key];
+    if(!e){ h = `<h2>對話 #${esc(id)}</h2><p class="muted">資料裡沒有這段（可能是伺服器端或已刪除）。</p>`; }
+    else{
+      const base = key.split('@')[0], variants = Object.keys(D.msg).filter(x => x === base || x.startsWith(base + '@'));
+      const stg = (key.split('@')[1] || '');
+      h = `<h2>對話 #${esc(key)}</h2><p class="muted">${e.g ? esc(e.g) + '　' : ''}${variants.length > 1 ? '其他版本：' + variants.filter(x => x !== key).map(x => link('m', x)).join('、') : ''}</p>
+        <div class="box">${e.w ? `<b>${esc(e.w)}：</b>` : ''}<span class="msgtext">${rich(e.t) || '<span class="muted">（沒有文字，通常是內部判斷用）</span>'}</span></div>
+        ${e.o ? `<h3>選項</h3><ol class="opts">${e.o.map(([t, j]) => `<li>${rich(t)} ${j ? '→ ' + link('m', msgKey(j, stg)) : ''}</li>`).join('')}</ol>` : ''}
+        ${e.j ? `<h3>接著</h3><div class="box">${e.j.map(j => link('m', msgKey(j, stg))).join('、')}</div>` : ''}
+        ${rulesHTML(e.r)}
+        ${refsHTML('m:' + base, '誰會連到這段')}`;
+    }
+  }else if(k === 'n'){
+    const n = D.npc[id];
+    h = n ? `<h2>${esc(n.n)} <span class="tag">NPC ${esc(id)}</span></h2>${n.d ? `<p class="muted">${esc(n.d)}</p>` : ''}
+      ${n.at.length ? `<h3>位置</h3><div class="box">${n.at.map(([s, x, y]) => `${link('s', s)} (${x}, ${y})`).join('、')}</div>` : ''}
+      ${n.t ? `<h3>對話入口</h3><div class="box">${link('m', n.t)}</div>` : ''}${refsHTML('n:' + id)}` : '找不到';
+    if(n && n.t){ show.after = () => {}; }
+  }else if(k === 'q'){
+    const q = D.quest[id];
+    h = q ? `<h2>${esc(q.n)} <span class="tag">任務 ${esc(id)}</span></h2>
+      <p class="muted">${q.map ? '地區 ' + link('s', q.map) + '　' : ''}${q.lv ? '等級 ' + q.lv + ' 以上　' : ''}${Object.entries(q.x).map(([a, b]) => esc(a) + '=' + esc(b)).join('　')}</p>
+      ${q.d ? `<div class="box">${rich(q.d)}</div>` : ''}
+      ${q.st.length ? `<h3>步驟</h3><ol>${q.st.map(([t, w]) => `<li>${rich(t)}${w ? ` <span class="muted">（追蹤：${esc(w).replace(/item,(\d+),(\d+)/, (_, i, n) => '')}${/item,(\d+),(\d+)/.test(w) ? (([, i, n]) => `${link('i', i)} ×${n}`)(w.match(/item,(\d+),(\d+)/)) : ''}）</span>` : ''}</li>`).join('')}</ol>` : ''}
+      ${refsHTML('q:' + id)}` : `<h2>任務 #${esc(id)}</h2><p class="muted">MISSION.INI 沒有這個編號。</p>${refsHTML('q:' + id)}`;
+  }else if(k === 'i'){
+    h = `<h2>${esc(nameOf('i', id))} <span class="tag">道具 ${esc(id)}</span></h2>${refsHTML('i:' + id) || '<p class="muted">沒有對話或地圖事件用到這個道具。</p>'}`;
+  }else if(k === 'mo'){
+    h = `<h2>${esc(id)} <span class="tag">怪物</span></h2>${refsHTML('mo:' + id, '掛在這隻怪身上的地圖事件') || '<p class="muted">沒有地圖事件掛在這隻怪身上。</p>'}`;
+  }else if(k === 'k'){
+    h = `<h2>${esc(nameOf('k', id))} <span class="tag">技能 ${esc(id)}</span></h2>${refsHTML('k:' + id)}`;
+  }else if(k === 's'){
+    const evs = Object.keys(D.ev).filter(x => x.startsWith(id + ':'));
+    h = `<h2>${esc(nameOf('s', id))} <span class="tag">地圖 ${esc(id)}</span></h2>
+      ${evs.length ? `<h3>地圖事件（${evs.length}）</h3><div class="box">${evs.map(x => { const w = D.ev[x].w.map(a => a[1] || a[0]).slice(0, 3).join('、'); return link('e', x) + (w ? `<span class="muted">（${esc(w)}）</span>` : ''); }).join('<br>')}</div>` : ''}
+      ${refsHTML('s:' + id, '傳送到這裡')}`;
+  }else if(k === 'e'){
+    const e = D.ev[id], [s, eid] = id.split(':');
+    h = e ? `<h2>${esc(nameOf('s', s))} 事件 ${esc(eid)} <span class="tag">地圖事件</span></h2>
+      ${e.w.length ? `<h3>掛在誰身上</h3><div class="box">${e.w.map(([t, n, x, y, c]) => `${t === '怪' ? link('mo', n) : t === 'NPC' ? `<b>${esc(n)}</b>` : esc(t)}${x != null ? ` <span class="muted">(${x}, ${y ?? '?'})</span>` : ''}${c > 1 ? ` ×${c}` : ''}`).join('、')}</div>` : '<p class="muted">地圖上沒有物件掛這個事件（可能由對話或其他事件觸發）。</p>'}
+      ${rulesHTML(e.r, true)}` : '找不到';
+  }
+  $('#detail').innerHTML = h; $('#detail').scrollTop = 0;
+}
+function search(){
+  const raw = $('#q').value.trim(), kind = $('#kind').value, out = [];
+  if(!raw){ $('#list').innerHTML = '<p class="muted" style="padding:10px">輸入關鍵字開始搜尋。也可以點對話、道具、任務裡的連結一路追下去。</p>'; return; }
+  const m = raw.match(/^#?(\d+)(@\w+)?$/);
+  if(m && (!kind || kind === 'm') && D.msg[m[1] + (m[2] || '')]) out.push(['m', m[1] + (m[2] || ''), '對話 #' + m[1], D.msg[m[1] + (m[2] || '')].t]);
+  const has = s => String(s).includes(raw);
+  const pick = (k, dict, sub) => { if(kind && kind !== k) return; for(const [id, v] of Object.entries(dict)){ const n = typeof v === 'string' ? v : v.n; if(has(n) || (m && id === m[1])) out.push([k, id, n, sub(id, v)]); if(out.length > 400) break; } };
+  pick('n', D.npc, (id, v) => (v.at[0] ? nameOf('s', v.at[0][0]) : '') + (v.d ? ' ' + v.d : ''));
+  pick('q', D.quest, (id, v) => '任務 ' + id);
+  pick('i', D.names.i, (id) => `道具 ${id}・${(D.refs['i:' + id] || []).length} 處用到`);
+  if(!kind || kind === 'mo') for(const id of new Set(Object.values(D.names.mo))) if(has(id) && D.refs['mo:' + id]) out.push(['mo', id, id, `${D.refs['mo:' + id].length} 個地圖事件`]);
+  pick('s', D.names.s, (id) => '地圖 ' + id);
+  if((!kind || kind === 'm') && raw.length >= 2){ let n = 0; for(const [id, e] of Object.entries(D.msg)){ if(e.t && e.t.includes(raw)){ out.push(['m', id, '對話 #' + id + (e.w ? ' ' + e.w : ''), e.t]); if(++n >= 200) break; } } }
+  $('#list').innerHTML = out.length ? out.slice(0, 600).map(([k, id, t, s]) => `<button class="row" data-go="${k}:${esc(id)}"><span class="tag">${KIND[k]}</span>${esc(t)}<small>${esc(String(s || '').replace(/⟦\w+:[^⟧]+⟧/g, ''))}</small></button>`).join('') : '<p class="muted" style="padding:10px">找不到。</p>';
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-go]'); if(!a) return;
+  const v = a.dataset.go, i = v.indexOf(':'); show(v.slice(0, i), v.slice(i + 1));
+  document.querySelectorAll('.row.on').forEach(x => x.classList.remove('on')); if(a.classList.contains('row')) a.classList.add('on');
+});
+$('#back').onclick = () => { if(hist.length > 1){ hist.pop(); const [k, id] = hist[hist.length - 1]; show(k, id, false); } };
+let t; $('#q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(search, 200); });
+$('#kind').onchange = search;
+(async () => {
+  const bin = Uint8Array.from(atob($('#blob').textContent.trim()), c => c.charCodeAt(0));
+  const txt = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  D = JSON.parse(txt);
+  $('#list').innerHTML = `<p class="muted" style="padding:10px">已載入：對話 ${Object.keys(D.msg).length.toLocaleString()} 段、NPC ${Object.keys(D.npc).length.toLocaleString()}、任務 ${Object.keys(D.quest).length.toLocaleString()}、地圖事件 ${Object.keys(D.ev).length.toLocaleString()}。輸入關鍵字開始搜尋。</p>`;
+})();
+</script>
+</body>
+</html>
