@@ -45,7 +45,10 @@
     }).join('');
     return `<section class="evBlock"><h2>每週固定加倍時段</h2>${status}<ul class="evWeeks">${rows}</ul></section>`;
   }
-  const dayLeft = to => {
+  // V1049：還沒開始的顯示「x/x 開始」，沒公布結束日的不算天數
+  const dayLeft = (to, from) => {
+    if(from && from > twNow().date) return `${md(from)} 開始`;
+    if(!to) return '進行中';
     const d = Math.ceil((Date.parse(to + 'T00:00:00+08:00') - Date.now()) / 86400e3);
     return d <= 0 ? '最後一天' : `還剩 ${d} 天`;
   };
@@ -60,8 +63,8 @@
   }
   function eventHTML(e, data){
     const links = (e.links || []).map(l => `<button type="button" class="evLink" ${l.exchange ? `data-ev-exchange="${esc(l.exchange)}"` : `data-ev-view="${esc(l.view)}"`}>${esc(l.label)} ›</button>`).join('');
-    return `<article class="evCard"><header><span class="evTag">${esc(e.tag)}</span><span class="evLeft">${dayLeft(e.to)}</span></header>
-      <h3>${esc(e.title)}</h3><p class="evPeriod">${md(e.from)}～${esc(e.toNote || md(e.to))}</p>
+    return `<article class="evCard"><header><span class="evTag">${esc(e.tag)}</span><span class="evLeft">${dayLeft(e.to, e.from)}</span></header>
+      <h3>${esc(e.title)}</h3><p class="evPeriod">${md(e.from)}～${esc(e.toNote || (e.to ? md(e.to) : ''))}</p>
       ${e.quest ? questHTML(data.quests.get(e.quest), data.stages) : ''}
       ${(e.lines || []).length ? `<ul class="evLines">${e.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
       <footer>${links}${e.src ? `<a class="evSrc" href="${esc(e.src)}" target="_blank" rel="noopener">官方公告原文 ↗</a>` : ''}</footer></article>`;
@@ -70,7 +73,7 @@
     const reader = document.getElementById('reader'); if(!reader) return;
     const data = await load();
     const today = twNow().date;
-    const live = (data.events || []).filter(e => !e.to || today <= e.to).sort((a, b) => (a.to || '9').localeCompare(b.to || '9'));
+    const live = (data.events || []).filter(e => !e.to || today <= e.to).sort((a, b) => ((a.from > today) - (b.from > today)) || (a.to || '9').localeCompare(b.to || '9'));
     reader.innerHTML = `<section class="questPage evPage">
       <div class="questHero"><h1>活動與加倍</h1><p class="muted">每週固定的經驗、掉寶加倍時段，以及官方公告中正在進行的活動。時間皆為台灣時間。</p></div>
       ${weeklyHTML(data.weekly || [])}
