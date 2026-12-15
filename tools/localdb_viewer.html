@@ -38,25 +38,26 @@ a.l{color:var(--link);cursor:pointer;text-decoration:underline dotted;text-under
 .muted{color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--chip);border-radius:8px;padding:3px 10px;font-size:14px}
-/* 對話模擬 */
-.talk{display:flex;flex-direction:column;gap:10px;max-width:820px}
-.bub{background:var(--npc);border:1px solid var(--line);border-radius:12px;padding:10px 70px 10px 14px;position:relative}
-.bub .who{font-weight:700;margin-right:6px}
-.bub .txt{white-space:pre-wrap}
-.bub .id{position:absolute;right:10px;top:6px;font-size:11px;color:var(--muted)}
-.sys{border-style:dashed;background:transparent;font-size:14px}
-.opts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
-.opt{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px}
-.opt:hover{border-color:var(--link)}
-.opt.on{background:var(--me);border-color:var(--link);font-weight:700}
-.opt.on::after{content:"  ← 你選的（點別的選項可改選）";font-weight:400;color:var(--muted);font-size:12px}
-.out{margin-top:8px;font-size:14px}
-.out .r{border-top:1px dashed var(--line);padding:6px 0;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
-.out .r:first-child{border-top:0}
-.out .if{color:var(--muted);min-width:0;flex:1 1 240px}
-.out .then{flex:1 1 240px}
-.out .go{border:1px solid var(--line);background:var(--chip);border-radius:6px;padding:1px 8px;font-size:13px}
-.out .go.on{background:var(--me);border-color:var(--link)}
+/* 對話（像 LINE） */
+.chat{max-width:760px;border:1px solid var(--line);border-radius:14px;background:var(--panel);display:flex;flex-direction:column;height:min(72vh,760px)}
+.log{flex:1;overflow:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:8px}
+.msgrow{display:flex;flex-direction:column;max-width:82%}
+.msgrow.npc{align-self:flex-start}
+.msgrow.me{align-self:flex-end;align-items:flex-end}
+.msgrow .who{font-size:12px;color:var(--muted);margin:0 0 2px 6px}
+.bubble{padding:8px 12px;border-radius:14px;white-space:pre-wrap;position:relative}
+.npc .bubble{background:var(--npc);border:1px solid var(--line);border-top-left-radius:4px}
+.me .bubble{background:#8fd17a;color:#1d2a16;border-top-right-radius:4px}
+.idl{font-size:10px;margin-left:8px;opacity:.6}
+.sysnote{align-self:center;font-size:12px;color:var(--muted);background:var(--chip);border-radius:10px;padding:3px 10px;max-width:90%;text-align:center}
+.bar{border-top:1px solid var(--line);padding:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.reply{border:1px solid var(--link);background:var(--panel);color:var(--link);border-radius:18px;padding:6px 14px;font-weight:700}
+.reply:hover{background:var(--chip)}
+.reply.cond{border-style:dashed;color:var(--text);font-weight:400;font-size:13px}
+.reply .pv{color:var(--muted);font-size:12px}
+.tools{margin-left:auto;display:flex;gap:6px}
+.small{border:1px solid var(--line);background:var(--chip);border-radius:8px;padding:4px 10px;font-size:13px}
+.small:disabled{opacity:.4;cursor:default}
 .raw{font-size:12px;color:var(--muted)}
 .warnbox{background:var(--warn);border-radius:8px;padding:8px 12px;font-size:13px;margin:8px 0}
 .rules .r{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;border-top:1px dashed var(--line);padding:8px 0}
@@ -112,28 +113,64 @@ function jumpsOf(as){
 }
 function key(id, stg){ if(stg && D.msg[id + '@' + stg]) return id + '@' + stg; return D.msg[id] ? String(id) : (Object.keys(D.msg).find(k => k.startsWith(id + '@')) || String(id)); }
 
-// ── 對話模擬：path = [[訊息key, 選了哪一個去向]]，點前面任何一步的別的選項就從那裡改走 ──
+// ── 對話（像 LINE）：steps = [{k: 這段對話, say: 你說的話, note: 系統做了什麼}]，↩ 收回上一句就退一步 ──
 let talk = null;
-function talkStart(entry){ talk = { path: [[key(entry), null]] }; }
+function talkStart(entry){ talk = { steps: [] }; talkGo(key(entry), null, null); }
+// 這段對話之後可以怎麼走：選項（你說的話）＋條件分支（系統判斷）
+function choicesOf(k){
+  const e = D.msg[k] || {}, stg = (k.split('@')[1] || '');
+  const out = [];
+  (e.o || []).forEach(([t, j]) => j && out.push({ say: t, to: key(j, stg), note: null }));
+  (e.r || []).forEach(([cs, as]) => {
+    const l = ruleLine(cs, as), go = jumpsOf(as).map(j => key(j, stg));
+    const rnd = as.some(a => /^隨機跳到/.test(a));
+    if(l.cond === '在某些情況下') l.cond = '看不懂的條件';
+    go.forEach(g => {
+      const cond = rnd ? (l.cond === '一定會' ? '' : l.cond + '，') + `隨機 1/${go.length}` : l.cond;
+      out.push({ cond, to: g, note: (l.act ? (l.cond === '一定會' ? '' : l.cond + ' → ') + l.act : (cond !== '一定會' ? cond : null)), raw: l.raw });
+    });
+  });
+  (e.j || []).forEach(j => out.push({ cond: '接著', to: key(j, stg), note: null }));
+  return out;
+}
+// 這段對話裡、不會跳走的規則（例如直接給道具）
+function localRules(k){
+  const e = D.msg[k] || {};
+  return (e.r || []).filter(([cs, as]) => !jumpsOf(as).length).map(([cs, as]) => ruleLine(cs, as)).filter(l => l.act);
+}
+function talkGo(k, say, note){
+  talk.steps.push({ k, say, note });
+  // 只有一條、而且沒有條件的路就自動往下走（最多 20 段，避免繞圈）
+  for(let n = 0; n < 20; n++){
+    const c = choicesOf(talk.steps[talk.steps.length - 1].k);
+    if(c.length !== 1 || c[0].say || (c[0].cond && c[0].cond !== '一定會' && c[0].cond !== '接著')) break;
+    if(talk.steps.some(x => x.k === c[0].to)) break;
+    talk.steps.push({ k: c[0].to, say: null, note: c[0].note, auto: 1 });
+  }
+}
+function bubble(k){
+  const e = D.msg[k];
+  if(!e) return `<div class="sysnote">（資料裡找不到對話 #${esc(k)}）</div>`;
+  const sys = !e.t || (!e.w && !(e.o || []).length && /^(檢查|判斷|事件|完成|開啟)/.test(e.t));
+  if(sys) return `<div class="sysnote">系統判斷${e.t ? '：' + esc(e.t.replace(/\s+/g, ' ').slice(0, 40)) : ''} <a class="l idl" data-h="m/${esc(k)}">#${esc(k)}</a></div>`;
+  const lr = localRules(k);
+  return `<div class="msgrow npc"><div class="who">${esc(e.w || '（旁白）')}</div><div class="bubble">${rich(e.t)}<a class="l idl" data-h="m/${esc(k)}">#${esc(k)}</a></div></div>
+    ${lr.map(l => `<div class="sysnote">${l.cond === '一定會' ? '' : esc('') + l.cond + ' → '}${l.act}</div>`).join('')}`;
+}
 function talkHTML(){
   if(!talk) return '';
-  return `<div class="talk">${talk.path.map(([k, chosen], idx) => nodeHTML(k, chosen, idx)).join('')}</div>`;
+  const log = talk.steps.map(st => `${st.say ? `<div class="msgrow me"><div class="bubble">${esc(st.say)}</div></div>` : ''}${st.note ? `<div class="sysnote">${st.note}</div>` : ''}${bubble(st.k)}`).join('');
+  const last = talk.steps[talk.steps.length - 1].k;
+  const ch = choicesOf(last);
+  const btns = ch.map((c, i) => c.say
+    ? `<button class="reply" data-choice="${i}">${esc(c.say)}</button>`
+    : `<button class="reply cond" data-choice="${i}">${c.cond === '接著' || c.cond === '一定會' ? '繼續' : '〔' + c.cond.replace(/<[^>]+>/g, '') + '〕'} ▸ <span class="pv">「${esc(((D.msg[c.to] || {}).t || '#' + c.to).replace(/\s+/g, ' ').slice(0, 14))}…」</span></button>`).join('');
+  return `<div class="chat"><div class="log" id="log">${log}${ch.length ? '' : '<div class="sysnote">— 對話結束 —</div>'}</div>
+    <div class="bar">${btns}<div class="tools"><button class="small" data-undo ${talk.steps.length > 1 ? '' : 'disabled'}>↩ 收回上一句</button><button class="small" data-restart>從頭開始</button></div></div></div>`;
 }
-function nodeHTML(k, chosen, idx){
-  const e = D.msg[k], stg = (k.split('@')[1] || '');
-  if(!e) return `<div class="bub sys"><span class="id">#${esc(k)}</span>（資料裡找不到這段對話）</div>`;
-  const nexts = [];   // [文字, 去向 key, 種類]
-  (e.o || []).forEach(([t, j]) => j && nexts.push([t, key(j, stg), 'opt']));
-  const outs = (e.r || []).map(([cs, as]) => ({ line: ruleLine(cs, as), go: jumpsOf(as).map(j => key(j, stg)) }));
-  (e.j || []).forEach(j => outs.push({ line: { cond: '接著', act: '', raw: [] }, go: [key(j, stg)] }));
-  const sys = !e.t || !e.w && !(e.o || []).length && /^(檢查|判斷|事件|完成|開啟)/.test(e.t);
-  let h = `<div class="bub ${sys ? 'sys' : ''}"><span class="id"><a class="l" data-h="m/${esc(k)}">#${esc(k)}</a></span>`;
-  h += sys ? `<span class="muted">系統判斷${e.t ? '：' + esc(e.t) : ''}</span>` : `${e.w ? `<span class="who">${esc(e.w)}</span>` : ''}<span class="txt">${rich(e.t)}</span>`;
-  if(nexts.length) h += `<div class="opts">${nexts.map(([t, to]) => `<button class="opt ${chosen === to ? 'on' : ''}" data-step="${idx}" data-to="${esc(to)}">${esc(t)}</button>`).join('')}</div>`;
-  const shown = outs.filter(o => o.line.act || o.go.length || o.line.raw.length);
-  if(shown.length) h += `<div class="out"><div class="muted" style="font-size:12px">${nexts.length ? '說話時也會判斷：' : '接下來（由上往下，第一個符合的會發生）：'}</div>${shown.map(o => `<div class="r"><span class="if">${o.line.cond}</span><span class="then">${o.line.act ? '→ ' + o.line.act : ''}${o.go.map(g => ` <button class="go ${chosen === g ? 'on' : ''}" data-step="${idx}" data-to="${esc(g)}">${chosen === g ? '✓ 走這條' : '走這條 ↓'}</button><span class="muted" style="font-size:12px">「${esc(((D.msg[g] || {}).t || '#' + g).replace(/\s+/g, ' ').slice(0, 16))}…」</span>`).join('')}${o.line.raw.length ? `<div class="raw">看不懂的代碼：${o.line.raw.map(esc).join('；')}</div>` : ''}</span></div>`).join('')}</div>`;
-  if(!nexts.length && !shown.some(o => o.go.length)) h += `<div class="muted" style="font-size:12px;margin-top:6px">（對話到這裡結束）</div>`;
-  return h + '</div>';
+function talkRender(){
+  $('#talk').innerHTML = talkHTML();
+  const log = $('#log'); if(log) log.scrollTop = log.scrollHeight;
 }
 
 // ── 頁面 ──
@@ -154,12 +191,12 @@ function page(k, id){
     else{
       h = `<h2>${esc(n.n)}</h2><p class="sub">NPC ${esc(id)}${n.at.length ? '　位置：' + n.at.map(([s, x, y]) => `<a class="l" data-h="s/${s}">${esc(nm('s', s))}</a> (${x}, ${y})`).join('、') : ''}</p>
         ${n.d ? `<div class="box muted">${esc(n.d)}</div>` : ''}
-        <h3>模擬對話</h3>${n.t ? '<div id="talk"></div>' : '<p class="muted">這個 NPC 沒有對話。</p>'}${refs('n:' + id, '其他地方提到他')}`;
+        <h3>對話</h3>${n.t ? '<div id="talk"></div>' : '<p class="muted">這個 NPC 沒有對話。</p>'}${refs('n:' + id, '其他地方提到他')}`;
       if(n.t) talkStart(n.t);
     }
   }else if(k === 'm'){
     h = `<h2>對話 #${esc(id)}</h2><p class="sub">從這段開始模擬。${whoTalk(id)}</p><div id="talk"></div>${refs('m:' + String(id).split('@')[0], '誰會連到這段')}`;
-    talkStart(String(id).split('@')[0]); talk.path[0][0] = D.msg[id] ? id : key(id);
+    talk = { steps: [] }; talkGo(D.msg[id] ? id : key(id), null, null);
   }else if(k === 's'){
     const npcs = Object.entries(D.npc).filter(([, n]) => n.at.some(a => String(a[0]) === String(id)));
     const evs = Object.keys(D.ev).filter(x => x.startsWith(id + ':'));
@@ -185,7 +222,7 @@ function page(k, id){
     h = `<h2>${esc(nm('k', id))}</h2><p class="sub">技能 ${esc(id)}</p>${refs('k:' + id, '哪裡會學到')}`;
   }
   $('#main').innerHTML = h; $('#main').scrollTop = 0;
-  if(talk) $('#talk').innerHTML = talkHTML();
+  if(talk) talkRender();
 }
 function whoTalk(id){
   const base = String(id).split('@')[0];
@@ -262,13 +299,11 @@ function route(){
   document.querySelectorAll(`.it[data-h="${CSS.escape(location.hash.slice(1))}"]`).forEach(x => x.classList.add('on'));
 }
 document.addEventListener('click', e => {
-  const st = e.target.closest('[data-step]');
-  if(st && talk){
-    const idx = +st.dataset.step, to = st.dataset.to;
-    talk.path = talk.path.slice(0, idx + 1); talk.path[idx][1] = to; talk.path.push([to, null]);
-    $('#talk').innerHTML = talkHTML();
-    const last = $('#talk').lastElementChild; if(last) last.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    return;
+  if(talk){
+    const c = e.target.closest('[data-choice]');
+    if(c){ const ch = choicesOf(talk.steps[talk.steps.length - 1].k)[+c.dataset.choice]; talkGo(ch.to, ch.say || null, ch.say ? null : ch.note); talkRender(); return; }
+    if(e.target.closest('[data-undo]')){ do talk.steps.pop(); while(talk.steps.length > 1 && talk.steps[talk.steps.length - 1].auto); talkRender(); return; }
+    if(e.target.closest('[data-restart]')){ const first = talk.steps[0]; talk.steps = []; talkGo(first.k, null, null); talkRender(); return; }
   }
   const a = e.target.closest('[data-h]'); if(a){ e.preventDefault(); location.hash = a.dataset.h; }
   const t = e.target.closest('[data-tab]'); if(t) setTab(t.dataset.tab);
