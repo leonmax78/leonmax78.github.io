@@ -561,6 +561,9 @@
       state.stageId = Number(stage.stageId);
       autoCheckMatches(stage);
     }
+    // V1052：還沒下載出生點的塔層先回傳原物件，讓 ensureStageFull 補在原物件上；
+    // 回傳複本的話 _partial 永遠刪不掉，renderLoaded 會無限重跑、整個網頁卡死（選終末之塔其他樓段時）
+    if(stage._partial) return stage;
     if(stage.mapCategory==='tower' && state.floorStageId===Number(stage.stageId) && state.floor){
       return {...stage,stageName:`終末之塔 ${state.floor}樓`,
         monsters:(stage.monsters||[]).filter(m=>m.floor===state.floor),
