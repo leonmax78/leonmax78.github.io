@@ -283,7 +283,17 @@ def main(setting, mapdir, outdir):
             for a, b, *_ in uniq:
                 if a == '怪': refs[f'mo:{b}'].append([['e', key], '觸發'])
 
-    data = {'msg': msg, 'npc': npc, 'quest': quest, 'ev': ev, 'names': {k: v for k, v in names.items() if k != 'hero'},
+    # 任務分類：照網站任務攻略的分類，網站沒收的放「其他」
+    site = J('data/quests.json')
+    qcat, seen_q = [], set()
+    for c in site['cats']:
+        groups = collections.OrderedDict()
+        for q in site['quests']:
+            if q.get('c') == c and q['i'] in quest:
+                groups.setdefault(q.get('g') or c, []).append(q['i']); seen_q.add(q['i'])
+        if groups: qcat.append([c, list(groups.items())])
+    qcat.append(['其他（網站未收錄）', [['全部', sorted(k for k in quest if k not in seen_q)]]])
+    data = {'qcat': qcat, 'msg': msg, 'npc': npc, 'quest': quest, 'ev': ev, 'names': {k: v for k, v in names.items() if k != 'hero'},
             'refs': {k: v for k, v in refs.items()}}
 
     # ── SQLite ──
