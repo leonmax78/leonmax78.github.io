@@ -228,6 +228,8 @@ def main(setting=None):
                 st_mons[s].append(m['ID']); mon_name[m['ID']] = m['Name']
 
     keep = set(used) | {x for v in st_magic.values() for x in v}
+    # V1055：玩家技能也收進來，技能查詢頁的卡片顯示效果與附加狀態
+    keep |= {str(x['i']) for x in J('data/skills.json')['skills'] if str(x['i']) in magic}
     out_m = {}
     for mid in sorted(keep, key=int):
         r = magic_row(magic[mid], icons)
