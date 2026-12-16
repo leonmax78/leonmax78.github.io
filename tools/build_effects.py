@@ -39,6 +39,11 @@ TEXT = {   # 沒有數字參數、或意思只能用文字說明的狀態
 }
 
 
+def to_num(v):
+    try: return int(str(v).strip())
+    except Exception: return 0
+
+
 def pct(v):
     v = int(v); return f"{'+' if v > 0 else ''}{v}%"
 
@@ -85,10 +90,12 @@ def guess(s):
     if g in ('8', '20', '24'):
         return [f'命中率 {pct(num[0])}' + ('，視野變小' if num[0] < 0 else '')]
     if g == '10':
-        # 說明：震衝錘（2,500）「擊昏且震退 2 格」→ 第一個是震退格數；第二個是暈眩時間，單位看不出來
-        if len(num) >= 2: return [f'震退 {num[0]} 格', f'暈眩（時間參數 {num[1]}，單位不明）']
-        if i == '53': return [f'震退 {num[0]} 格']
-        return [f'暈眩（時間參數 {num[0]}，單位不明）']
+        # 站長實測：參數 1 = 震退格數，參數 2 = 暈眩時間（百分之一秒，500 = 5 秒、30 = 0.3 秒）
+        p1, p2 = to_num(s.get('Param1')), to_num(s.get('Param2'))
+        out = []
+        if p1: out.append(f'震退 {p1} 格')
+        if p2: out.append(f'暈眩 {p2 / 100:g} 秒')
+        return out or ['重擊（沒有參數）']
     # 說明：六宇吸血術、六宇吸精術（參數 -90）都寫「傷害值之 10%」→ 吸取比例 = 100 + 參數
     if g == '15': return [f'攻擊時吸取所造成傷害的 {100 + num[0]}% 回復自身生命']
     if g == '46': return [f'攻擊時吸取所造成傷害的 {100 + num[0]}% 化為自身精力']
