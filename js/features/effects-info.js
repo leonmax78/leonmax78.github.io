@@ -52,7 +52,7 @@
     if(!s) throw Error('找不到這個狀態');
     const mg = (s.mg || []).filter(x => d.magic[x]);
     return `<div class="itemGroupedDetail effDetail">
-      <header class="effHead"><h1>${esc(s.n)}</h1><span class="effKind">狀態</span></header>
+      <header class="effHead"><h1>${esc(s.n)}</h1><span class="effKind">狀態</span>${s.raw ? `<small class="muted">遊戲內部名稱：${esc(s.raw)}</small>` : ''}</header>
       <h2>效果</h2>${statusLines(s)}
       ${s.p.length ? `<p class="muted">遊戲原始參數：${esc(s.p.join('、'))}</p>` : ''}
       ${(s.ev || []).length ? `<h2>道具、技能說明怎麼寫</h2>${s.ev.map(([n, t]) => `<blockquote class="effQuote">${esc(t)}<cite>— ${esc(n)}</cite></blockquote>`).join('')}` : ''}
