@@ -189,7 +189,7 @@ def magic_row(m, icons):
     for kw, want in KW_STATUS.items():
         if kw in m.get('Help', '') and (not st or st[0] != want):
             got = f"「{NAME_FIX.get(st[0]) or STATUS_NAMES.get(st[0], st[0])}」" if st else '沒有附加狀態'
-            r['sn'] = f"技能說明寫「{kw}」，但遊戲資料附加的是{got}，以實際遊戲為準"
+            r['sn'] = f"技能說明寫「{kw}」，但遊戲資料附加的是{got}；網站依遊戲資料顯示"
 
     if st: r['s'] = st
     if secs: r['t'] = secs
