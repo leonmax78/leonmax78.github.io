@@ -242,11 +242,13 @@ def main(setting=None):
 
     keep = set(used) | {x for v in st_magic.values() for x in v}
     # V1055：玩家技能也收進來，技能查詢頁的卡片顯示效果與附加狀態
-    keep |= {str(x['i']) for x in J('data/skills.json')['skills'] if str(x['i']) in magic}
+    player = {str(x['i']) for x in J('data/skills.json')['skills'] if str(x['i']) in magic}
+    keep |= player
     out_m = {}
     for mid in sorted(keep, key=int):
         r = magic_row(magic[mid], icons)
         if used.get(mid): r['mo'] = sorted(used[mid], key=int)
+        if mid not in player: r.pop('sn', None)   # 怪物技能的說明玩家看不到，對不上也不提醒
         out_m[mid] = r
     out_s = {}
     for sid, s in status.items():
