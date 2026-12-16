@@ -43,6 +43,7 @@
       ${m.s ? `<h2>${m.s[1] ? '解除狀態' : '附加狀態'}</h2>
         <button type="button" class="effStatusBtn" data-preview-open="status" data-id="${esc(m.s[0])}">${esc(stName)} ›</button>
         ${st && !m.s[1] ? statusLines(st) : ''}` : ''}
+      ${m.sn ? `<p class="effTag guess">⚠ ${esc(m.sn)}</p>` : ''}
       ${m.e.length && m.t ? `<p class="muted effNote">能力增減、附加狀態持續 ${esc(secs(m.t))}。</p>` : ''}
       ${whoHTML(d, m.mo, '會用這招')}
     </div>`;

@@ -41,6 +41,8 @@ TEXT = {   # 沒有數字參數、或意思只能用文字說明的狀態
 
 # 遊戲裡內部名稱都叫「鐵皮」、但其實是讓對手受傷增加的狀態，改用技能說明裡的叫法
 NAME_FIX = {'152': '破甲', '153': '氣鬱', '155': '護衰'}
+KW_STATUS = {'護衰': '155', '破甲': '152', '氣鬱': '153'}
+STATUS_NAMES = {}
 
 
 def to_num(v):
@@ -183,6 +185,12 @@ def magic_row(m, icons):
         st = [m['ExtraStatus'], 1 if m.get('StatusParam') == 'EFFECT_REMOVE' else 0]
     secs = int(m['Time']) if str(m.get('Time', '')).isdigit() and int(m['Time']) else 0
     r = {'n': m['Name'].strip(), 'k': kind, 'f': facts, 'e': eff, 'h': m.get('Help', '').replace('\\n', ' ').strip()}
+    # 說明寫了護衰／破甲／氣鬱，但附加的狀態對不上 → 標出來
+    for kw, want in KW_STATUS.items():
+        if kw in m.get('Help', '') and (not st or st[0] != want):
+            got = f"「{NAME_FIX.get(st[0]) or STATUS_NAMES.get(st[0], st[0])}」" if st else '沒有附加狀態'
+            r['sn'] = f"技能說明寫「{kw}」，但遊戲資料附加的是{got}，以實際遊戲為準"
+
     if st: r['s'] = st
     if secs: r['t'] = secs
     if m.get('AvailOnlyDeityAwake'): r['aw'] = 1
@@ -194,6 +202,7 @@ def magic_row(m, icons):
 def main(setting=None):
     magic = {m['ID']: m for m in J('data/magic.json')}
     status = {s['ID']: s for s in J('data/status.json')}
+    STATUS_NAMES.update({k: v['Name'] for k, v in status.items()})
     items = J('data/items.json')
     mons = J('data/monsters.json')
     beasts = JS('data/beasts.bundle.js')

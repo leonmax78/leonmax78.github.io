@@ -85,10 +85,11 @@
     const st = m.s && EFF.status[m.s[0]];
     const secs = t => t >= 60 && t % 60 === 0 ? `${t / 60} 分鐘` : `${t} 秒`;
     const eff = (m.e || []).filter(x => !/^(物理威力|傷害) /.test(x));
-    if(!eff.length && !m.s) return '';
+    if(!eff.length && !m.s && !m.sn) return '';
     return `<div class="skillEffect">
       ${eff.length ? `<div><b>效果</b>${eff.map(x => `<span class="skillEff">${esc(x)}</span>`).join('')}${m.t ? `<span class="skillEff muted">持續 ${esc(secs(m.t))}</span>` : ''}</div>` : ''}
       ${m.s ? `<div><b>${m.s[1] ? '解除狀態' : '附加狀態'}</b><button type="button" class="effStatusBtn" data-szo-open="status:${esc(m.s[0])}">${esc(st ? st.n : '狀態 ' + m.s[0])} ›</button>${st && !m.s[1] ? st.l.map(x => `<span class="skillEff">${esc(x)}</span>`).join('') + (st.ok ? '' : '<span class="skillEff muted">推測</span>') : ''}${!eff.length && m.t ? `<span class="skillEff muted">持續 ${esc(secs(m.t))}</span>` : ''}</div>` : ''}
+      ${m.sn ? `<div class="muted">⚠ ${esc(m.sn)}</div>` : ''}
     </div>`;
   }
 
