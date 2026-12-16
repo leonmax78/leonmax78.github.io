@@ -333,5 +333,21 @@ window.SZO_APPROVED_STATUS_DESCRIPTIONS={
       "Param1": "7"
     },
     "reviewedAt": "2026-12-16T11:08:00.000Z"
+  },
+  "155": {
+    "name": "護衰",
+    "lines": [
+      "承受物理傷害 +30%",
+      "承受術法傷害 +30%"
+    ],
+    "source": {
+      "ID": "155",
+      "Group": "5",
+      "Order": "3",
+      "Name": "鐵皮",
+      "Param1": "30",
+      "Param2": "30"
+    },
+    "reviewedAt": "2026-12-16T11:10:00.000Z"
   }
 };

@@ -39,6 +39,10 @@ TEXT = {   # 沒有數字參數、或意思只能用文字說明的狀態
 }
 
 
+# 遊戲裡內部名稱都叫「鐵皮」、但其實是讓對手受傷增加的狀態，改用技能說明裡的叫法
+NAME_FIX = {'152': '破甲', '153': '氣鬱', '155': '護衰'}
+
+
 def to_num(v):
     try: return int(str(v).strip())
     except Exception: return 0
@@ -239,7 +243,8 @@ def main(setting=None):
     for sid, s in status.items():
         if not (st_magic[sid] or st_items[sid] or st_mons[sid]): continue
         p = [s.get(f'Param{k}') for k in range(1, 5) if s.get(f'Param{k}') not in (None, '')]
-        r = {'n': s['Name'], 'p': p}
+        r = {'n': NAME_FIX.get(sid, s['Name']), 'p': p}
+        if sid in NAME_FIX: r['raw'] = s['Name']
         if sid in approved: r['l'] = approved[sid]['lines']; r['ok'] = 1
         else: r['l'] = guess(s)
         ev = evidence(helps[sid])
