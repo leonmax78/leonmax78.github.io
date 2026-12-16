@@ -6426,3 +6426,10 @@ html:not([data-szo-tone~="light"]) .evWeek.exp .evKind{color:#7ee0b5}html:not([d
 .effMore summary{cursor:pointer;color:var(--muted);font-size:13px;margin:4px 0}
 .effMore[open]{display:flex;flex-wrap:wrap;gap:6px}
 .effMore[open] summary{width:100%}
+
+/* V1055 技能卡：效果、附加狀態 */
+.skillEffect{display:flex;flex-direction:column;gap:6px;margin:2px 0;font-size:13.5px}
+.skillEffect>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.skillEffect b{margin-right:4px}
+.skillEff{padding:2px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+.skillEff.muted{opacity:.7}

@@ -50,6 +50,7 @@
       <header>${s.ic ? `<img class="skillIcon" src="assets/test-media/skill-icons/${esc(s.ic)}.webp" alt="" width="32" height="32" loading="lazy">` : ''}<h3>${esc(s.n)}</h3><span class="skillTier">${esc(s.t)}</span>${showSheet ? `<small>${esc(s.k)}</small>` : ''}${s.aw ? '<span class="skillTag">限覺醒狀態</span>' : ''}</header>
       <dl class="skillFacts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${typeof v === 'string' && v.includes('<button') ? v : esc(v)}</dd></div>`).join('')}</dl>
       ${s.h ? `<p class="skillHelp">${esc(s.h)}</p>` : ''}
+      ${effectHTML(s)}
       <div class="skillLearn"><div><b>學習方式</b><ul>${howHTML(s)}</ul></div>
         ${(s.pl || []).length ? `<div><b>學習地點</b><div class="skillPlaces">${placesHTML(s)}</div></div>` : ''}</div>
       ${s.nt ? `<p class="skillNote">※ ${esc(s.nt)}</p>` : ''}
@@ -76,7 +77,23 @@
     return order.map(t => [t, rows.filter(s => s.t === t).length]).filter(([, n]) => n);
   }
 
+  // V1055：效果、附加狀態（data/effects.json，同怪物技能說明視窗）
+  let EFF = null;
+  function effectHTML(s){
+    const m = EFF && EFF.magic[String(s.i)];
+    if(!m) return '';
+    const st = m.s && EFF.status[m.s[0]];
+    const secs = t => t >= 60 && t % 60 === 0 ? `${t / 60} 分鐘` : `${t} 秒`;
+    const eff = (m.e || []).filter(x => !/^(物理威力|傷害) /.test(x));
+    if(!eff.length && !m.s) return '';
+    return `<div class="skillEffect">
+      ${eff.length ? `<div><b>效果</b>${eff.map(x => `<span class="skillEff">${esc(x)}</span>`).join('')}${m.t ? `<span class="skillEff muted">持續 ${esc(secs(m.t))}</span>` : ''}</div>` : ''}
+      ${m.s ? `<div><b>${m.s[1] ? '解除狀態' : '附加狀態'}</b><button type="button" class="effStatusBtn" data-szo-open="status:${esc(m.s[0])}">${esc(st ? st.n : '狀態 ' + m.s[0])} ›</button>${st && !m.s[1] ? st.l.map(x => `<span class="skillEff">${esc(x)}</span>`).join('') + (st.ok ? '' : '<span class="skillEff muted">推測</span>') : ''}${!eff.length && m.t ? `<span class="skillEff muted">持續 ${esc(secs(m.t))}</span>` : ''}</div>` : ''}
+    </div>`;
+  }
+
   async function renderSkillPage(editingInput){
+    if(!EFF){ try{ if(typeof window.ensureEffectsLoaded === 'function') await window.ensureEffectsLoaded(); EFF = await window.loadEffectsData(); }catch(e){} }
     const reader = document.getElementById('reader');
     if(!reader) return;
     let data;
