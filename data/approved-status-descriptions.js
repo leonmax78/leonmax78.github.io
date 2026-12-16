@@ -319,5 +319,19 @@ window.SZO_APPROVED_STATUS_DESCRIPTIONS={
       "Param2": "500"
     },
     "reviewedAt": "2026-12-16T10:56:00.000Z"
+  },
+  "207": {
+    "name": "妙手",
+    "lines": [
+      "7% 機率從對手身上偷到一樣掉落物（偷到什麼依對手原本的掉落物與機率決定）"
+    ],
+    "source": {
+      "ID": "207",
+      "Group": "53",
+      "Order": "1",
+      "Name": "妙手",
+      "Param1": "7"
+    },
+    "reviewedAt": "2026-12-16T11:08:00.000Z"
   }
 };
