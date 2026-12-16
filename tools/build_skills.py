@@ -89,6 +89,14 @@ def g(d, k, default=''):
     return (d.get(k) or [default])[0].strip()
 
 
+# 官方公告改過、但遊戲內技能說明沒跟著改的地方（站長確認）
+SKILL_NOTES = {
+    418: '官方 11/05 更新（27.0.0.2）：命中時間提早，回氣改為 1.5 秒（上方回氣已是新數值）。',
+    419: '官方 11/05 更新（27.0.0.2）：施法距離改為 5 格，竊取成功率 5% → 7%。',
+    423: '官方 11/05 更新（27.0.0.2）：第二段術法傷害改為高準度（遊戲內技能說明未標示）。',
+}
+
+
 def main(game, out):
     cur = tempfile.mkdtemp()
     extract_install(game, cur)
@@ -458,7 +466,7 @@ def export_site(rows, stage_maps, npc_name):
                 'ca': cast(r), 'hr': hit(r), 'mp': int(r['mana']) if str(r['mana']).isdigit() else 0,
                 'pw': '；'.join(power), 'h': r['help'], 'how': how, 'pl': places,
                 'aw': 1 if r['awake'] else 0, 'ic': r['icon'] if (ROOT / f"assets/test-media/skill-icons/{r['icon']}.png").exists() else '',
-                'nt': '原技能多職業共用，職業待確認' if '職業待確認' in r['note'] else '',
+                'nt': '；'.join(x for x in ('原技能多職業共用，職業待確認' if '職業待確認' in r['note'] else '', SKILL_NOTES.get(r['id'], '')) if x),
             }.items() if v not in (None, '', [], 0)})
     tiers = ['基本', '三轉', '進階', '天照', '覺醒', '密傳', '奧義', '聖傳', '仙傳']
     ips = [IP_LABEL.get(x, x) for x in IPS]
