@@ -1021,6 +1021,16 @@
     return withAssetVersion(`${base}/npc-portraits/n${pic}.webp`);
   }
 
+  // iPhone 點「▾」按鈕不會把焦點移進來，focusout 不會觸發，名單就一直開著；點到名單以外任何地方就收起。
+  document.addEventListener('pointerdown', ev => {
+    const list = byId('mapStageChoices');
+    if(!list || list.hidden) return;
+    const wrap = list.closest('.mapStageCombobox');
+    if(wrap && wrap.contains(ev.target)) return;
+    list.hidden = true;
+    const input = byId('mapStageSearch'), select = byId('mapStageSelect');
+    if(input){ input.setAttribute('aria-expanded', 'false'); input.value = select?.selectedOptions[0]?.textContent || ''; }
+  }, true);
   function mountMapSelector(){
     const select=byId('mapStageSelect');
     if(!select)return;
