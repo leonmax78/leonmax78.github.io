@@ -67,6 +67,7 @@
       <h3>${esc(e.title)}</h3><p class="evPeriod">${md(e.from)}～${esc(e.toNote || (e.to ? md(e.to) : ''))}</p>
       ${e.quest ? questHTML(data.quests.get(e.quest), data.stages) : ''}
       ${(e.lines || []).length ? `<ul class="evLines">${e.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
+      ${(e.tables || []).map(t => `<div class="evTableWrap">${t.cap ? `<b class="evTableCap">${esc(t.cap)}</b>` : ''}<table class="evTable"><thead><tr>${t.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map((c, i) => i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`).join('')}</tr>`).join('')}</tbody></table>${t.note ? `<p class="evTableNote">${esc(t.note)}</p>` : ''}</div>`).join('')}
       <footer>${links}${e.src ? `<a class="evSrc" href="${esc(e.src)}" target="_blank" rel="noopener">${esc(e.srcLabel || '官方公告原文')} ↗</a>` : ''}</footer></article>`;
   }
   async function renderEventsPage(){
