@@ -6397,6 +6397,7 @@ html:not([data-szo-tone~="light"]) .evWeek.exp .evKind{color:#7ee0b5}html:not([d
 .evRewards>b{font-size:13px}
 .evNpc{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--accent);cursor:pointer;text-decoration:underline dashed;text-underline-offset:3px}
 .evNpc small{margin-left:4px;font-weight:400;color:var(--muted);text-decoration:none}
+.evTableWrap{margin-top:6px;overflow-x:auto}.evTableCap{display:block;font-size:14px;margin-bottom:4px}.evTable{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}.evTable th,.evTable td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}.evTable thead th{background:var(--panel2,rgba(0,0,0,.04));font-weight:700}.evTableNote{margin:4px 0 0;font-size:12px;opacity:.75;line-height:1.6}
 .evCard footer{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:auto;padding-top:8px}
 .evLink{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:inherit;font-weight:700;font-size:13px;cursor:pointer}
 .evSrc{margin-left:auto;font-size:12px;color:var(--muted)}
