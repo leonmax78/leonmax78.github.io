@@ -1,5 +1,5 @@
 {
-  "version": "shop-1210",
+  "version": "shop-1217",
   "description": "All SHOP.INI entries joined with data/items.json values. Percent 100 means 100% of item Value.",
   "shops": [
     {
@@ -8633,6 +8633,17 @@
           "buyPrice": 1
         },
         {
+          "itemId": 32877,
+          "name": "金葉子",
+          "icon": "26873",
+          "type": "MATERIAL",
+          "value": 2000,
+          "sellPercent": null,
+          "sellPrice": null,
+          "buyPercent": 5,
+          "buyPrice": 100
+        },
+        {
           "itemId": 32878,
           "name": "藏寶圖殘片",
           "icon": "26872",
@@ -14844,116 +14855,6 @@
     {
       "shopId": 19,
       "items": [
-        {
-          "itemId": 29776,
-          "name": "黃金紋章",
-          "icon": "25736",
-          "type": "TALISMAN",
-          "value": 999999900,
-          "sellPercent": 100,
-          "sellPrice": 999999900,
-          "buyPercent": null,
-          "buyPrice": null
-        },
-        {
-          "itemId": 33004,
-          "name": "絕代英雄戰旗",
-          "icon": "26165",
-          "type": "MATERIAL",
-          "value": 1500000000,
-          "sellPercent": 100,
-          "sellPrice": 1500000000,
-          "buyPercent": null,
-          "buyPrice": null
-        },
-        {
-          "itemId": 32877,
-          "name": "金葉子",
-          "icon": "26873",
-          "type": "MATERIAL",
-          "value": 5000000,
-          "sellPercent": 100,
-          "sellPrice": 5000000,
-          "buyPercent": null,
-          "buyPrice": null
-        },
-        {
-          "itemId": 32837,
-          "name": "絕代江小魚錦囊",
-          "icon": "26879",
-          "type": "BONUS",
-          "value": 99000000,
-          "sellPercent": 100,
-          "sellPrice": 99000000,
-          "buyPercent": null,
-          "buyPrice": null
-        },
-        {
-          "itemId": 32838,
-          "name": "絕代花無缺錦囊",
-          "icon": "26878",
-          "type": "BONUS",
-          "value": 99000000,
-          "sellPercent": 100,
-          "sellPrice": 99000000,
-          "buyPercent": null,
-          "buyPrice": null
-        },
-        {
-          "itemId": 32839,
-          "name": "絕代燕南天錦囊",
-          "icon": "26884",
-          "type": "BONUS",
-          "value": 99000000,
-          "sellPercent": 100,
-          "sellPrice": 99000000,
-          "buyPercent": null,
-          "buyPrice": null
-        },
-        {
-          "itemId": 32840,
-          "name": "絕代鐵心蘭錦囊",
-          "icon": "26880",
-          "type": "BONUS",
-          "value": 99000000,
-          "sellPercent": 100,
-          "sellPrice": 99000000,
-          "buyPercent": null,
-          "buyPrice": null
-        },
-        {
-          "itemId": 32841,
-          "name": "絕代張菁錦囊",
-          "icon": "26881",
-          "type": "BONUS",
-          "value": 99000000,
-          "sellPercent": 100,
-          "sellPrice": 99000000,
-          "buyPercent": null,
-          "buyPrice": null
-        },
-        {
-          "itemId": 32842,
-          "name": "絕代蘇櫻錦囊",
-          "icon": "26882",
-          "type": "BONUS",
-          "value": 99000000,
-          "sellPercent": 100,
-          "sellPrice": 99000000,
-          "buyPercent": null,
-          "buyPrice": null
-        },
-        {
-          "itemId": 32843,
-          "name": "絕代移花宮主錦囊",
-          "icon": "26883",
-          "type": "BONUS",
-          "value": 99000000,
-          "sellPercent": 100,
-          "sellPrice": 99000000,
-          "buyPercent": null,
-          "buyPrice": null
-        },
         {
           "itemId": 28502,
           "name": "藥煉銀票",
@@ -50409,6 +50310,17 @@
           "buyPrice": 1
         },
         {
+          "itemId": 32877,
+          "name": "金葉子",
+          "icon": "26873",
+          "type": "MATERIAL",
+          "value": 2000,
+          "sellPercent": null,
+          "sellPrice": null,
+          "buyPercent": 5,
+          "buyPrice": 100
+        },
+        {
           "itemId": 32878,
           "name": "藏寶圖殘片",
           "icon": "26872",
@@ -56365,6 +56277,17 @@
           "buyPrice": 1
         },
         {
+          "itemId": 32877,
+          "name": "金葉子",
+          "icon": "26873",
+          "type": "MATERIAL",
+          "value": 2000,
+          "sellPercent": null,
+          "sellPrice": null,
+          "buyPercent": 5,
+          "buyPrice": 100
+        },
+        {
           "itemId": 32878,
           "name": "藏寶圖殘片",
           "icon": "26872",
@@ -62308,6 +62231,17 @@
           "sellPrice": null,
           "buyPercent": 5,
           "buyPrice": 1
+        },
+        {
+          "itemId": 32877,
+          "name": "金葉子",
+          "icon": "26873",
+          "type": "MATERIAL",
+          "value": 2000,
+          "sellPercent": null,
+          "sellPrice": null,
+          "buyPercent": 5,
+          "buyPrice": 100
         },
         {
           "itemId": 32878,
@@ -80229,17 +80163,6 @@
       "shopId": 430,
       "items": [
         {
-          "itemId": 33004,
-          "name": "絕代英雄戰旗",
-          "icon": "26165",
-          "type": "MATERIAL",
-          "value": 1500000000,
-          "sellPercent": 100,
-          "sellPrice": 1500000000,
-          "buyPercent": null,
-          "buyPrice": null
-        },
-        {
           "itemId": 32200,
           "name": "萬能寶石鑿",
           "icon": "26936",
@@ -81130,17 +81053,6 @@
       "shopId": 432,
       "items": [
         {
-          "itemId": 33004,
-          "name": "絕代英雄戰旗",
-          "icon": "26165",
-          "type": "MATERIAL",
-          "value": 1500000000,
-          "sellPercent": 100,
-          "sellPrice": 1500000000,
-          "buyPercent": null,
-          "buyPrice": null
-        },
-        {
           "itemId": 32200,
           "name": "萬能寶石鑿",
           "icon": "26936",
@@ -81673,17 +81585,6 @@
     {
       "shopId": 433,
       "items": [
-        {
-          "itemId": 33004,
-          "name": "絕代英雄戰旗",
-          "icon": "26165",
-          "type": "MATERIAL",
-          "value": 1500000000,
-          "sellPercent": 100,
-          "sellPrice": 1500000000,
-          "buyPercent": null,
-          "buyPrice": null
-        },
         {
           "itemId": 32200,
           "name": "萬能寶石鑿",
@@ -82262,17 +82163,6 @@
       "shopId": 435,
       "items": [
         {
-          "itemId": 33004,
-          "name": "絕代英雄戰旗",
-          "icon": "26165",
-          "type": "MATERIAL",
-          "value": 1500000000,
-          "sellPercent": 100,
-          "sellPrice": 1500000000,
-          "buyPercent": null,
-          "buyPrice": null
-        },
-        {
           "itemId": 32200,
           "name": "萬能寶石鑿",
           "icon": "26936",
@@ -82784,17 +82674,6 @@
       "shopId": 436,
       "items": [
         {
-          "itemId": 33004,
-          "name": "絕代英雄戰旗",
-          "icon": "26165",
-          "type": "MATERIAL",
-          "value": 1500000000,
-          "sellPercent": 100,
-          "sellPrice": 1500000000,
-          "buyPercent": null,
-          "buyPrice": null
-        },
-        {
           "itemId": 32200,
           "name": "萬能寶石鑿",
           "icon": "26936",
@@ -83294,17 +83173,6 @@
     {
       "shopId": 438,
       "items": [
-        {
-          "itemId": 33004,
-          "name": "絕代英雄戰旗",
-          "icon": "26165",
-          "type": "MATERIAL",
-          "value": 1500000000,
-          "sellPercent": 100,
-          "sellPrice": 1500000000,
-          "buyPercent": null,
-          "buyPrice": null
-        },
         {
           "itemId": 32200,
           "name": "萬能寶石鑿",
@@ -131292,8 +131160,8 @@
           "icon": "20125",
           "type": "MATERIAL",
           "value": 100,
-          "sellPercent": 1800,
-          "sellPrice": 1800,
+          "sellPercent": 800,
+          "sellPrice": 800,
           "buyPercent": null,
           "buyPrice": null
         },
