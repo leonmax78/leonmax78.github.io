@@ -1,10 +1,10 @@
 {
   "display_name": "神州Online角色外觀變更程式 By尼扣扣",
-  "version": "0.1.14",
-  "published_at": "2026-12-17 12:07",
-  "file_name": "SZOAppearance-v0.1.14.zip",
-  "download_url": "https://leonmax78.github.io/downloads/appearance-changer/SZOAppearance-v0.1.14.zip",
-  "url": "https://leonmax78.github.io/downloads/appearance-changer/SZOAppearance-v0.1.14.zip",
-  "sha256": "86aac86edd13ce54948bcc2f506c88047b6ad9d70d488109ecd692f77993a64d",
-  "notes": "修正：遊戲改版後，若之前有一次換外觀沒有完成，程式會一直跳「上次寫入中斷且封包已改變」而無法使用。現在會自動略過舊紀錄，直接用新版封包繼續；改版前換的外觀需要重新套用一次。"
+  "version": "0.1.15",
+  "published_at": "2026-12-17 12:42",
+  "file_name": "SZOAppearance-v0.1.15.zip",
+  "download_url": "https://leonmax78.github.io/downloads/appearance-changer/SZOAppearance-v0.1.15.zip",
+  "url": "https://leonmax78.github.io/downloads/appearance-changer/SZOAppearance-v0.1.15.zip",
+  "sha256": "9da8ebf03e17275c5cd17b309b82855c06437c891677a5e16d73571deb2c3033",
+  "notes": "武魂「燕南天零」「邀月參」已上市，拿掉名稱後的「(未出)」。另含 0.1.14 修正：遊戲改版後若之前有一次換外觀沒有完成，不再卡在「上次寫入中斷且封包已改變」，會直接用新版封包繼續（改版前換的外觀需重新套用）。"
 }
