@@ -1587,6 +1587,18 @@ window.SZO_MAP_TAXONOMY = {
     "403": {
       "section": "一般地圖",
       "group": "深淵"
+    },
+    "404": {
+      "section": "一般地圖",
+      "group": "深淵"
+    },
+    "405": {
+      "section": "一般地圖",
+      "group": "深淵"
+    },
+    "406": {
+      "section": "一般地圖",
+      "group": "深淵"
     }
   }
 };
