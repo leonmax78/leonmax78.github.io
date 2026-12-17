@@ -299,7 +299,8 @@ const heroSummonEvent = {
  ]
 };
 function heroSummonEventHTML(){
- const now=Date.now(),status=now<Date.parse(heroSummonEvent.start)?'即將開始':now<Date.parse(heroSummonEvent.end)?'活動進行中':'活動已結束';
+ const now=Date.now(); if(now>=Date.parse(heroSummonEvent.end)) return '';  // 活動結束就不顯示
+ const status=now<Date.parse(heroSummonEvent.start)?'即將開始':'活動進行中';
  return `<details class="heroSummonEvent" open><summary>《新絕代雙驕》絕代英雄高峰決 · ${status}</summary>
  <p>2026/11/26（四）12:00 ～ 2026/12/17（四）11:00（台灣時間）</p>
  <div class="heroSummonScroll"><table><caption>各據地召喚 BOSS 機率</caption><thead><tr><th>據地</th><th>80%</th><th>14%</th><th>6%</th></tr></thead>
