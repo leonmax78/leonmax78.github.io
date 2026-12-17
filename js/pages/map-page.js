@@ -932,6 +932,7 @@
     // 'fill' covers the whole frame (crop is reached by dragging).
     const raw = mode === 'height' ? fitH : mode === 'fill' ? Math.max(fitW, fitH) : Math.min(fitW, fitH);
     state.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.floor(raw * 100) / 100));
+    state.fitFrame = { w: wrap.clientWidth, h: wrap.clientHeight, mode };
     applyZoomToDom(target);
     wrap.scrollTop = 0;
     wrap.scrollLeft = Math.max(0, (wrap.scrollWidth - wrap.clientWidth) / 2);
@@ -1367,6 +1368,20 @@
 
   document.addEventListener('scroll', ev => { if(ev.target?.classList?.contains('mapCanvasWrap')) scheduleTiles(); }, true);
   window.addEventListener('resize', scheduleTiles);
+  // 放大模式下切到別的 App 再回來，iOS 的視窗高度可能變了；畫面尺寸明顯改變就重新貼合，不然地圖會縮在一角。
+  function refitMaximized(){
+    if(!state.maximized || document.visibilityState === 'hidden') return;
+    const wrap = document.querySelector('.mapLayout.mapMaximized .mapCanvasWrap');
+    const f = state.fitFrame;
+    if(!wrap || !f) return;
+    if(Math.abs(wrap.clientWidth - f.w) > 40 || Math.abs(wrap.clientHeight - f.h) > 40) fitZoomToFrame(f.mode || autoFitMode());
+  }
+  let refitTimer = 0;
+  const scheduleRefit = () => { clearTimeout(refitTimer); refitTimer = setTimeout(refitMaximized, 250); };
+  window.addEventListener('resize', scheduleRefit);
+  window.addEventListener('pageshow', scheduleRefit);
+  document.addEventListener('visibilitychange', scheduleRefit);
+  window.visualViewport?.addEventListener('resize', scheduleRefit);
   document.addEventListener('pointerdown', startMapDrag, true);
   document.addEventListener('pointermove', moveMapDrag, true);
   document.addEventListener('pointerup', endMapDrag, true);
