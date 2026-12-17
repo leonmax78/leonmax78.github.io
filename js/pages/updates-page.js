@@ -42,7 +42,9 @@
   }
   function rowsFor(sec, w, q){
     const [kind, op] = [sec.slice(0, -1), sec.slice(-1)];
-    if(sec === 'notes') return (w.notes || []).filter(t => !q || norm(t).includes(q)).map(t => `<li>${esc(t)}</li>`);
+    // 重點說明可放字串或表格 {cap, head, rows, note}（表格樣式與活動頁共用 .evTable）
+    if(sec === 'notes') return (w.notes || []).filter(t => !q || norm(typeof t === 'string' ? t : JSON.stringify(t)).includes(q)).map(t => typeof t === 'string' ? `<li>${esc(t)}</li>`
+      : `<li class="upNoteTable"><div class="evTableWrap">${t.cap ? `<b class="evTableCap">${esc(t.cap)}</b>` : ''}<table class="evTable"><thead><tr>${t.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map((c, i) => i ? `<td${/^(約 )?[\d.,]+%$/.test(c) ? ' class="evNum"' : ''}>${esc(c).replace(/\n/g, '<br>')}</td>` : `<th scope="row">${esc(c).replace(/\n/g, '<br>')}</th>`).join('')}</tr>`).join('')}</tbody></table>${t.note ? `<p class="evTableNote">${esc(t.note)}</p>` : ''}</div></li>`);
     if(sec === 'drops') return (w.monsters.drops || []).filter(([, n, list]) => !q || norm(n).includes(q) || list.some(x => norm(x[1]).includes(q))).map(([id, n, list]) =>
       `<li><div class="upHead">${link('monsters', id, n)}</div><div class="upDrops">${list.map(([iid, iname, a, b]) => `<span class="upDrop${a === null ? ' add' : b === null ? ' del' : ''}">${link('items', iid, iname)} ${a === null ? `<em>新增</em> ${rate(b)}` : b === null ? `<em>移除</em>（原 ${rate(a)}）` : `${rate(a)} → <b>${rate(b)}</b>`}</span>`).join('')}</div></li>`);
     const part = w[kind] || {};
