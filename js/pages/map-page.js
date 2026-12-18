@@ -604,7 +604,8 @@
     const lv = marker.level ? ` Lv.${marker.level}` : '';
     const role = marker.kind === 'npc' ? roleLabel(marker.role) : '';
     const roleText = role ? ` / ${role}` : '';
-    return `${marker.name || '\u672a\u547d\u540d'}${lv}${markerAreaSuffix(marker)}${roleText}`;
+    const spawn = marker.kind !== 'npc' && marker.perPoint ? ` / ${marker.perPoint} 隻・${marker.respawn ? secondsText(marker.respawn) + '重生' : '不會重生'}` : '';
+    return `${marker.name || '\u672a\u547d\u540d'}${lv}${markerAreaSuffix(marker)}${roleText}${spawn}`;
   }
 
   function coordLabel(marker){
@@ -644,12 +645,30 @@
     return Number.isFinite(n) && n > 0 ? n : 99999;
   }
 
+  // 重生時間與每點隻數取自地圖檔（tools/add_monster_respawn.py）：respawn 秒、perPoint 一個出生點同時幾隻
+  function secondsText(sec){
+    if(sec < 60) return `${sec} 秒`;
+    const m = Math.floor(sec / 60), r = Math.round(sec % 60);
+    return r ? `${m} 分 ${r} 秒` : `${m} 分`;
+  }
+  function respawnSummary(points){
+    const known = (points || []).filter(p => p && p.perPoint);
+    if(!known.length) return '';
+    const total = known.reduce((t, p) => t + p.perPoint, 0) + (points.length - known.length);
+    const times = [...new Set(known.map(p => p.respawn || 0))].sort((a, b) => a - b);
+    const timed = times.filter(Boolean);
+    let when = timed.length ? (timed.length === 1 ? secondsText(timed[0]) : `${secondsText(timed[0])}～${secondsText(timed[timed.length - 1])}`) + '重生' : '不會重生';
+    if(timed.length && times[0] === 0) when += '（部分不重生）';
+    return `${total} 隻・${when}`;
+  }
+
   function monsterGroupLabel(group){
     const lv = group.level ? ` Lv.${group.level}` : '';
     const area = markerAreaLabel(group);
     const areaText = area ? ` / ${area}` : '';
     const count = Array.isArray(group.points) ? group.points.length : 0;
-    return `${group.name || '\u672a\u547d\u540d'}${lv}${areaText} / \u5171 ${count} \u9ede`;
+    const respawn = respawnSummary(group.points);
+    return `${group.name || '\u672a\u547d\u540d'}${lv}${areaText} / \u5171 ${count} \u9ede${respawn ? '・' + respawn : ''}`;
   }
 
   function markerList(stage, kind){
