@@ -358,7 +358,8 @@ function calc(){let parts={},source='職業等級';function add(k,a,b=a){if(!Num
 return {'面板術攻':w*2.4+get('術攻'),'面板術防':w*0.8+get('術防'),'面板防禦':c*0.2+x*0.1+get('物防'),'生命上限（估算）':resource('生命',c*5+level+hpOffset),'精力上限（估算）':resource('精力',(2*c+28*w)/10+level+100-hpOffset),'負重上限':c*0.3+s*0.5+50}});
  for(let k of Object.keys(derived[0]))line(k,derived.map(v=>Math.round(v[k])));
  const armed=gear.map(r=>D.eq[r.pick.value]).filter(e=>e?.base_stats.damage);
- if(job.value==='CLASS_SWORDMAN'&&hands.length===2&&hands[0].side!==hands[1].side&&armed.every(w=>w.type_codes.some(t=>['SWORD','BLADE'].includes(t)))){
+ if(job.value==='CLASS_SWORDMAN'&&hands.length===2&&hands[0].side!==hands[1].side&&armed.every(w=>!twoHand(w))){
+   // 劍俠雙持：劍、刀已和遊戲校準；鎚、斧等其他單手武器照同一公式估算（2026-12-18 玩家回報劍＋鎚顯示「—」）
    hands.forEach(({range:[lo,hi],side})=>line(side==='left'?'左攻（估算）':'右攻（估算）',[0,1].map(i=>{
      const hit=2+(4*(sums['力量']?.[i]||0)+(sums['靈敏']?.[i]||0))/100;
      return Math.floor(hit*Math.floor((lo+hi)/2)/2);
