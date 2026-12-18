@@ -14,6 +14,15 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from npc_shop_dialogs import parse_mpc  # noqa: E402
 
 
+# 地圖檔重生欄位是 0、實際由伺服器控制的特例：(stageId, 怪物 id) → 說明文字
+NOTES = {
+    # 神兵塚最底層王「萬年魑魅非我」：官方 21.0.0.6 公告重生 40 分鐘；每次隨機出其中一隻，真萬年魑魅一天只出一隻（站長回報）
+    (153, 9100): '約 40 分鐘隨機出一隻（官方公告）',
+    (153, 9101): '約 40 分鐘隨機出一隻（官方公告）',
+    (153, 5868): '隨機出現，一天只出一隻（玩家回報）',
+}
+
+
 def main():
     mapdir = Path(sys.argv[1])
     path = ROOT / 'data/stage_maps.json'
@@ -37,6 +46,11 @@ def main():
                 else:
                     m.pop('respawn', None)
                 m['perPoint'] = o[13] or 1
+                note = NOTES.get((stage['stageId'], m.get('id')))
+                if note:
+                    m['respawnNote'] = note
+                else:
+                    m.pop('respawnNote', None)
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print('matched', hit, 'unmatched', miss)
 
