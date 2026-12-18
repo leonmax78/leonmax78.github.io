@@ -772,7 +772,7 @@ let stageMapsLiteText=null;
 function stageMapsToLite(data){
  return {...data,stages:(data.stages||[]).map(stage=>{
   const {monsters,...rest}=stage;const ids=[],floors={};
-  for(const m of monsters||[]){
+  for(const m of [...(monsters||[]),...(stage.chests||[])]){ // 寶箱也是怪物 ID，選地圖時要一起列出
    if(m.id==null)continue;const id=String(m.id);if(!ids.includes(id))ids.push(id);
    if(m.floor!=null){const f=floors[String(m.floor)]||(floors[String(m.floor)]=[]);if(!f.includes(id))f.push(id);}
   }

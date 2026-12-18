@@ -2,7 +2,7 @@
 
 stage_maps.json 有九成是怪物出生點座標（壓縮後約 570 KB），但搜尋、商店、掉落反查、怪物查詢只需要
 「哪張地圖有哪些怪」。精簡版拿掉 monsters，改成：
-  monsterIds:    這張地圖出現的怪物 ID（照第一次出現的順序，不重複）
+  monsterIds:    這張地圖出現的怪物與寶箱 ID（照第一次出現的順序，不重複；寶箱也是怪物 ID）
   monsterFloors: 終末之塔這類分樓層的地圖，{樓層: [怪物 ID…]}
 地圖查詢頁仍然讀完整的 stage_maps.json。工具（tools/）讀寫的 stage_maps.json 格式不變。
 網站讀不到精簡版時（例如本機測試），app-core 的 szoLoadStageMapsLite 會從完整版算出一樣的內容。
@@ -17,7 +17,7 @@ def lite(data):
     for stage in data.get('stages', []):
         s = {k: v for k, v in stage.items() if k != 'monsters'}
         ids, floors = [], {}
-        for m in stage.get('monsters') or []:
+        for m in (stage.get('monsters') or []) + (stage.get('chests') or []):
             if m.get('id') is None:
                 continue
             mid = str(m['id'])

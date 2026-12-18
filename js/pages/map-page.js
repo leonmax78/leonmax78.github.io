@@ -604,7 +604,7 @@
     const lv = marker.level ? ` Lv.${marker.level}` : '';
     const role = marker.kind === 'npc' ? roleLabel(marker.role) : '';
     const roleText = role ? ` / ${role}` : '';
-    const spawn = marker.kind !== 'npc' && marker.perPoint ? ` / ${marker.perPoint} 隻・${marker.respawn ? secondsText(marker.respawn) + '重生' : '不會重生'}` : '';
+    const spawn = marker.kind !== 'npc' && marker.perPoint ? ` / ${marker.perPoint} 隻・${marker.respawnNote || (marker.respawn ? secondsText(marker.respawn) + '重生' : '不會自動重生')}` : '';
     return `${marker.name || '\u672a\u547d\u540d'}${lv}${markerAreaSuffix(marker)}${roleText}${spawn}`;
   }
 
@@ -657,8 +657,10 @@
     const total = known.reduce((t, p) => t + p.perPoint, 0) + (points.length - known.length);
     const times = [...new Set(known.map(p => p.respawn || 0))].sort((a, b) => a - b);
     const timed = times.filter(Boolean);
-    let when = timed.length ? (timed.length === 1 ? secondsText(timed[0]) : `${secondsText(timed[0])}～${secondsText(timed[timed.length - 1])}`) + '重生' : '不會重生';
-    if(timed.length && times[0] === 0) when += '（部分不重生）';
+    const notes = [...new Set(known.map(p => p.respawnNote).filter(Boolean))];
+    if(notes.length) return `${total} 隻・${notes.join('；')}`;
+    let when = timed.length ? (timed.length === 1 ? secondsText(timed[0]) : `${secondsText(timed[0])}～${secondsText(timed[timed.length - 1])}`) + '重生' : '不會自動重生';
+    if(timed.length && times[0] === 0) when += '（部分不自動重生）';
     return `${total} 隻・${when}`;
   }
 
