@@ -164,7 +164,7 @@
     ['神煉之間', [[212, '神煉之間']]], ['武冠台參與賽事', [[109, '神州武冠台']]]];
   function flowLinksHTML(text){
     const hit = STEP_FLOWS.filter(([k]) => String(text || '').includes(k)).flatMap(([, l]) => l);
-    return hit.length ? `<div class="questFlowLinks"><span>地圖流程</span>${hit.map(([id, n]) => `<a class="questFlowLink" href="#/map/${id}/flow" title="打開地圖頁的副本流程：一步一步看怪物位置與過關條件">⚔ ${esc(n)}</a>`).join('')}</div>` : '';
+    return hit.length ? `<div class="questFlowLinks"><div class="questFlowHead">⚔ 這一步有地圖流程，點開一步一步看怪物位置與過關條件</div><div class="questFlowBtns">${hit.map(([id, n]) => `<a class="questFlowLink" href="#/map/${id}/flow">${esc(n)}　副本流程 ›</a>`).join('')}</div></div>` : '';
   }
 
   function limits(q){
