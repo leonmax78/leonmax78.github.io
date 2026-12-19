@@ -874,7 +874,7 @@
     return `<section class="stageFlowPanel" style="grid-column:1/-1" aria-label="副本流程">
       <div class="flowHead"><h2>${htmlEscape(flow.title)}</h2>
         <div class="flowSteps" role="tablist">${steps.map((t, i) => `<button type="button" role="tab" class="flowStep${i === step ? ' on' : ''}" aria-selected="${i === step}" data-flow-step="${i}">${htmlEscape(t)}</button>`).join('')}</div>
-        <div class="flowNav"><button type="button" class="ghost mapToolBtn" data-flow-step="${Math.max(0, step - 1)}" ${step === 0 ? 'disabled' : ''}>◀ 上一步</button><button type="button" class="ghost mapToolBtn" data-flow-play>${flowTimer ? '⏸ 暫停' : '▶ 播放'}</button><button type="button" class="ghost mapToolBtn" data-flow-step="${Math.min(steps.length - 1, step + 1)}" ${step === steps.length - 1 ? 'disabled' : ''}>下一步 ▶</button></div>
+        <div class="flowNav"><button type="button" class="ghost mapToolBtn" data-flow-step="${Math.max(0, step - 1)}" ${step === 0 ? 'disabled' : ''}>◀ 上一步</button><button type="button" class="ghost mapToolBtn" data-flow-step="${Math.min(steps.length - 1, step + 1)}" ${step === steps.length - 1 ? 'disabled' : ''}>下一步 ▶</button></div>
       </div>
       <h3 class="flowStepTitle">${htmlEscape(st.title)}${st.sub ? `<small>${htmlEscape(st.sub)}</small>` : ''}</h3>
       ${flowBodyHTML(stage)}
@@ -1218,6 +1218,8 @@
   function mountMapSelector(){
     const select=byId('mapStageSelect');
     if(!select)return;
+    // V1083：手機（觸控）直接用系統內建的下拉選單：點文字框會跳鍵盤、全選文字、把清單蓋住，很難選到地圖
+    if(window.matchMedia?.('(pointer: coarse)').matches)return;
     const wrap=document.createElement('div');wrap.className='heroCombobox mapStageCombobox';
     const input=document.createElement('input');input.id='mapStageSearch';input.type='text';
     input.value=select.selectedOptions[0]?.textContent || '';
