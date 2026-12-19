@@ -25,13 +25,17 @@ NOTES = {
 }
 
 
+MAP_FILE = {228: 224}   # 228 修羅級飛昇大廳 用 stage224.mpc
+
+
 def main():
     mapdir = Path(sys.argv[1])
     path = ROOT / 'data/stage_maps.json'
     data = json.loads(path.read_text(encoding='utf-8'))
     hit = miss = 0
     for stage in data['stages']:
-        mpc = next((p for p in (mapdir / f"STAGE{stage['stageId']:03d}.MPC", mapdir / f"stage{stage['stageId']:03d}.mpc") if p.exists()), None)
+        fid = MAP_FILE.get(stage['stageId'], stage['stageId'])   # 借用別張地圖檔的地圖（STAGE.INI 的 Map）
+        mpc = next((p for p in (mapdir / f"STAGE{fid:03d}.MPC", mapdir / f"stage{fid:03d}.mpc") if p.exists()), None)
         if not mpc:
             continue
         objs, _ = parse_mpc(str(mpc))
