@@ -6461,7 +6461,13 @@ html:not([data-szo-tone~="light"]) .evWeek.exp .evKind{color:#7ee0b5}html:not([d
 .flowDot i{position:absolute;left:18px;top:-9px;font:800 12px/1 sans-serif;font-style:normal;color:#fff;white-space:nowrap;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000}
 .flowDot.past{pointer-events:none;z-index:5}
 .flowDot.past b{width:12px;height:12px;background:#9a948c;border:2px solid #555;box-shadow:none;animation:none}
-.flowDot.box b{border-radius:6px;margin-left:var(--fo,0);font-size:15px}
+.flowDot.box b{width:18px;height:18px;border-radius:4px;background:#f5c842;border:2px solid #5a3200;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.flowDot.box i{left:12px;top:-22px;color:#ffeb9a}
+.flowDot.trig{pointer-events:none;z-index:7}
+.flowDot.trig b{width:20px;height:20px;border-radius:3px;background:#1ec8aa;border:2px solid #fff;transform:translate(-50%,-50%) rotate(45deg);animation:none}
+.flowDot.trig i{left:16px;color:#aaffeb}
+.flowStepTitle small{display:block;font-size:13.5px;font-weight:600;opacity:.75;margin-top:2px}
+.flowIntro .flowKey{font-weight:800;color:#a8322a}
 @keyframes flowPop{from{transform:translate(-50%,-50%) scale(.2);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
 @media (max-width:700px){.flowNav{margin-left:0;width:100%}.flowNav .mapToolBtn{flex:1}.flowKinds{grid-template-columns:1fr}}
 /* 副本流程開著時：清單收起；手機上地圖在上、流程在下；放大地圖時流程浮在底部 */

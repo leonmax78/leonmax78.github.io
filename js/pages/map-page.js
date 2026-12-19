@@ -801,9 +801,10 @@
     }).join('');
   }
 
-  // V1078：副本流程（魔君天都／修羅級魔君天都）。資料由 tools/build_stage_flows.py 從地圖事件產生。
+  // V1078：副本流程（魔君天都、九霄天樓、無限鬥界…）。資料由 tools/build_stage_flows.py 從地圖事件產生，
+  // 每張地圖一串步驟：{chip,title,sub,lines,points,boxes,triggers,grey,pastFrom,total,labels}。
   let stageFlows = null, stageFlowsPromise = null, flowTimer = null;
-  const FLOW_COLORS = ['#e5463c', '#3c96e6', '#f5b428', '#965ad2', '#28b478', '#f0781e', '#dc50aa'];
+  const FLOW_COLORS = ['#e5463c', '#3c96e6', '#f5b428', '#965ad2', '#28b478', '#f0781e', '#dc50aa', '#5ac8dc', '#a0784a'];
   function loadStageFlows(){
     if(!stageFlowsPromise) stageFlowsPromise = fetchMapJson('data/stage_flows.json')
       .then(d => { stageFlows = d || {}; const st = currentStage(); if(st && stageFlows[st.stageId] && byId('reader')?.querySelector('.mapPage')) renderLoaded(); })
@@ -812,66 +813,73 @@
   }
   function flowFor(stage){ return stage && stageFlows ? stageFlows[String(stage.stageId)] || null : null; }
   function flowActive(stage){ return !!(flowFor(stage) && state.flowStep !== null && String(state.flowStage) === String(stage.stageId)); }
-  function flowSteps(flow){ return ['開場', ...flow.waves.map((w, i) => i === flow.waves.length - 1 ? '魔君' : String(i + 1)), '寶箱']; }
+  function flowSteps(flow){ return flow.steps.map(st => st.chip); }
+  function flowCur(stage){ const f = flowFor(stage); return f ? f.steps[Math.max(0, Math.min(f.steps.length - 1, state.flowStep || 0))] : null; }
   function flowKinds(points){
     const kinds = [];
-    points.forEach(p => { let k = kinds.find(x => x.id === p.id); if(!k){ k = { id: p.id, name: p.name, level: p.level, pic: p.pic, pts: [] }; kinds.push(k); } k.pts.push(p); });
+    (points || []).forEach(p => { let k = kinds.find(x => x.id === p.id); if(!k){ k = { id: p.id, name: p.name, level: p.level, pic: p.pic, pts: [] }; kinds.push(k); } k.pts.push(p); });
     return kinds;
   }
   function flowPos(stage, p){
     const w = Number(stage.width) || 1, h = Number(stage.height) || 1;
     return `left:${Math.max(0, Math.min(100, p.x / w * 100))}%;top:${Math.max(0, Math.min(100, p.y / h * 100))}%;`;
   }
+  function flowMonsterAttrs(p){
+    return `data-flow-monster="${htmlEscape(p.id)}" data-flow-name="${htmlEscape(p.name)}" data-flow-level="${htmlEscape(p.level ?? '')}" data-flow-pic="${htmlEscape(p.pic ?? '')}"`;
+  }
   function flowDots(stage){
     if(!flowActive(stage)) return '';
-    const flow = flowFor(stage), step = state.flowStep, n = flow.waves.length;
-    const past = flow.waves.slice(0, step === n + 1 ? n - 1 : Math.max(0, step - 1)).flatMap(w => w.points);
-    let html = past.map(p => `<span class="flowDot past" style="${flowPos(stage, p)}" title="${htmlEscape(p.name)} (${p.gx}, ${p.gy})"><b></b></span>`).join('');
-    if(step >= 1 && step <= n){
-      const kinds = flowKinds(flow.waves[step - 1].points);
-      html += flow.waves[step - 1].points.map(p => {
-        const c = FLOW_COLORS[kinds.findIndex(k => k.id === p.id) % FLOW_COLORS.length];
-        return `<button type="button" class="flowDot" data-flow-monster="${htmlEscape(p.id)}" data-flow-name="${htmlEscape(p.name)}" data-flow-level="${htmlEscape(p.level ?? '')}" data-flow-pic="${htmlEscape(p.pic ?? '')}" style="${flowPos(stage, p)}--fc:${c}" title="${htmlEscape(p.name)} (${p.gx}, ${p.gy})"><b>×${p.n}</b><i>(${p.gx},${p.gy})</i></button>`;
-      }).join('');
-    }
-    if(step === n + 1){
-      html += flow.boxes.map((b, i) => `<button type="button" class="flowDot box" data-flow-monster="${htmlEscape(b.id)}" data-flow-name="${htmlEscape(b.name)}" data-flow-level="${htmlEscape(b.level ?? '')}" data-flow-pic="${htmlEscape(b.pic ?? '')}" style="${flowPos(stage, b)}--fc:${FLOW_COLORS[i]};--fo:${(i - 1) * 26}px" title="${htmlEscape(b.name)} (${b.gx}, ${b.gy})"><b>${i + 1}</b></button>`).join('');
-    }
+    const flow = flowFor(stage), st = flowCur(stage);
+    const grey = (st.pastFrom || []).flatMap(i => flow.steps[i]?.points || []).concat(st.grey || []);
+    let html = grey.map(p => `<span class="flowDot past" style="${flowPos(stage, p)}" title="${htmlEscape(p.name)} (${p.gx}, ${p.gy})"><b></b></span>`).join('');
+    const kinds = flowKinds(st.points);
+    html += (st.points || []).map(p => {
+      const c = FLOW_COLORS[kinds.findIndex(k => k.id === p.id) % FLOW_COLORS.length];
+      const label = st.labels === false ? '' : `<i>(${p.gx},${p.gy})</i>`;
+      return `<button type="button" class="flowDot" ${flowMonsterAttrs(p)} style="${flowPos(stage, p)}--fc:${c}" title="${htmlEscape(p.name)} (${p.gx}, ${p.gy})"><b>${p.n > 1 ? '×' + p.n : '1'}</b>${label}</button>`;
+    }).join('');
+    const seen = new Set();
+    html += (st.boxes || []).map(p => {
+      const first = !seen.has(p.label); seen.add(p.label);
+      return `<button type="button" class="flowDot box" ${flowMonsterAttrs(p)} style="${flowPos(stage, p)}" title="${htmlEscape(p.name)} (${p.gx}, ${p.gy})"><b></b>${first ? `<i>${htmlEscape(p.label)}</i>` : ''}</button>`;
+    }).join('');
+    html += (st.triggers || []).map(t => `<span class="flowDot trig" style="${flowPos(stage, t)}" title="${htmlEscape(t.label)} (${t.gx}, ${t.gy})"><b></b><i>${htmlEscape(t.label)}</i></span>`).join('');
     return html;
   }
   function flowPortrait(pic){
     const src = markerImage({ kind: 'monster', pic });
     return src ? `<img src="${htmlEscape(src)}" alt="" loading="lazy" onerror="szoMapImgRetry(this)">` : '';
   }
+  function flowLine(t){
+    const bold = t.startsWith('#');
+    return `<li${bold ? ' class="flowKey"' : ''}>${htmlEscape(bold ? t.slice(1) : t)}</li>`;
+  }
   function flowBodyHTML(stage){
-    const flow = flowFor(stage), step = state.flowStep, n = flow.waves.length;
-    if(step === 0) return `<ul class="flowIntro">${flow.intro.map(t => `<li>${htmlEscape(t)}</li>`).join('')}</ul>`;
-    if(step === n + 1){
-      const cd = flow.cooldown || {};
-      return `<div class="flowKinds">${flow.boxes.map((b, i) => `<div class="flowKind" style="--fc:${FLOW_COLORS[i]}"><span class="flowPic">${flowPortrait(b.pic)}</span><div><b>${i + 1}. ${htmlEscape(b.name)}</b> <span class="muted">(${b.gx}, ${b.gy})・${b.n} 個</span><div>${htmlEscape(b.cond)}。開啟：名聲 ±${Number(b.fame || 0).toLocaleString()}（正名聲加、負名聲扣），之後傳出天都。</div></div></div>`).join('')}</div>
-        <ul class="flowIntro"><li>中途失敗（落後超過 4 波）不會出任何寶箱。</li>${cd['月服'] ? `<li>開寶箱後副本冷卻：月服 ${cd['月服']} 小時、免服 ${cd['免服']} 小時。</li>` : ''}</ul>`;
-    }
-    const pts = flow.waves[step - 1].points, kinds = flowKinds(pts);
+    const st = flowCur(stage), pts = st.points || [], kinds = flowKinds(pts);
     const total = pts.reduce((a, p) => a + p.n, 0);
-    return `<div class="flowKinds">${kinds.map((k, i) => `<div class="flowKind" style="--fc:${FLOW_COLORS[i % FLOW_COLORS.length]}"><span class="flowPic">${flowPortrait(k.pic)}</span><div><b>${htmlEscape(k.name)}</b> <span class="muted">Lv.${htmlEscape(k.level ?? '')}</span><div>${k.pts.length} 點 × 每點 ${k.pts[0].n} 隻：${k.pts.map(p => `(${p.gx}, ${p.gy})`).join('、')}</div></div></div>`).join('')}</div>
-      <p class="flowTotal">本波合計 ${total} 隻${step === n ? `　・魔君出場時 1～${n - 1} 波已全清 → 打倒給最好的寶箱` : '　・照時間出，前面沒清完也會出'}</p>`;
+    const kindHtml = kinds.length ? `<div class="flowKinds">${kinds.map((k, i) => {
+      const per = [...new Set(k.pts.map(p => p.n))];
+      const where = st.labels === false || k.pts.length > 6 ? '' : '：' + k.pts.map(p => `(${p.gx}, ${p.gy})`).join('、');
+      return `<div class="flowKind" style="--fc:${FLOW_COLORS[i % FLOW_COLORS.length]}"><span class="flowPic">${flowPortrait(k.pic)}</span><div><b>${htmlEscape(k.name)}</b> <span class="muted">Lv.${htmlEscape(k.level ?? '')}</span><div>${k.pts.length} 點${per.length === 1 && per[0] > 1 ? ` × 每點 ${per[0]} 隻` : ''}${where}</div></div></div>`;
+    }).join('')}</div>${st.total && kinds.length ? `<p class="flowTotal">合計 ${total} 隻</p>` : ''}` : '';
+    return `${kindHtml}<ul class="flowIntro">${(st.lines || []).map(flowLine).join('')}</ul>`;
   }
   function flowPanelHTML(stage){
     if(!flowActive(stage)) return '';
-    const flow = flowFor(stage), steps = flowSteps(flow), step = state.flowStep;
+    const flow = flowFor(stage), steps = flowSteps(flow), step = state.flowStep, st = flowCur(stage);
     return `<section class="stageFlowPanel" style="grid-column:1/-1" aria-label="副本流程">
       <div class="flowHead"><h2>${htmlEscape(flow.title)}</h2>
-        <div class="flowSteps" role="tablist">${steps.map((t, i) => `<button type="button" role="tab" class="flowStep${i === step ? ' on' : ''}" aria-selected="${i === step}" data-flow-step="${i}">${t}</button>`).join('')}</div>
+        <div class="flowSteps" role="tablist">${steps.map((t, i) => `<button type="button" role="tab" class="flowStep${i === step ? ' on' : ''}" aria-selected="${i === step}" data-flow-step="${i}">${htmlEscape(t)}</button>`).join('')}</div>
         <div class="flowNav"><button type="button" class="ghost mapToolBtn" data-flow-step="${Math.max(0, step - 1)}" ${step === 0 ? 'disabled' : ''}>◀ 上一步</button><button type="button" class="ghost mapToolBtn" data-flow-play>${flowTimer ? '⏸ 暫停' : '▶ 播放'}</button><button type="button" class="ghost mapToolBtn" data-flow-step="${Math.min(steps.length - 1, step + 1)}" ${step === steps.length - 1 ? 'disabled' : ''}>下一步 ▶</button></div>
       </div>
-      <h3 class="flowStepTitle">${step === 0 ? '開場：走到中間魔君座前觸發' : step === steps.length - 1 ? '寶箱出現方式' : htmlEscape(flow.waves[step - 1].label)}</h3>
+      <h3 class="flowStepTitle">${htmlEscape(st.title)}${st.sub ? `<small>${htmlEscape(st.sub)}</small>` : ''}</h3>
       ${flowBodyHTML(stage)}
-      <p class="muted flowFoot">座標為遊戲內座標；×N＝該點出怪數（地圖資料）；灰點＝前面波次的位置。點地圖上的圓點可看怪物資料。資料來源：遊戲地圖事件。</p>
+      <p class="muted flowFoot">座標為遊戲內座標；×N＝該點出怪數（地圖資料）；◆＝關卡地點；方塊＝寶箱；灰點＝前面步驟或沒用到的位置。點地圖上的圓點可看怪物資料。資料來源：遊戲地圖事件。</p>
     </section>`;
   }
+  function flowStepPoints(st){ return [...(st.points || []), ...(st.boxes || []), ...(st.triggers || [])]; }
   function flowFocus(stage){
-    const flow = flowFor(stage), step = state.flowStep, n = flow.waves.length;
-    const pts = step >= 1 && step <= n ? flow.waves[step - 1].points : step === n + 1 ? flow.boxes : flow.waves[0].points;
+    const pts = flowStepPoints(flowCur(stage));
     const canvas = document.querySelector('.mapCanvasWrap');
     if(!canvas || !pts.length) return;
     const z = zoomValue();
@@ -880,11 +888,12 @@
     const vis = minX >= canvas.scrollLeft + 20 && maxX <= canvas.scrollLeft + canvas.clientWidth - 20 && minY >= canvas.scrollTop + 20 && maxY <= canvas.scrollTop + canvas.clientHeight - 20;
     if(!vis) canvas.scrollTo({ left: Math.max(0, (minX + maxX) / 2 - canvas.clientWidth / 2), top: Math.max(0, (minY + maxY) / 2 - canvas.clientHeight / 2), behavior: 'smooth' });
   }
-  // 開啟流程時把整個戰場（所有波次的點）縮放到框內
+  // 開啟流程時把整個流程用到的範圍縮放到框內
   function flowFitArea(stage){
     const flow = flowFor(stage), wrap = document.querySelector('.mapCanvasWrap');
     if(!flow || !wrap) return;
-    const pts = flow.waves.flatMap(w => w.points);
+    const pts = flow.steps.flatMap(flowStepPoints);
+    if(!pts.length) return;
     const xs = pts.map(p => p.x), ys = pts.map(p => p.y), m = 40;
     const x0 = Math.min(...xs) - m, x1 = Math.max(...xs) + m, y0 = Math.min(...ys) - m, y1 = Math.max(...ys) + m;
     const bar = wrap.querySelector('.mapZoomBar');
@@ -930,7 +939,7 @@
         state.flowStep += 1;
         if(state.flowStep >= last){ state.flowStep = last; stopFlowPlay(); }
         updateFlowDom();
-      }, 3000);
+      }, 3500);
       updateFlowDom();
       return;
     }
@@ -1320,7 +1329,7 @@
       ${renderMapSuggestions()}
       <div class="mapLayout${state.maximized ? ' mapMaximized' : ''}${state.listHidden || flowActive(stage) ? ' mapListHidden' : ''}${flowActive(stage) ? ' mapFlowOn' : ''}">
         ${stageFlagsHTML(stage)}
-        ${flowFor(stage) && !flowActive(stage) ? '<p class="notice mapFlowNotice" style="grid-column:1/-1">⚔ 這張是波次副本：可以一波一波看出怪位置、種類、數量，還有寶箱怎麼拿。<button type="button" class="mapFlowOpen" data-map-flow>看副本流程</button></p>' : ''}
+        ${flowFor(stage) && !flowActive(stage) ? '<p class="notice mapFlowNotice" style="grid-column:1/-1">⚔ 這張是關卡副本：可以一步一步看出怪位置、種類、數量、過關條件，還有寶箱怎麼拿。<button type="button" class="mapFlowOpen" data-map-flow>看副本流程</button></p>' : ''}
         ${flowPanelHTML(stage)}
         ${stage.relogin?`<p class="notice mapReloginNotice" style="grid-column:1/-1">↩ 在${htmlEscape(stage.stageName)}登出或斷線，下次登入會被送往${/^\d/.test(stage.relogin)?' ':''}${htmlEscape(stage.relogin)}。</p>`:''}
         ${stage.pk?'<p class="notice mapPkNotice" style="grid-column:1/-1">⚔ PK 場景：這張地圖玩家之間可以互相攻擊，練功、掛機請留意。</p>':''}
@@ -1350,7 +1359,7 @@
         <div class="mapCanvasWrap">
           <div class="mapZoomBar">
             <div class="mapViewTools">
-              ${flowFor(stage) ? `<button type="button" class="ghost mapToolBtn mapFlowBtn" data-map-flow aria-pressed="${flowActive(stage) ? 'true' : 'false'}" title="每一波出怪的位置、種類、數量，以及寶箱出現方式">${flowActive(stage) ? '關閉副本流程' : '⚔ 副本流程'}</button>` : ''}
+              ${flowFor(stage) ? `<button type="button" class="ghost mapToolBtn mapFlowBtn" data-map-flow aria-pressed="${flowActive(stage) ? 'true' : 'false'}" title="每一步出怪的位置、種類、數量、過關條件，以及寶箱出現方式">${flowActive(stage) ? '關閉副本流程' : '⚔ 副本流程'}</button>` : ''}
               <button type="button" class="ghost mapToolBtn" data-map-list-toggle aria-pressed="${state.listHidden ? 'true' : 'false'}">${state.listHidden ? '顯示清單' : '隱藏清單'}</button>
               <button type="button" class="ghost mapToolBtn" data-map-exit-labels aria-pressed="${exitLabelsHidden() ? 'true' : 'false'}" title="傳送點只留箭頭，不顯示地圖名稱（滑鼠移上去仍可看到）">${exitLabelsHidden() ? '顯示傳點名稱' : '隱藏傳點名稱'}</button>
               <button type="button" class="ghost mapToolBtn" data-map-fit title="整張地圖縮放到可見範圍">整張地圖</button>
