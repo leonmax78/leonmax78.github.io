@@ -731,6 +731,7 @@
   function groupedExits(stage){
     const groups = [];
     for(const e of stage.exits || []){
+      if(e.x > viewW(stage) || e.y > viewH(stage)) continue; // 在隱藏地形裡的傳點不顯示（V1081 可視範圍）
       const g = groups.find(x => Math.abs(x.x - e.x) < 14 && Math.abs(x.y - e.y) < 14 && !!x.portal === !!e.portal);
       if(g){ if(!g.items.some(i => i.label === e.label)) g.items.push(e); }
       else groups.push({x:e.x, y:e.y, portal:!!e.portal, items:[e]});
@@ -1085,8 +1086,8 @@
     const imageStage = document.querySelector('.mapImageStage');
     const label = document.querySelector('[data-map-zoom-label]');
     if(target && surface){
-      surface.style.width = `${Math.round((Number(target.width) || 1) * z)}px`;
-      surface.style.height = `${Math.round((Number(target.height) || 1) * z)}px`;
+      surface.style.width = `${Math.round(viewW(target) * z)}px`;
+      surface.style.height = `${Math.round(viewH(target) * z)}px`;
     }
     if(imageStage){ imageStage.style.zoom = String(z);  // V902: zoom 而非 transform:scale — iPhone Safari 會把放大前的小圖層用低解析度畫好再拉大，小地圖 1:1 整張糊
        imageStage.style.setProperty('--mz', String(z)); const wasLife = imageStage.classList.contains('lifeSize'); imageStage.classList.toggle('lifeSize', z >= MAX_ZOOM); if(wasLife !== (z >= MAX_ZOOM) && flowActive(target)) updateMapSelectionDom(target); }
@@ -1097,6 +1098,11 @@
     scheduleTiles();
   }
 
+  // V1081：只顯示地圖的一部分（從左上角起算的寬、高，網站地圖座標）。
+  // 魔君天都右側與下方是玩家到不了的隱藏地形，放著會誤導玩家，只留入口到有怪物的遺跡區。
+  const STAGE_VIEW = { 272: [640, 350], 273: [640, 350] };
+  function viewW(stage){ const v = STAGE_VIEW[Number(stage?.stageId)]; return v ? v[0] : (Number(stage?.width) || 1); }
+  function viewH(stage){ const v = STAGE_VIEW[Number(stage?.stageId)]; return v ? v[1] : (Number(stage?.height) || 1); }
   // V662: fit the whole stage into the visible map frame (used by the 符合畫面 button and when maximizing).
   function fitZoomToFrame(mode){
     const target = currentStage();
@@ -1105,7 +1111,7 @@
     const bar = wrap.querySelector('.mapZoomBar');
     const w = Math.max(80, wrap.clientWidth - 24);
     const h = Math.max(80, wrap.clientHeight - (bar ? bar.offsetHeight : 0) - 24);
-    const fitW = w / (Number(target.width) || 1), fitH = h / (Number(target.height) || 1);
+    const fitW = w / viewW(target), fitH = h / viewH(target);
     // 'height' fills the frame's height (phones held upright) and leaves sideways dragging; default shows the whole map.
     // 'fill' covers the whole frame (crop is reached by dragging).
     const raw = mode === 'height' ? fitH : mode === 'fill' ? Math.max(fitW, fitH) : Math.min(fitW, fitH);
@@ -1385,7 +1391,7 @@
             <span data-map-zoom-label>${zoomValue() >= MAX_ZOOM ? '1:1' : Math.round(zoomValue() * 100) + '%'}</span>
           </div>
           <div class="mapLoading" id="mapImageLoading">地圖載入中</div>
-          <div class="mapZoomSurface" style="width:${Math.round((Number(stage.width)||1)*zoomValue())}px;height:${Math.round((Number(stage.height)||1)*zoomValue())}px;">
+          <div class="mapZoomSurface${STAGE_VIEW[Number(stage.stageId)] ? ' mapViewCrop' : ''}" style="width:${Math.round(viewW(stage)*zoomValue())}px;height:${Math.round(viewH(stage)*zoomValue())}px;">
             <div class="mapImageStage${zoomValue() >= MAX_ZOOM ? ' lifeSize' : ''}" style="zoom:${zoomValue()};--mz:${zoomValue()};width:${Number(stage.width)||1}px;height:${Number(stage.height)||1}px;">
               <img id="mapImage" src="${htmlEscape(withAssetVersion(stage.image))}" alt="${htmlEscape(stage.stageName)}" decoding="async" fetchpriority="high">
               <div class="mapTileLayer" aria-hidden="true"></div>
