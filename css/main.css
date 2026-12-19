@@ -6476,3 +6476,7 @@ html:not([data-szo-tone~="light"]) .evWeek.exp .evKind{color:#7ee0b5}html:not([d
   .mapLayout.mapFlowOn:not(.mapMaximized)>.stageFlowPanel{order:2}
 }
 .mapLayout.mapMaximized>.stageFlowPanel{position:absolute;left:10px;right:10px;bottom:10px;z-index:31;max-height:38dvh;overflow:auto;background:var(--panel2,#f6efe2);box-shadow:0 -6px 24px rgba(0,0,0,.4)}
+/* 1:1 時副本流程顯示怪物本人 */
+.mapImageStage.lifeSize .flowDot.life{scale:none}
+.flowDot.life .flowImg{position:absolute;left:0;top:0;max-width:none;max-height:none;transform-origin:50% 100%;transform:translate(-50%,-100%) scale(.125);filter:drop-shadow(0 0 6px var(--fc)) drop-shadow(0 0 2px #fff);pointer-events:auto}
+.flowDot.life em{position:absolute;left:0;top:0;transform-origin:0 0;scale:.14;transform:translate(-50%,16px);white-space:nowrap;font:800 13px/1.2 sans-serif;font-style:normal;color:#fff;background:var(--fc);border:2px solid #fff;border-radius:8px;padding:2px 7px;box-shadow:0 1px 4px rgba(0,0,0,.5)}

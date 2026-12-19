@@ -832,11 +832,14 @@
     const flow = flowFor(stage), st = flowCur(stage);
     const grey = (st.pastFrom || []).flatMap(i => flow.steps[i]?.points || []).concat(st.grey || []);
     let html = grey.map(p => `<span class="flowDot past" style="${flowPos(stage, p)}" title="${htmlEscape(p.name)} (${p.gx}, ${p.gy})"><b></b></span>`).join('');
-    const kinds = flowKinds(st.points);
+    const kinds = flowKinds(st.points), lifeSize = zoomValue() >= MAX_ZOOM;
     html += (st.points || []).map(p => {
       const c = FLOW_COLORS[kinds.findIndex(k => k.id === p.id) % FLOW_COLORS.length];
       const label = st.labels === false ? '' : `<i>(${p.gx},${p.gy})</i>`;
-      return `<button type="button" class="flowDot" ${flowMonsterAttrs(p)} style="${flowPos(stage, p)}--fc:${c}" title="${htmlEscape(p.name)} (${p.gx}, ${p.gy})"><b>${p.n > 1 ? '×' + p.n : '1'}</b>${label}</button>`;
+      // 1:1 時改顯示怪物本人（與地圖一般怪物標記相同比例），旁邊標名字與隻數
+      const img = lifeSize ? markerImage({ kind: 'monster', pic: p.pic }) : '';
+      const life = img ? `<img class="flowImg" src="${htmlEscape(img)}" alt="" onerror="szoMapImgRetry(this)"><em>${htmlEscape(p.name)}${p.n > 1 ? ' ×' + p.n : ''}　(${p.gx},${p.gy})</em>` : '';
+      return `<button type="button" class="flowDot${img ? ' life' : ''}" ${flowMonsterAttrs(p)} style="${flowPos(stage, p)}--fc:${c}" title="${htmlEscape(p.name)} (${p.gx}, ${p.gy})">${life || `<b>${p.n > 1 ? '×' + p.n : '1'}</b>${label}`}</button>`;
     }).join('');
     const seen = new Set();
     html += (st.boxes || []).map(p => {
@@ -1086,7 +1089,7 @@
       surface.style.height = `${Math.round((Number(target.height) || 1) * z)}px`;
     }
     if(imageStage){ imageStage.style.zoom = String(z);  // V902: zoom 而非 transform:scale — iPhone Safari 會把放大前的小圖層用低解析度畫好再拉大，小地圖 1:1 整張糊
-       imageStage.style.setProperty('--mz', String(z)); imageStage.classList.toggle('lifeSize', z >= MAX_ZOOM); }
+       imageStage.style.setProperty('--mz', String(z)); const wasLife = imageStage.classList.contains('lifeSize'); imageStage.classList.toggle('lifeSize', z >= MAX_ZOOM); if(wasLife !== (z >= MAX_ZOOM) && flowActive(target)) updateMapSelectionDom(target); }
     if(label) label.textContent = `${Math.round(z * 100)}%`;
     const input = document.getElementById('mapZoomInput');
     if(input && Number(input.value) !== z) input.value = String(z);
