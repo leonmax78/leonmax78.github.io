@@ -6434,3 +6434,39 @@ html:not([data-szo-tone~="light"]) .evWeek.exp .evKind{color:#7ee0b5}html:not([d
 .skillEffect b{margin-right:4px}
 .skillEff{padding:2px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
 .skillEff.muted{opacity:.7}
+
+/* V1078 副本流程（魔君天都） */
+.mapFlowNotice{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mapFlowOpen{padding:5px 12px;border-radius:999px;border:1px solid var(--line,#c9b79a);background:#7a2e22;color:#fff;font-weight:800;cursor:pointer}
+.mapFlowBtn[aria-pressed="true"]{background:#7a2e22;color:#fff}
+.stageFlowPanel{border:1px solid var(--line,#d8c8ac);border-radius:14px;padding:12px 14px;background:var(--panel,rgba(255,255,255,.55))}
+.flowHead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.flowHead h2{margin:0;font-size:18px}
+.flowSteps{display:flex;flex-wrap:wrap;gap:4px}
+.flowStep{min-width:34px;padding:4px 8px;border-radius:8px;border:1px solid var(--line,#c9b79a);background:transparent;color:inherit;font-weight:800;cursor:pointer}
+.flowStep.on{background:#7a2e22;border-color:#7a2e22;color:#fff}
+.flowNav{display:flex;gap:6px;margin-left:auto}
+.flowStepTitle{margin:10px 0 6px;font-size:17px}
+.flowIntro{margin:4px 0;padding-left:20px;line-height:1.7}
+.flowKinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.flowKind{display:flex;gap:10px;align-items:flex-start;padding:6px;border-radius:10px;border:1px solid var(--line,#d8c8ac);border-left:5px solid var(--fc);line-height:1.5;font-size:14px}
+.flowKind b{font-size:15px}
+.flowPic{flex:0 0 52px;width:52px;height:52px;border-radius:8px;background:#1e1a17;display:grid;place-items:center;overflow:hidden;outline:3px solid var(--fc)}
+.flowPic img{max-width:100%;max-height:100%}
+.flowTotal{margin:8px 0 0;font-weight:800;color:#a8322a}
+.flowFoot{margin:6px 0 0;font-size:12.5px}
+.flowDot{position:absolute;width:0;height:0;padding:0;border:0;background:none;z-index:6;transform-origin:0 0;cursor:pointer}
+.mapImageStage .flowDot{scale:min(max(1,calc(1 / var(--mz,1))),calc(2 / var(--mz,1)))}
+.flowDot b{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:999px;background:var(--fc);border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.5);color:#fff;font:900 12px/24px sans-serif;text-align:center;animation:flowPop .35s ease-out}
+.flowDot i{position:absolute;left:18px;top:-9px;font:800 12px/1 sans-serif;font-style:normal;color:#fff;white-space:nowrap;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000}
+.flowDot.past{pointer-events:none;z-index:5}
+.flowDot.past b{width:12px;height:12px;background:#9a948c;border:2px solid #555;box-shadow:none;animation:none}
+.flowDot.box b{border-radius:6px;margin-left:var(--fo,0);font-size:15px}
+@keyframes flowPop{from{transform:translate(-50%,-50%) scale(.2);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@media (max-width:700px){.flowNav{margin-left:0;width:100%}.flowNav .mapToolBtn{flex:1}.flowKinds{grid-template-columns:1fr}}
+/* 副本流程開著時：清單收起；手機上地圖在上、流程在下；放大地圖時流程浮在底部 */
+@media(max-width:900px){
+  .mapLayout.mapFlowOn:not(.mapMaximized)>.mapCanvasWrap{order:1;height:min(62dvh,520px)}
+  .mapLayout.mapFlowOn:not(.mapMaximized)>.stageFlowPanel{order:2}
+}
+.mapLayout.mapMaximized>.stageFlowPanel{position:absolute;left:10px;right:10px;bottom:10px;z-index:31;max-height:38dvh;overflow:auto;background:var(--panel2,#f6efe2);box-shadow:0 -6px 24px rgba(0,0,0,.4)}
