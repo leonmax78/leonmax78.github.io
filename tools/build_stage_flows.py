@@ -1,7 +1,7 @@
 """副本流程（地圖頁「副本流程」）：從地圖事件檔整理成一步一步的流程。
 
 用法：python3 tools/build_stage_flows.py <遊戲 MAP 資料夾>
-輸出：data/stage_flows.json
+輸出：data/stage_flows.json（目錄）＋ data/stage_flows/<stageId>.json
   {stageId: {title, steps:[{chip, title, sub, lines, points, boxes, triggers, pastFrom, count, labels}]}}
   points / boxes：{id,name,level,pic,n,x,y,gx,gy}（x,y＝網站地圖座標 raw/8；gx,gy＝遊戲座標）
   triggers：{x,y,gx,gy,label}（踩上去觸發的地點）
@@ -10,7 +10,8 @@
 魔君天都（272／273）：波次由地圖事件自動讀出（見 build_tiandu）。
 九霄天樓（248／249）、無限鬥界（258／259）、破滅之源（281／283）、神臨之地（237／239）、
 森羅閻殿（142）、天戮魔殿（137）、飛昇大廳（222）、神王金字塔（308／309）、
-黃龍秘殿（120／121）、五鷹閣（323／324）：關卡順序依地圖事件與關卡對話整理（站長確認過流程），
+黃龍秘殿（120／121）、五鷹閣（323／324）、玉旭之巔（337／338）、蛇眼城（368／369）、
+俠隱樓（389／390／391）：關卡順序依地圖事件與關卡對話整理（站長確認過流程），
 出生點、隻數、寶箱位置都直接從地圖檔讀。修羅級與一般版事件相同，只差任務編號與怪物等級。
 """
 import json
@@ -185,7 +186,7 @@ def build_jiuxiao(m):
     steps.append({'chip': '寶箱', 'title': '⑦ 寶箱', 'sub': '30 分鐘內打完可以多開一批', 'boxes': b9 + bx,
                   'lines': [f'九天寶箱：龍頂神王旁，{len(b9)} 個點。', f'仙典九天寶箱：藏寶天臺，{len(bx)} 個點。',
                             '#開九天寶箱時 30 分鐘倒數還沒結束 → 傳送到藏寶天臺，再開仙典九天寶箱；超過 30 分鐘 → 直接傳出天樓。',
-                            '開寶箱：名聲 ±375（正名聲加、負名聲扣），冷卻月服 11.5 小時、免服 23 小時。',
+                            '開九天寶箱：名聲 ±375（正名聲加、負名聲扣），冷卻月服 11.5 小時、免服 23 小時；仙典九天寶箱開完直接傳出。',
                             '藏寶天臺的位置是依仙典九天寶箱的出生點判斷。']})
     return steps
 
@@ -476,7 +477,7 @@ def build_wuying(m):
                    '1F：機關敵人全清 → 雲梯上 2F。', '2F：衛閣敵人全清 → 雲梯上 3F。',
                    '3F：仿生敵人打到剩不到 20 隻 → 踩雲梯叫出女媧磁偶 → 打倒後雲梯上 4F。',
                    '4F：騎兵打到剩不到 10 隻 → 雲梯上閣頂（長廊碰邊緣會掉回 3F）。',
-                   '閣頂：機兵打到剩不到 21 隻 → 天門教至尊出現 → 打倒' + ('後玉旭神龍出現 → 打倒出真．五鷹天閣寶箱。' if shura else '出五鷹天閣寶箱。'),
+                   '閣頂：其他怪清掉後打倒天門暴獸（紫色獅子），且總數剩不到 21 隻 → 天門教至尊出現 → 打倒' + ('後玉旭神龍出現 → 打倒出真．五鷹天閣寶箱。' if shura else '出五鷹天閣寶箱。'),
                    '打倒最後的王就開始冷卻：月服 11.5 小時、免服 23 小時。']},
         {'chip': '1F', 'title': '1F：機關敵人', 'sub': '全清雲梯才動', 'points': m.points(71), 'total': True, 'labels': False,
          'triggers': [T(205, 9, '入口'), T(151, 43, '雲梯')],
@@ -490,9 +491,11 @@ def build_wuying(m):
         {'chip': '4F', 'title': '4F：騎兵人偶', 'sub': '剩不到 10 隻雲梯才動', 'points': m.points(74), 'total': True, 'labels': False,
          'triggers': [T(15, 108, '雲梯')],
          'lines': ['衛閣虎騎、衛閣豹騎約 40 秒重生。', '#打到剩不到 10 隻，雲梯 (15,108) 才能上閣頂。', '這層長廊懸空，碰到邊緣會掉回 3F。']},
-        {'chip': '頂', 'title': '閣頂：天門教至尊', 'sub': '機兵剩不到 21 隻才出現', 'points': m.points(75, 92), 'total': True, 'labels': False,
+        {'chip': '頂', 'title': '閣頂：天門教至尊', 'sub': '打倒天門暴獸（紫色獅子）時才會出王', 'points': m.points(75, 92), 'total': True, 'labels': False,
          'boxes': [] if shura else m.boxes(93, '五鷹天閣寶箱'),
-         'lines': ['仿生鐵龍、原型機兵、天門暴獸、無瑕機人約 55 秒重生。', '#打到剩不到 21 隻，天門教至尊在 (96,131) 出現。'] +
+         'lines': ['仿生鐵龍、原型機兵、無瑕機人不會重生；天門暴獸（紫色獅子）約 55 秒重生一次。',
+                   '#只有「打倒天門暴獸」時才會檢查要不要出王：頂樓的怪總數剩不到 21 隻時打倒一隻天門暴獸，天門教至尊才在 (96,131) 出現。',
+                   '#打法：先把其他怪清掉，最後打天門暴獸。最後打倒的不是天門暴獸就不會出王，要等暴獸重生再打倒一隻。'] +
                   (['#打倒天門教至尊：絕．玉旭神龍出現。'] if shura else ['#打倒天門教至尊：出 5 個五鷹天閣寶箱。', '開寶箱：名聲 ±6,000，開完傳出。'])},
     ]
     if shura:
@@ -505,10 +508,128 @@ def build_wuying(m):
     return steps
 
 
+def build_yuxu(m):
+    T = m.trig
+    shura = m.sid == 338
+    steps = [
+        {'chip': '總覽', 'title': '總覽：玉旭之巔', 'sub': '時限 15 分鐘',
+         'triggers': [T(11, 13, '① 入口'), T(121, 32, '② 土源坡'), T(213, 45, '③ 水生池'), T(84, 92, '④ 火燒棧道'), T(183, 128, '⑤ 風迎口'), T(177, 135, '⑥ 布雷克')],
+         'lines': ['① 踩入口開始 15 分鐘倒數；時間到各條路封閉，出現守關妖將。',
+                   '② 土源坡：本區敵人打到剩 10 隻以下才能往上。',
+                   '③ 水生池：本區敵人打到剩 9 隻以下才能往上。',
+                   '④ 火燒棧道：先打倒三昧幼龍，本區敵人打到剩 13 隻以下才能往上。',
+                   '⑤ 風迎口：本區敵人打到剩 10 隻以下才能攻頂。',
+                   '⑥ 山頂打倒布雷克' + ('（先打倒玉旭神熊可拿更好的寶箱）' if shura else '') + '，出寶箱。',
+                   '打倒布雷克就開始冷卻：月服 11.5 小時、免服 23 小時。']},
+        {'chip': '②', 'title': '② 土源坡', 'sub': '剩 10 隻以下才能往上', 'points': m.points(71), 'total': True, 'labels': False,
+         'triggers': [T(11, 13, '入口'), T(121, 32, '往上')],
+         'lines': ['#戰嵐勇將、戰嵐女將、戰嵐角犀打到剩 10 隻以下，(121,32) 才能往上；否則會說「擊敗本區敵人至一定數量」。']},
+        {'chip': '③', 'title': '③ 水生池', 'sub': '剩 9 隻以下才能往上', 'points': m.points(72), 'total': True, 'labels': False,
+         'triggers': [T(213, 45, '往上')], 'lines': ['#天湖櫻魚、戰嵐狂將、戰嵐盲巫、戰嵐鱗鱷打到剩 9 隻以下，(213,45) 才能往上。']},
+        {'chip': '④', 'title': '④ 火燒棧道與三昧幼龍', 'sub': '幼龍要先打倒', 'points': m.points(91, 73), 'total': True, 'labels': False,
+         'triggers': [T(84, 92, '往上')],
+         'lines': ['三昧幼龍在左側高台 (48,86) 不斷吐息，不打倒它爬不上去。', '#打倒三昧幼龍，且本區敵人打到剩 13 隻以下，(84,92) 才能往上。',
+                   '打倒三昧幼龍時，風迎口的敵人和山頂的布雷克' + ('、玉旭神熊' if shura else '') + '才會出現。']},
+        {'chip': '⑤', 'title': '⑤ 風迎口', 'sub': '剩 10 隻以下才能攻頂', 'points': m.points(74), 'grey': m.points(75), 'total': True, 'labels': False,
+         'triggers': [T(183, 128, '攻頂')],
+         'lines': ['#迎風羽蛇、風中蟾蜍、風花雪貍、飛狼打到剩 10 隻以下，(183,128) 才能攻頂。灰點是山頂附近的其他敵人。']},
+    ]
+    if shura:
+        steps.append({'chip': '神熊', 'title': '⑥ 玉旭神熊（修羅級）', 'sub': '先打倒拿超．玉旭之巔寶箱', 'points': m.points(94),
+                      'lines': ['玉旭神熊在 (222,106)。', '#打倒布雷克時神熊已經倒下 → 超．玉旭之巔寶箱（名聲 ±9,900）。',
+                                '神熊還在就打倒布雷克 → 真．玉旭之巔寶箱（名聲 ±8,500）。']})
+        steps.append({'chip': '⑦', 'title': '⑦ 山頂：布雷克', 'sub': '打倒出寶箱', 'points': m.points(92),
+                      'boxes': m.boxes(95, '超．玉旭之巔寶箱') + m.boxes(93, '真．玉旭之巔寶箱'),
+                      'lines': ['布雷克在 (105,165)。', '#神熊先倒 → 超．玉旭之巔寶箱；神熊還在 → 真．玉旭之巔寶箱（位置相近）。', '開完傳出。']})
+    else:
+        steps.append({'chip': '⑥', 'title': '⑥ 山頂：布雷克', 'sub': '打倒出玉旭之巔寶箱', 'points': m.points(92), 'boxes': m.boxes(93, '玉旭之巔寶箱'),
+                      'lines': ['布雷克在 (105,165)。', '#打倒布雷克：出 5 個玉旭之巔寶箱。', '開寶箱：名聲 ±7,000，開完傳出。']})
+    steps.append({'chip': '時限', 'title': '時間到：守關妖將', 'sub': '15 分鐘後', 'points': m.points(76), 'labels': False,
+                  'lines': ['#時間到：各條路封閉（「挑戰時限已超過」），出現守關妖將；打倒守關妖將或土源坡敵人會被傳出。']})
+    return steps
+
+
+def build_sheyan(m):
+    T = m.trig
+    shura = m.sid == 369
+    boss = m.points(94)[0]
+    steps = [
+        {'chip': '總覽', 'title': '總覽：蛇眼城', 'sub': '時限 15 分鐘',
+         'triggers': [T(227, 15, '① 入口'), T(100, 29, '② 通路'), T(91, 96, '③ 通路'), T(97, 139, '④ 通路')] + ([T(157, 149, '⑥ 通路')] if shura else []),
+         'lines': ['① 踩入口開始 15 分鐘倒數；時間到出現守關妖將，打倒敵人會被傳出。',
+                   '② 蛇眼星守軍清掉九成（剩 6 隻以下），第一道通路才能過。',
+                   '③ 複製士兵剩 9 隻以下、且打倒複製宮國將軍，第二道通路才能過。',
+                   '④ 冰霜、火燼兩隻反譯機虎要在 30 秒內都打倒，且本區敵人剩 5 隻以下，第三道通路才能過。',
+                   '⑤ 打倒重火力．第六代' + ('，再打倒莫琳女爵，出真．蛇眼城寶箱。' if shura else '，出蛇眼城寶箱。'),
+                   '打倒重火力．第六代就開始冷卻：月服 11 小時、免服 23 小時。']},
+        {'chip': '②', 'title': '② 蛇眼星守軍', 'sub': '剩 6 隻以下才能過', 'points': m.points(71), 'total': True, 'labels': False,
+         'triggers': [T(227, 15, '入口'), T(100, 29, '通路')],
+         'lines': ['#王都精兵打到剩 6 隻以下，通路 (100,29) 才能過；否則會說「尚未清除九成以上」。']},
+        {'chip': '③', 'title': '③ 複製士兵與複製宮國將軍', 'sub': '兩個條件都要', 'points': m.points(91, 72), 'total': True, 'labels': False,
+         'triggers': [T(91, 96, '通路')],
+         'lines': ['複製宮國將軍在 (202,117)。', '#高端複製兵打到剩 9 隻以下、且打倒將軍，通路 (91,96) 才能過。',
+                   '時限內打倒將軍時，下一區的敵人、兩隻反譯機虎和重火力．第六代才會出現。']},
+        {'chip': '④', 'title': '④ 冰火反譯機虎', 'sub': '30 秒內兩隻都要打倒', 'points': m.points(92, 93, 73), 'total': True, 'labels': False,
+         'triggers': [T(97, 139, '通路')],
+         'lines': ['冰霜反譯機虎 (23,141)、火燼反譯機虎 (24,105)。',
+                   '#打倒一隻後 30 秒內沒打倒另一隻，先倒的那隻會自動修復復活。',
+                   '#兩隻都倒下、且王都精兵剩 5 隻以下，通路 (97,139) 才能過。']},
+        {'chip': '⑤', 'title': '⑤ 重火力．第六代', 'sub': '最後一區', 'points': m.points(94, 74), 'labels': False, 'total': True,
+         'boxes': [] if shura else m.boxes(95, '蛇眼城寶箱'),
+         'lines': [f'重火力．第六代在 ({boss["gx"]},{boss["gy"]})。'] +
+                  (['#時限內打倒：莫琳女爵出現；打倒重火力．第六代就開始冷卻。'] if shura else ['#打倒：出 5 個蛇眼城寶箱。', '開寶箱：名聲 ±7,500，開完傳出。'])},
+    ]
+    if shura:
+        steps.append({'chip': '⑥', 'title': '⑥ 莫琳女爵（修羅級）', 'sub': '打倒出真．蛇眼城寶箱', 'points': m.points(96), 'boxes': m.boxes(95, '真．蛇眼城寶箱'),
+                      'triggers': [T(157, 149, '通路')],
+                      'lines': ['莫琳女爵在 (198,170)；重火力．第六代還在時，通路 (157,149) 過不去。', '#打倒莫琳女爵：出 5 個真．蛇眼城寶箱。', '開寶箱：名聲 ±9,990，開完傳出。']})
+    steps.append({'chip': '時限', 'title': '時間到：守關妖將', 'sub': '15 分鐘後', 'points': m.points(75), 'labels': False,
+                  'lines': ['#時間到：通路封閉，出現守關妖將；之後打倒敵人會被傳出。']})
+    return steps
+
+
+def build_xiayin(m):
+    T = m.trig
+    shura, solo = m.sid == 391, m.sid == 390
+    boss = m.points(94)[0]
+    steps = [
+        {'chip': '總覽', 'title': '總覽：俠隱樓' + ('（獨鬥級）' if solo else ''), 'sub': '時限 15 分鐘',
+         'triggers': [T(21, 17, '① 入口'), T(108, 80, '② 左門'), T(127, 80, '② 右門'), T(60, 156, '③ 左道'), T(186, 119, '③ 右道')] + ([T(142, 172, '⑤ 外坵')] if shura else []),
+         'lines': ['① 踩入口開始 15 分鐘倒數；超過 15 分鐘各道路封閉，挑戰失敗。',
+                   '② 打倒符公無忌，再把符兵打到剩 5 隻以下，左右兩道門才會開（左門看烈火、右門看寒冰）。',
+                   '③ 兩道洛基幻影要在 90 秒內都打倒，且左右道的敵人各剩 5 隻以下，才能往前。',
+                   '④ 打倒軫瑯王．辰紫荊' + ('，到外坵打倒武魂顯現．孫伯謀，再打倒怒相．辰紫荊，出真．俠隱樓寶箱。' if shura else ('，直接得到名聲（獨鬥級沒有寶箱）。' if solo else '，出俠隱樓寶箱。')),
+                   '打倒辰紫荊就開始冷卻：月服 11 小時、免服 23 小時。']},
+        {'chip': '②', 'title': '② 符公無忌與符兵', 'sub': '兩道門', 'points': m.points(91, 71, 72), 'grey': m.points(73), 'total': True, 'labels': False,
+         'triggers': [T(21, 17, '入口'), T(108, 80, '左門'), T(127, 80, '右門')],
+         'lines': ['符公無忌在 (118,75)，灰點是萬神殿鐵鬚。',
+                   '#無忌還在，兩道門都被符咒封住。',
+                   '#左門 (108,80)：符兵．烈火剩 5 隻以下；右門 (127,80)：符兵．寒冰剩 5 隻以下。',
+                   '打倒無忌時，左右道的敵人、兩道洛基幻影和辰紫荊才會出現。']},
+        {'chip': '③', 'title': '③ 洛基幻影與左右道', 'sub': '兩道幻影 90 秒內都要打倒', 'points': m.points(92, 93, 74, 75), 'total': True, 'labels': False,
+         'triggers': [T(60, 156, '左道出口'), T(186, 119, '右道出口')],
+         'lines': ['洛基幻影在 (191,115) 和 (30,146)，分在左右兩道。',
+                   '#打倒一道幻影後 90 秒內沒打倒另一道，先倒的會被另一道輸送妖能復活。',
+                   '#兩道幻影都倒下，且左道、右道的敵人各剩 5 隻以下，出口 (60,156)、(186,119) 才能往前。']},
+        {'chip': '④', 'title': '④ 軫瑯王．辰紫荊', 'sub': '最後一區', 'points': m.points(94, 76), 'total': True, 'labels': False,
+         'boxes': [] if (shura or solo) else m.boxes(95, '俠隱樓寶箱'),
+         'lines': [f'辰紫荊在 ({boss["gx"]},{boss["gy"]})，旁邊是紫荊千戶將等親衛。'] +
+                  (['#打倒辰紫荊：他逃往城寨外坵，武魂顯現．孫伯謀出現。', '外坵入口 (142,172)：辰紫荊倒下、且親衛剩 6 隻以下才能過。'] if shura else
+                   (['#打倒辰紫荊：直接得到名聲 ±8,000（獨鬥級沒有寶箱）。'] if solo else ['#打倒辰紫荊：出 5 個俠隱樓寶箱。', '開寶箱：名聲 ±8,000，開完傳出。']))},
+    ]
+    if shura:
+        steps.append({'chip': '⑤', 'title': '⑤ 城寨外坵：孫伯謀與怒相．辰紫荊（修羅級）', 'sub': '打倒出真．俠隱樓寶箱',
+                      'points': m.points(96, 97, 77), 'boxes': m.boxes(95, '真．俠隱樓寶箱'), 'labels': False,
+                      'lines': ['武魂顯現．孫伯謀在 (216,27)，旁邊有虛典幻影兵。', '#打倒孫伯謀 → 怒相．辰紫荊出現 → 打倒出 5 個真．俠隱樓寶箱。',
+                                '開寶箱：名聲 ±10,500，開完傳出。']})
+    return steps
+
+
 BUILDERS = {272: build_tiandu, 273: build_tiandu, 248: build_jiuxiao, 249: build_jiuxiao, 258: build_wuxian, 259: build_wuxian,
             281: build_pomie, 283: build_pomie, 237: build_shenlin, 239: build_shenlin, 142: build_senluo, 137: build_tianlu,
             222: build_feisheng, 308: build_pyramid, 309: build_pyramid, 120: build_huanglong, 121: build_huanglong,
-            323: build_wuying, 324: build_wuying}
+            323: build_wuying, 324: build_wuying,
+            337: build_yuxu, 338: build_yuxu, 368: build_sheyan, 369: build_sheyan, 389: build_xiayin, 390: build_xiayin, 391: build_xiayin}
 
 
 def main():
@@ -519,10 +640,17 @@ def main():
     for sid, fn in BUILDERS.items():
         m = Map(sid, map_dir, mons, stages[sid])
         out[str(sid)] = {'stageId': sid, 'title': stages[sid]['stageName'] + '　副本流程', 'steps': fn(m)}
+    # 目錄（哪些地圖有流程）＋每張地圖一個檔，打開那張地圖才下載
     dst = ROOT / 'data/stage_flows.json'
-    dst.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    dst.write_text(json.dumps({sid: {'title': f['title']} for sid, f in out.items()}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    d = ROOT / 'data/stage_flows'
+    d.mkdir(exist_ok=True)
+    for old in d.glob('*.json'):
+        if old.stem not in out:
+            old.unlink()
     for sid, f in out.items():
-        print(sid, [s['chip'] for s in f['steps']], dst.stat().st_size)
+        (d / f'{sid}.json').write_text(json.dumps(f, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+        print(sid, [s['chip'] for s in f['steps']], (d / f'{sid}.json').stat().st_size)
 
 
 if __name__ == '__main__':
