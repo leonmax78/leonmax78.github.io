@@ -699,8 +699,20 @@
     }).join('');
   }
 
+  // V1089：1:1 時每個出生點照隻數畫出好幾隻（遊戲裡在出生點附近隨機出現；這裡用固定的散開排列示意）
+  function lifeCluster(n){
+    const out = [];
+    for(let i = 0; i < Math.max(1, Math.min(12, n || 1)); i++){
+      if(!i){ out.push([0, 0]); continue; }
+      const r = 5 * Math.sqrt(i), a = i * 2.39996;
+      out.push([Math.round(r * Math.cos(a) * 10) / 10, Math.round(r * Math.sin(a) * 6) / 10]);
+    }
+    return out;
+  }
   function visibleMarkers(stage){
-    const monsterRows = [...(stage.monsters || []), ...(stage.chests || [])].filter(m => state.monsters.has(monsterGroupKey(m))).map(m => Object.assign({ kind: 'monster' }, m));
+    // V1089：放到 1:1（且沒開副本流程）時，所有怪物、寶箱都直接顯示，不用在清單勾選
+    const lifeAll = zoomValue() >= MAX_ZOOM && !flowActive(stage);
+    const monsterRows = [...(stage.monsters || []), ...(stage.chests || [])].filter(m => lifeAll || state.monsters.has(monsterGroupKey(m))).map(m => Object.assign({ kind: 'monster' }, m));
     const npcRows = (stage.npcs || []).filter(n => state.npcs.has(npcKey(n))).map(n => Object.assign({ kind: 'npc' }, n));
     return monsterRows.concat(npcRows);
   }
@@ -849,7 +861,7 @@
       const label = st.labels === false ? '' : `<i>(${p.gx},${p.gy})</i>`;
       // 1:1 時改顯示怪物本人（與地圖一般怪物標記相同比例），旁邊標名字與隻數
       const img = lifeSize ? markerImage({ kind: 'monster', pic: p.pic }) : '';
-      const life = img ? `<img class="flowImg" src="${htmlEscape(img)}" alt="" onerror="szoMapImgRetry(this)"><em>${htmlEscape(p.name)}${p.n > 1 ? ' ×' + p.n : ''}　(${p.gx},${p.gy})</em>` : '';
+      const life = img ? `${lifeCluster(p.n).map(([dx, dy]) => `<img class="flowImg" src="${htmlEscape(img)}" alt="" style="left:${dx}px;top:${dy}px" onerror="szoMapImgRetry(this)">`).join('')}<em>${htmlEscape(p.name)}${p.n > 1 ? ' ×' + p.n : ''}　(${p.gx},${p.gy})</em>` : '';
       return `<button type="button" class="flowDot${img ? ' life' : ''}" ${flowMonsterAttrs(p)} style="${flowPos(stage, p)}--fc:${c}" title="${htmlEscape(p.name)} (${p.gx}, ${p.gy})">${life || `<b>${p.n > 1 ? '×' + p.n : '1'}</b>${label}`}</button>`;
     }).join('');
     const seen = new Set();
@@ -935,7 +947,7 @@
       const stage = currentStage();
       stopFlowPlay();
       if(flowActive(stage)){ state.flowStep = null; state.flowStage = null; }
-      else { state.flowStep = 0; state.flowStage = stage.stageId; }
+      else { state.flowStep = 0; state.flowStage = stage.stageId; state.monsters.clear(); } // 開流程時怪物、寶箱預設都不勾，地圖上只看流程的點
       renderLoaded();
       if(flowActive(stage)) requestAnimationFrame(() => { flowFitArea(stage); (window.innerWidth <= 900 ? document.querySelector('.mapCanvasWrap') : document.querySelector('.stageFlowPanel'))?.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
       return;
@@ -980,7 +992,9 @@
       const src = markerImage(marker);
       const fallback = marker.kind === 'npc' ? 'N' : 'M';
       const fade = stage.stageName === '鬼城' && marker.kind === 'npc' && ghostCityOpaquePics.has(Number(marker.pic)) ? ' style="opacity:0.5"' : '';
-      const inner = marker.role === 'trap' ? '<span class="trapSpark" aria-hidden="true">✦</span>' : src ? `<img src="${htmlEscape(src)}" alt=""${fade} onerror="szoMapImgRetry(this)"><span hidden>${fallback}</span>` : `<span>${fallback}</span>`;
+      const extra = src && marker.kind === 'monster' && zoomValue() >= MAX_ZOOM && Number(marker.perPoint) > 1
+        ? lifeCluster(Number(marker.perPoint)).slice(1).map(([dx, dy]) => `<img src="${htmlEscape(src)}" alt="" style="left:${dx}px;top:${dy}px" onerror="szoMapImgRetry(this)">`).join('') : '';
+      const inner = marker.role === 'trap' ? '<span class="trapSpark" aria-hidden="true">✦</span>' : src ? `<img src="${htmlEscape(src)}" alt=""${fade} onerror="szoMapImgRetry(this)">${extra}<span hidden>${fallback}</span>` : `<span>${fallback}</span>`;
       const shopAttrs = marker.kind === 'npc' && marker.shop ? ` data-map-shop="${htmlEscape(npcShopFor(marker))}"${(marker.shops || []).some(s => s.server === 'free') ? ' data-map-shop-variant="1"' : ''} data-map-shop-stage="${htmlEscape(stage.stageId)}" data-map-shop-stage-name="${htmlEscape(stage.stageName || '')}" data-map-shop-npc="${htmlEscape(marker.id || '')}" data-map-shop-name="${htmlEscape(marker.name || '')}" data-map-shop-x="${htmlEscape(marker.x ?? '')}" data-map-shop-y="${htmlEscape(marker.y ?? '')}" data-map-shop-coord-x="${htmlEscape(marker.coordX ?? marker.x ?? '')}" data-map-shop-coord-y="${htmlEscape(marker.coordY ?? marker.y ?? '')}"` : '';
       const monsterAttrs = marker.kind === 'monster' ? ` data-map-monster-dot="1" data-map-monster="${htmlEscape(marker.id || '')}" data-map-monster-stage="${htmlEscape(stage.stageId)}" data-map-monster-stage-name="${htmlEscape(stage.stageName || '')}" data-map-monster-name="${htmlEscape(marker.name || '')}" data-map-monster-level="${htmlEscape(marker.level || '')}" data-map-monster-pic="${htmlEscape(marker.pic || '')}" data-map-monster-area="${htmlEscape(markerAreaLabel(marker))}"` : '';
       const npcAttrs = marker.kind === 'npc' && marker.role !== 'trap' && !marker.shop && Number.isFinite(Number(marker.id)) ? ` data-map-npc-dot="${htmlEscape(stage.stageId)}:${htmlEscape(marker.id)}"` : '';
@@ -1100,7 +1114,7 @@
       surface.style.height = `${Math.round(viewH(target) * z)}px`;
     }
     if(imageStage){ imageStage.style.zoom = String(z);  // V902: zoom 而非 transform:scale — iPhone Safari 會把放大前的小圖層用低解析度畫好再拉大，小地圖 1:1 整張糊
-       imageStage.style.setProperty('--mz', String(z)); const wasLife = imageStage.classList.contains('lifeSize'); imageStage.classList.toggle('lifeSize', z >= MAX_ZOOM); if(wasLife !== (z >= MAX_ZOOM) && flowActive(target)) updateMapSelectionDom(target); }
+       imageStage.style.setProperty('--mz', String(z)); const wasLife = imageStage.classList.contains('lifeSize'); imageStage.classList.toggle('lifeSize', z >= MAX_ZOOM); if(wasLife !== (z >= MAX_ZOOM)) updateMapSelectionDom(target); }
     if(label) label.textContent = `${Math.round(z * 100)}%`;
     const input = document.getElementById('mapZoomInput');
     if(input && Number(input.value) !== z) input.value = String(z);
