@@ -710,9 +710,8 @@
     return out;
   }
   function visibleMarkers(stage){
-    // V1089：放到 1:1（且沒開副本流程）時，所有怪物、寶箱都直接顯示，不用在清單勾選
-    const lifeAll = zoomValue() >= MAX_ZOOM && !flowActive(stage);
-    const monsterRows = [...(stage.monsters || []), ...(stage.chests || [])].filter(m => lifeAll || state.monsters.has(monsterGroupKey(m))).map(m => Object.assign({ kind: 'monster' }, m));
+    // V1090：一般地圖 1:1 也只顯示有勾的怪物、寶箱（副本流程的 1:1 才全部畫出）
+    const monsterRows = [...(stage.monsters || []), ...(stage.chests || [])].filter(m => state.monsters.has(monsterGroupKey(m))).map(m => Object.assign({ kind: 'monster' }, m));
     const npcRows = (stage.npcs || []).filter(n => state.npcs.has(npcKey(n))).map(n => Object.assign({ kind: 'npc' }, n));
     return monsterRows.concat(npcRows);
   }
