@@ -642,7 +642,7 @@ async function szoOpenRoute(){
    await window.SZO_PREVIEW?.open(head,arg);return;}
   if(head==='jiang'){setJiang(arg||'support');return;}
   if(head==='items'){await setView('item');if(typeof setItemSub==='function')await setItemSub(arg||'item');return;}
-  if(head==='map'){await setView('map');if(arg&&typeof window.szoOpenStage==='function')window.szoOpenStage(Number(arg));return;}
+  if(head==='map'){await setView('map');const fm=String(arg).match(/^(\d+)(\/flow)?$/);if(fm&&typeof window.szoOpenStage==='function')window.szoOpenStage(Number(fm[1]),!!fm[2]);return;}
   if(document.querySelector(`[data-view="${head}"]`)||['gems','soul','exchange','events','updates','skill','quest','map','shop','mall','collect','trade','downloads','autodata','monsterQuery','beastQuery','monster','item','mapMenu'].includes(head))await setView(head);
  }catch(e){}
 }

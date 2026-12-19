@@ -1190,9 +1190,11 @@
 
   // V772: a busy map asks for hundreds of portraits at once and one can fail on a flaky
   // connection; retry twice before falling back to the N / M letter.
-  window.szoOpenStage = function(id){
+  window.szoOpenStage = function(id, flow){
     state.stageId = Number(id); state.floor = null; state.floorStageId = null;
     state.monsters.clear(); state.npcs.clear(); state.query = '';
+    // V1091：#/map/<id>/flow（任務頁的「地圖流程」）直接打開副本流程
+    state.flowStep = flow ? 0 : null; state.flowStage = flow ? Number(id) : null;
     renderLoaded();
   };
   window.szoMapImgRetry = function(img){

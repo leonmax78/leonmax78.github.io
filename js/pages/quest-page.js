@@ -159,6 +159,14 @@
     return `<span class="questSimple">${richText(text, data, qs)}</span>${allBtn}${extra ? `<span class="questSimpleNpc">${extra}</span>` : ''}<details class="questOrig"><summary>原文</summary><div>${richText(orig, data, q)}</div></details>`;
   }
 
+  // V1091：轉職任務走到關卡地圖時，附上地圖頁「副本流程」的導引（#/map/<id>/flow 直接打開流程）
+  const STEP_FLOWS = [['五派禁地', [[116, '五派禁地一層'], [117, '五派禁地二層']]], ['天授之間', [[211, '天授之間']]],
+    ['神煉之間', [[212, '神煉之間']]], ['武冠台參與賽事', [[109, '神州武冠台']]]];
+  function flowLinksHTML(text){
+    const hit = STEP_FLOWS.filter(([k]) => String(text || '').includes(k)).flatMap(([, l]) => l);
+    return hit.length ? `<div class="questFlowLinks"><span>地圖流程</span>${hit.map(([id, n]) => `<a class="questFlowLink" href="#/map/${id}/flow" title="打開地圖頁的副本流程：一步一步看怪物位置與過關條件">⚔ ${esc(n)}</a>`).join('')}</div>` : '';
+  }
+
   function limits(q){
     const out = [];
     if(q.tag) out.push(q.tag);
@@ -272,7 +280,7 @@
       ${questGiverHTML(q, data)}
       ${questChainHTML(q, data)}
       ${q.d ? `<p class="questStart"><span>開始</span>${richText(q.d, data, q)}</p>` : ''}
-      ${q.s.length ? `<ol class="questSteps">${q.s.map((s, i) => { const sim = data.simple && data.simple[q.i] && data.simple[q.i][i]; const tg = (q.tg || []).find(t => t[0] === i); const pts = (q.pt || []).filter(t => t[0] === i); const hintRows = stepHintsHTML(q, i, data); const stepHtml = sim ? simpleStepHTML(sim, s, data, q, i) : richText(s, data, q); return `<li>${hintRows && stepHtml.includes('<details class="questOrig">') ? stepHtml.replace('<details class="questOrig">', hintRows + '<details class="questOrig">') : stepHtml + hintRows}${pts.length ? `<div class="questSpots"><span>地點</span>${pts.map(([, st, x, y, msg]) => `<div class="questSpot"><button type="button" class="questCoord" title="在地圖上標出位置" data-quest-map="${esc(data.stages[st] || '')}" data-quest-map-name="觸發點" data-quest-map-npc="" data-quest-map-x="${esc(x)}" data-quest-map-y="${esc(y)}">${esc(data.stages[st] || '')}</button><b class="questSpotXY">(${esc(x)}, ${esc(y)})</b>${msg ? `<small>「${esc(msg)}」</small>` : ''}</div>`).join('')}</div>` : ''}${tg ? `<div class="questTargets"><span>對象</span>${tg[1].map(([st, id, nm]) => `<button type="button" class="questNpc" title="${esc(`${data.stages[st] || ''}・點擊看對話與地圖位置`)}" data-quest-npc="${esc(st)}:${esc(id)}">${esc(nm)}</button>`).join('<i>、</i>')}</div>` : ''}</li>`; }).join('')}</ol>` : ''}
+      ${q.s.length ? `<ol class="questSteps">${q.s.map((s, i) => { const sim = data.simple && data.simple[q.i] && data.simple[q.i][i]; const tg = (q.tg || []).find(t => t[0] === i); const pts = (q.pt || []).filter(t => t[0] === i); const hintRows = stepHintsHTML(q, i, data) + flowLinksHTML(s); const stepHtml = sim ? simpleStepHTML(sim, s, data, q, i) : richText(s, data, q); return `<li>${hintRows && stepHtml.includes('<details class="questOrig">') ? stepHtml.replace('<details class="questOrig">', hintRows + '<details class="questOrig">') : stepHtml + hintRows}${pts.length ? `<div class="questSpots"><span>地點</span>${pts.map(([, st, x, y, msg]) => `<div class="questSpot"><button type="button" class="questCoord" title="在地圖上標出位置" data-quest-map="${esc(data.stages[st] || '')}" data-quest-map-name="觸發點" data-quest-map-npc="" data-quest-map-x="${esc(x)}" data-quest-map-y="${esc(y)}">${esc(data.stages[st] || '')}</button><b class="questSpotXY">(${esc(x)}, ${esc(y)})</b>${msg ? `<small>「${esc(msg)}」</small>` : ''}</div>`).join('')}</div>` : ''}${tg ? `<div class="questTargets"><span>對象</span>${tg[1].map(([st, id, nm]) => `<button type="button" class="questNpc" title="${esc(`${data.stages[st] || ''}・點擊看對話與地圖位置`)}" data-quest-npc="${esc(st)}:${esc(id)}">${esc(nm)}</button>`).join('<i>、</i>')}</div>` : ''}</li>`; }).join('')}</ol>` : ''}
       ${!inOverview && (q.ho || []).length ? `<div class="questMeta"><b>繳交道具與數量</b><ul class="questHandins">${q.ho.map(([id, n, qty, who]) => `<li>${id ? `<button type="button" class="questItemLink" data-quest-item="${esc(id)}">${esc(n)}</button>` : esc(n)} <span>${esc(qty).replace(/（(月服|免服)）/g, '<em class="questSrv" data-srv="$1">$1</em>')}</span>${who ? ` <small>${esc(who)}</small>` : ''}</li>`).join('')}</ul></div>` : ''}
       ${!inOverview && items ? `<div class="questMeta"><b>任務道具</b><div class="questItems">${items}</div></div>` : ''}
       ${!inOverview ? dropRatesHTML(q, data) : ''}
