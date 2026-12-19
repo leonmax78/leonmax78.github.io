@@ -900,6 +900,7 @@
       <h3 class="flowStepTitle">${htmlEscape(st.title)}${st.sub ? `<small>${htmlEscape(st.sub)}</small>` : ''}</h3>
       ${flowBodyHTML(stage)}
       <p class="muted flowFoot">座標為遊戲內座標；×N＝該點出怪數（地圖資料）；◆＝關卡地點；方塊＝寶箱；灰點＝前面步驟或沒用到的位置。點地圖上的圓點可看怪物資料。資料來源：遊戲地圖事件。</p>
+      <p class="muted flowFoot"><b>屍體機制（站長實測，這遊戲很常見）</b>：「剩幾隻以下」「全部打倒」這類條件，倒下但還沒消失的屍體也會被算成還活著。要觸發下一階段時，先等前面倒下的屍體消失，再打倒最後一隻。</p>
     </section>`;
   }
   function flowStepPoints(st){ return [...(st.points || []), ...(st.boxes || []), ...(st.triggers || [])]; }
