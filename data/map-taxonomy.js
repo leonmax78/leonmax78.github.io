@@ -914,6 +914,10 @@ window.SZO_MAP_TAXONOMY = {
       "section": "一般地圖",
       "group": "波斯聖域"
     },
+    "228": {
+      "section": "一般地圖",
+      "group": "波斯聖域"
+    },
     "223": {
       "section": "特殊地圖",
       "group": "七寶"

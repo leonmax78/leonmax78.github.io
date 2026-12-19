@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from npc_shop_dialogs import parse_mpc  # noqa: E402
 
 A_GENERATE, A_FAME = 48, 101
+MAP_FILE = {228: 224}   # 借用別張地圖檔的地圖：228 修羅級飛昇大廳 用 stage224.mpc
 C_ALIVE, C_FAME, C_FREE = 37, 11, 85
 
 
@@ -33,7 +34,7 @@ def s32(v):
 class Map:
     def __init__(self, sid, map_dir, mons, meta):
         self.sid, self.mons = sid, mons
-        self.objs, self.recs = parse_mpc(str(Path(map_dir) / f'STAGE{sid:03d}.MPC'))
+        self.objs, self.recs = parse_mpc(str(Path(map_dir) / f'STAGE{MAP_FILE.get(sid, sid):03d}.MPC'))
         self.hgt = meta['height'] * 8 // 32
         self.gens, self.gen_event = {}, {}
         for o in self.objs:
@@ -364,6 +365,9 @@ def build_tianlu(m):
 
 def build_feisheng(m):
     T = m.trig
+    box = m.name(m.gens[81][0][9])
+    fame = next((s32(a[3]) for b in m.recs.get(m.gen_event[81], []) if any(c[0] == C_FAME and c[3] == 4 for c in b['cond'])
+                 for a in b['act'] if a[0] == A_FAME), 0)
     return [
         {'chip': '總覽', 'title': '總覽：飛昇大廳', 'sub': '◆ 是各關卡的地點',
          'triggers': [T(49, 7, '① 入口'), T(67, 4, '② 階梯'), T(162, 165, '③ 火水聖路出口'), T(121, 64, '④ 成聖階道'), T(229, 90, '④ 天地祭堂'), T(191, 45, '⑤ 晶鎖前'), T(204, 37, '⑥ 查拉欽座前')],
@@ -372,7 +376,7 @@ def build_feisheng(m):
                    '③ 火水雙聖路：隊伍分兩批，20 秒內同時清光火之聖路、水之聖路的元素，聖路末端的傳送陣才會開。',
                    '④ 天地祭堂：派自願者進祭堂（進去出不來），20 秒內清光風土元素，成聖階道才會開。',
                    '⑤ 打破查拉欽座旁的「四象晶鎖」，祭堂裡的隊友才能出來。',
-                   '⑥ 打倒真知四聖武皇 → 查拉欽出現 → 打倒出飛昇寶箱。',
+                   f'⑥ 打倒真知四聖武皇 → 查拉欽出現 → 打倒出{box}。',
                    '開寶箱後冷卻：月服 11.5 小時、免服 23 小時。']},
         {'chip': '①', 'title': '①② 入口與階梯：親衛軍', 'sub': '全清才能上階梯', 'points': m.points(73, 74), 'grey': m.points(75), 'total': True,
          'triggers': [T(49, 7, '入口'), T(67, 4, '階梯')],
@@ -389,10 +393,11 @@ def build_feisheng(m):
                    '祭堂裡的人要等隊友打破查拉欽座旁的四象晶鎖，才能從祭堂出口 (229,90) 出來。']},
         {'chip': '⑤', 'title': '⑤ 四象晶鎖', 'sub': '打破才能救出祭堂的隊友', 'points': m.points(80), 'triggers': [T(191, 45, '晶鎖前')],
          'lines': ['四象晶鎖在 (196,58)。', '#打破後祭堂的風土元素全部消失，祭堂裡的隊友才能出來；晶鎖還在時 (191,45) 也過不去。']},
-        {'chip': '⑥', 'title': '⑥ 真知四聖武皇與查拉欽', 'sub': '打倒查拉欽出飛昇寶箱', 'points': m.points(71, 72), 'boxes': m.boxes(81, '飛昇寶箱'),
+        {'chip': '⑥', 'title': '⑥ 真知四聖武皇與查拉欽', 'sub': f'打倒查拉欽出{box}', 'points': m.points(71, 72), 'boxes': m.boxes(81, box),
          'triggers': [T(204, 37, '座前')],
-         'lines': ['先打倒真知四聖武皇 (216,35)，查拉欽才出現 (215,35)。', '打倒查拉欽：全服公告，出 5 個飛昇寶箱。',
-                   '開寶箱：名聲 ±120，冷卻月服 11.5 小時、免服 23 小時，開完傳出。']},
+         'lines': ['先打倒真知四聖武皇 (216,35)，查拉欽才出現 (215,35)。', f'打倒查拉欽：全服公告，出 5 個{box}。',
+                   f'開寶箱：名聲 ±{fame:,}，冷卻月服 11.5 小時、免服 23 小時，開完傳出。'] +
+                  (['修羅級與一般難度共用冷卻：通過任一難度，等待期間兩種都不能再進。'] if m.sid == 228 else [])},
     ]
 
 
@@ -634,7 +639,7 @@ def build_xiayin(m):
 
 BUILDERS = {272: build_tiandu, 273: build_tiandu, 248: build_jiuxiao, 249: build_jiuxiao, 258: build_wuxian, 259: build_wuxian,
             281: build_pomie, 283: build_pomie, 237: build_shenlin, 239: build_shenlin, 142: build_senluo, 137: build_tianlu,
-            222: build_feisheng, 308: build_pyramid, 309: build_pyramid, 120: build_huanglong, 121: build_huanglong,
+            222: build_feisheng, 228: build_feisheng, 308: build_pyramid, 309: build_pyramid, 120: build_huanglong, 121: build_huanglong,
             323: build_wuying, 324: build_wuying,
             337: build_yuxu, 338: build_yuxu, 368: build_sheyan, 369: build_sheyan, 389: build_xiayin, 390: build_xiayin, 391: build_xiayin}
 
