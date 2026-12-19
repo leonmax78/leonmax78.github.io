@@ -806,13 +806,23 @@
   // 每張地圖一串步驟：{chip,title,sub,lines,points,boxes,triggers,grey,pastFrom,total,labels}。
   let stageFlows = null, stageFlowsPromise = null, flowTimer = null;
   const FLOW_COLORS = ['#e5463c', '#3c96e6', '#f5b428', '#965ad2', '#28b478', '#f0781e', '#dc50aa', '#5ac8dc', '#a0784a'];
+  // data/stage_flows.json 只是目錄（哪些地圖有流程），每張地圖的步驟在 data/stage_flows/<id>.json，打開那張圖才下載
+  const flowDetail = {}, flowLoading = {};
   function loadStageFlows(){
     if(!stageFlowsPromise) stageFlowsPromise = fetchMapJson('data/stage_flows.json')
       .then(d => { stageFlows = d || {}; const st = currentStage(); if(st && stageFlows[st.stageId] && byId('reader')?.querySelector('.mapPage')) renderLoaded(); })
       .catch(() => { stageFlows = {}; });
     return stageFlowsPromise;
   }
-  function flowFor(stage){ return stage && stageFlows ? stageFlows[String(stage.stageId)] || null : null; }
+  function flowFor(stage){
+    const id = stage && String(stage.stageId);
+    if(!id || !stageFlows || !stageFlows[id]) return null;
+    if(flowDetail[id]) return flowDetail[id];
+    if(!flowLoading[id]) flowLoading[id] = fetchMapJson(`data/stage_flows/${id}.json`)
+      .then(d => { flowDetail[id] = d; if(String(currentStage()?.stageId) === id && byId('reader')?.querySelector('.mapPage')) renderLoaded(); })
+      .catch(() => {});
+    return null;
+  }
   function flowActive(stage){ return !!(flowFor(stage) && state.flowStep !== null && String(state.flowStage) === String(stage.stageId)); }
   function flowSteps(flow){ return flow.steps.map(st => st.chip); }
   function flowCur(stage){ const f = flowFor(stage); return f ? f.steps[Math.max(0, Math.min(f.steps.length - 1, state.flowStep || 0))] : null; }
