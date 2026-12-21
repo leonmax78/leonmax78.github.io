@@ -27,25 +27,6 @@
 .wmRoute{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .wmPick{display:flex;gap:6px;align-items:center}.wmPick b{font-size:14px;white-space:nowrap}
 .wmRoute select{padding:7px 8px;border-radius:10px;border:1px solid #cdbfa6;font-size:15px;background:#fff;color:#2b2b2b;max-width:12em}
-.wmMode{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
-.wmMode button{padding:6px 14px;border-radius:999px;border:1px solid #8a3d12;background:#fff;color:#8a3d12;font-size:14px;cursor:pointer}
-.wmMode button.on{background:#8a3d12;color:#fff}
-.wmMode select{padding:6px 8px;border-radius:10px;border:1px solid #cdbfa6;font-size:15px;background:#fff;color:#2b2b2b;display:none}
-.wmMode.blk select{display:inline-block}
-.wmBox .blk>g:not(#wmBk){display:none}
-.wmBox #wmBk{display:none}.wmBox .blk #wmBk{display:inline}
-.wmBox .bkF{fill:#fffdf8;stroke-width:3;rx:18}
-.wmBox .bkT{font-size:26px;font-weight:700}
-.wmBox .bkE{fill:none;stroke-width:7;stroke-linecap:round}
-.wmBox .bkB rect{fill:#fff;stroke-width:3}
-.wmBox .bkB text{font-size:20px;font-weight:700;fill:#2b2b2b}
-.wmBox .bkB{cursor:pointer}
-.wmBox .bkB.sel rect{fill:#ffd43b}
-.wmBox .bkX rect{fill:#f1ece2;stroke:#9a8f7e;stroke-dasharray:6 4;stroke-width:2}
-.wmBox .bkX text{font-size:16px;fill:#5c5346;font-weight:700}
-.wmBox .bkX line{stroke:#9a8f7e;stroke-width:4;stroke-dasharray:8 6}
-.wmBox .bkN{font-size:12.5px;fill:#0f4c81;font-weight:700}
-.wmBox .bkTp{fill:#d6336c}.wmBox .bkTpT{font-size:11px;fill:#fff;font-weight:700}
 .wmLegWrap{margin:0 0 8px}.wmLegWrap summary{cursor:pointer;font-size:14px;color:#8a3d12;margin-bottom:4px}
 .wmRoute button{padding:7px 14px;border-radius:999px;border:1px solid #b4532a;background:#fff;color:#8a3d12;font-size:14px;cursor:pointer}
 .wmRoute button.pri{background:#b4532a;color:#fff}
@@ -119,11 +100,10 @@
  <label><input type="checkbox" id="wmTele" ${state.useTele ? 'checked' : ''}>可搭傳送</label>
  <label><input type="checkbox" id="wmShowTp" checked>顯示傳送虛線</label>
 </div>
-<div class="wmMode"><button type="button" data-m="metro" class="on">捷運全圖</button><button type="button" data-m="blk">版本方塊</button><select id="wmBkV">${U.map(L => `<option value="${esc(L.name)}">${esc(L.name)}</option>`).join('')}</select></div>
 <details class="wmLegWrap" id="wmLegWrap"${innerWidth > 640 ? ' open' : ''}><summary>版本顏色（點版本只看那條線）</summary><div class="wmLegend" id="wmLegend">${U.map(L => `<span data-l="${esc(L.name)}"><i style="background:${L.color}"></i>${esc(L.name)}</span>`).join('')}
  <span class="dl"><i style="border-color:#f08c00"></i>驛站伙計</span><span class="dl"><i style="border-color:#a0522d"></i>驛站領隊</span><span class="dl"><i style="border-color:#7048e8"></i>千里子道長等</span><span class="dl"><i style="border-color:#d6336c"></i>其他傳送（箭頭＝單向）</span><span class="dl"><i style="border-color:#495057"></i>特殊方式</span></div></details>
 <div class="wmBox" id="wmBox">
- <svg id="wmSvg"><defs><marker id="wmAr" viewBox="0 0 10 10" refX="13" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs><g id="wmVp"><g id="wmRt"></g><g id="wmTl"></g><g id="wmLs"></g><g id="wmTb"></g><g id="wmTrs"></g><g id="wmSs"></g><g id="wmRn"></g><g id="wmBk"></g></g></svg>
+ <svg id="wmSvg"><defs><marker id="wmAr" viewBox="0 0 10 10" refX="13" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs><g id="wmVp"><g id="wmRt"></g><g id="wmTl"></g><g id="wmLs"></g><g id="wmTb"></g><g id="wmTrs"></g><g id="wmSs"></g><g id="wmRn"></g></g></svg>
  <div class="wmPanel" id="wmPanel"></div>
  <div class="wmZoom"><button type="button" id="wmZi">＋</button><button type="button" id="wmZo">－</button><button type="button" id="wmZf" title="全圖">⤢</button></div>
 </div>
@@ -297,7 +277,6 @@ ${(D.ids[n] || []).length > 1 ? `<p class="mu">包含地圖：${mapLinks(n)}</p>
       const panel = $('wmPanel');
       if(!(from in D.pos) || !(to in D.pos) || from[0] === '@' || to[0] === '@'){ panel.innerHTML = `<button class="x" id="wmPx">×</button><h2>查路線</h2><p>請先選版本，再選起點與終點地圖。</p>`; panel.style.display = 'block'; $('wmPx').onclick = () => panel.style.display = 'none'; return; }
       state.from = from; state.to = to; state.useTele = $('wmTele').checked;
-      if(typeof mode !== 'undefined' && mode === 'blk'){ mode = 'metro'; document.querySelectorAll('.wmMode button').forEach(b => b.classList.toggle('on', b.dataset.m === 'metro')); document.querySelector('.wmMode').classList.remove('blk'); $('wmVp').classList.remove('blk'); }
       clearRoute(); clearHot();
       if(from === to){ show(from); return; }
       const steps = route(from, to, state.useTele);
@@ -331,90 +310,12 @@ ${(D.ids[n] || []).length > 1 ? `<p class="mu">包含地圖：${mapLinks(n)}</p>
     // ---- legend: highlight one version
     let curL = null;
     document.querySelectorAll('#wmLegend span[data-l]').forEach(s => s.onclick = () => {
-      const l = s.dataset.l;
-      if(mode === 'blk'){ $('wmBkV').value = l; drawBlock(l); fitBk(); return; }
-      clearRoute();
+      const l = s.dataset.l; clearRoute();
       document.querySelectorAll('#wmLegend span.on').forEach(x => x.classList.remove('on'));
       if(curL === l){ curL = null; return; }
       curL = l; s.classList.add('on'); $('wmVp').classList.add('dim');
       document.querySelectorAll('#wmBox [data-l]').forEach(x => { if(x.dataset.l.split(' ').includes(l)) x.classList.add('on'); });
     });
-
-
-    // ---- 版本方塊：選一個版本，地圖畫成方塊
-    let mode = 'metro', bkBB = null;
-    function drawBlock(v){
-      const G = $('wmBk'); G.innerHTML = '';
-      const list = (verSt[v] || []).slice();
-      const color = lineColor[v] || '#888';
-      const inV = new Set(list);
-      const bw = n => Math.max(100, n.length * 21 + 30), BH = 48;
-      // 依原本相對位置分欄、分列，排成方格
-      const band = (key, gap) => { const srt = list.slice().sort((a, b) => D.pos[a][key] - D.pos[b][key]); const idx = {}; let k = -1, start = -1e9; srt.forEach(n => { if(D.pos[n][key] - start > gap){ k++; start = D.pos[n][key]; } idx[n] = k; }); return [idx, k + 1]; };
-      const [colOf, nc] = band(0, 0.9), [rowOf, nr] = band(1, 0.75);
-      const colW = Array(nc).fill(0); list.forEach(n => { colW[colOf[n]] = Math.max(colW[colOf[n]], bw(n)); });
-      const colX = []; let acc = 0; colW.forEach((w, i) => { colX[i] = acc + w / 2; acc += w + 34; });
-      const pos = {}; list.forEach(n => { pos[n] = [colX[colOf[n]], rowOf[n] * (BH + 46)]; });
-      // 方塊互相推開，避免重疊
-      for(let it = 0; it < 80; it++){
-        let moved = false;
-        for(let i = 0; i < list.length; i++) for(let j = i + 1; j < list.length; j++){
-          const a = list[i], b = list[j], pa = pos[a], pb = pos[b];
-          const ox = (bw(a) + bw(b)) / 2 + 26 - Math.abs(pa[0] - pb[0]), oy = BH + 34 - Math.abs(pa[1] - pb[1]);
-          if(ox > 0 && oy > 0){ moved = true; if(ox < oy * 1.4){ const d = (pa[0] <= pb[0] ? -1 : 1) * ox / 2; pa[0] += d; pb[0] -= d; } else { const d = (pa[1] <= pb[1] ? -1 : 1) * oy / 2; pa[1] += d; pb[1] -= d; } }
-        }
-        if(!moved) break;
-      }
-      // 版本內的連線 + 往其他版本的出口
-      const eIn = new Set(), eOut = [];
-      D.lines.forEach(L => { let last = null; L.stops.forEach(s => { if(s[0] === '@') return; if(last){ const a = last, b = s; if(inV.has(a) && inV.has(b)) eIn.add([a, b].sort().join('|')); else if(inV.has(a) !== inV.has(b)){ const [h, o] = inV.has(a) ? [a, b] : [b, a]; if(!eOut.some(x => x[0] === h && x[1] === o)) eOut.push([h, o]); } } last = s; }); });
-      (D.spEdges || []).forEach(([a, b, lab]) => { if(inV.has(a) && inV.has(b)) eIn.add([a, b].sort().join('|')); else if(inV.has(a) !== inV.has(b)){ const [h, o] = inV.has(a) ? [a, b] : [b, a]; eOut.push([h, o, lab]); } });
-      const xs2 = [], ys2 = [];
-      list.forEach(n => { xs2.push(pos[n][0] - bw(n) / 2, pos[n][0] + bw(n) / 2); ys2.push(pos[n][1] - BH / 2, pos[n][1] + BH / 2); });
-      const cx = (Math.min(...xs2) + Math.max(...xs2)) / 2, cy = (Math.min(...ys2) + Math.max(...ys2)) / 2;
-      // 出口方塊放在外圈
-      const outs = eOut.map(([h, o, lab]) => {
-        const [hx, hy] = pos[h]; let dx = D.pos[o][0] - D.pos[h][0], dy = D.pos[o][1] - D.pos[h][1]; let L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
-        if(Math.abs(dx) < .2 && Math.abs(dy) < .2){ dx = hx - cx; dy = hy - cy; L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L; }
-        const txt = `往 ${o}（${homeVer[o] || D.grp[o] || ''}）`;
-        return { h, o, lab, x: hx + dx * 200, y: hy + dy * 95, w: Math.max(110, txt.length * 16 + 24), txt };
-      });
-      for(let it = 0; it < 60; it++){ let moved = false; const all = [...list.map(n => ({ x: pos[n][0], y: pos[n][1], w: bw(n), fix: true })), ...outs];
-        outs.forEach(a => all.forEach(b => { if(a === b) return; const ox = (a.w + b.w) / 2 + 16 - Math.abs(a.x - b.x), oy = BH + 20 - Math.abs(a.y - b.y); if(ox > 0 && oy > 0){ moved = true; if(oy < ox){ a.y += (a.y <= b.y ? -1 : 1) * oy * (b.fix ? 1 : .5); } else { a.x += (a.x <= b.x ? -1 : 1) * ox * (b.fix ? 1 : .5); } } })); if(!moved) break; }
-      outs.forEach(o => { xs2.push(o.x - o.w / 2, o.x + o.w / 2); ys2.push(o.y - BH / 2, o.y + BH / 2); });
-      const fx0 = Math.min(...xs2) - 40, fx1 = Math.max(...xs2) + 40, fy0 = Math.min(...ys2) - 80, fy1 = Math.max(...ys2) + 40;
-      const fr = el('rect', { class: 'bkF', x: fx0, y: fy0, width: fx1 - fx0, height: fy1 - fy0, rx: 18 }, G); fr.style.stroke = color;
-      const tt = el('text', { class: 'bkT', x: fx0 + 24, y: fy0 + 42 }, G); tt.textContent = v; tt.style.fill = color;
-      eIn.forEach(k => { const [a, b] = k.split('|'); const e = el('path', { class: 'bkE', d: `M${pos[a][0]},${pos[a][1]}L${pos[b][0]},${pos[b][1]}` }, G); e.style.stroke = color; if((D.spEdges || []).some(x => [x[0], x[1]].sort().join('|') === k)){ e.style.stroke = '#495057'; e.style.strokeDasharray = '14 9'; e.style.strokeWidth = 4; } });
-      outs.forEach(o => {
-        const g = el('g', { class: 'bkX' }, G);
-        el('line', { x1: pos[o.h][0], y1: pos[o.h][1], x2: o.x, y2: o.y }, g);
-        el('rect', { x: o.x - o.w / 2, y: o.y - BH / 2, width: o.w, height: BH, rx: 10 }, g);
-        const t = el('text', { x: o.x, y: o.y + 5, 'text-anchor': 'middle' }, g); t.textContent = o.txt;
-        g.style.cursor = 'pointer';
-        g.addEventListener('click', e => { e.stopPropagation(); const ov = homeVer[o.o]; if(ov){ $('wmBkV').value = ov; drawBlock(ov); fitBk(); } show(o.o); });
-      });
-      list.forEach(n => {
-        const [x, y] = pos[n], w = bw(n);
-        const g = el('g', { class: 'bkB', 'data-n': n }, G);
-        const r = el('rect', { x: x - w / 2, y: y - BH / 2, width: w, height: BH, rx: 10 }, g); r.style.stroke = color;
-        const t = el('text', { x, y: y + 7, 'text-anchor': 'middle' }, g); t.textContent = n;
-        if((D.tele[n] || []).length){ el('rect', { class: 'bkTp', x: x + w / 2 - 12, y: y - BH / 2 - 10, width: 20, height: 18, rx: 4 }, g); const bt = el('text', { class: 'bkTpT', x: x + w / 2 - 2, y: y - BH / 2 + 3.5, 'text-anchor': 'middle' }, g); bt.textContent = '傳'; }
-        if((D.note || {})[n]){ const nt = el('text', { class: 'bkN', x, y: y + BH / 2 + 17, 'text-anchor': 'middle' }, g); nt.textContent = D.note[n]; }
-        g.addEventListener('click', e => { e.stopPropagation(); show(n); G.querySelectorAll('.bkB.sel').forEach(x => x.classList.remove('sel')); g.classList.add('sel'); });
-      });
-      const fc = list.includes('京城') ? '京城' : list[0]; bkBB = { x0: fx0 - 20, x1: fx1 + 20, y0: fy0 - 20, y1: fy1 + 20, focus: pos[fc] };
-    }
-    function fitBk(){ if(!bkBB) return; fitBox(bkBB.x0, bkBB.x1, bkBB.y0, bkBB.y1, 1.3); if(vb.s < .5 && box.clientWidth < 700){ const c = bkBB.focus; vb.s = .6; vb.x = box.clientWidth / 2 - c[0] * vb.s; vb.y = box.clientHeight / 2 - c[1] * vb.s; ap(); } }
-    function setMode(m){
-      mode = m;
-      document.querySelectorAll('.wmMode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-      document.querySelector('.wmMode').classList.toggle('blk', m === 'blk');
-      $('wmVp').classList.toggle('blk', m === 'blk');
-      if(m === 'blk'){ drawBlock($('wmBkV').value); fitBk(); } else fit();
-    }
-    document.querySelectorAll('.wmMode button').forEach(b => b.onclick = () => setMode(b.dataset.m));
-    $('wmBkV').onchange = () => { drawBlock($('wmBkV').value); fitBk(); $('wmPanel').style.display = 'none'; };
 
     // ---- pan / zoom
     const box = $('wmBox'), svg = $('wmSvg'), vp = $('wmVp');
@@ -436,7 +337,7 @@ ${(D.ids[n] || []).length > 1 ? `<p class="mu">包含地圖：${mapLinks(n)}</p>
     const up = e => { pts.delete(e.pointerId); pinch = null; last = pts.size === 1 ? [...pts.values()][0] : null; };
     box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
     const C = () => [box.clientWidth / 2, box.clientHeight / 2];
-    $('wmZi').onclick = () => zoomAt(1.25, ...C()); $('wmZo').onclick = () => zoomAt(.8, ...C()); $('wmZf').onclick = () => mode === 'blk' ? fitBk() : fit();
+    $('wmZi').onclick = () => zoomAt(1.25, ...C()); $('wmZo').onclick = () => zoomAt(.8, ...C()); $('wmZf').onclick = fit;
 
     if(state.from && state.to){ setPick('wmFrom', state.from); setPick('wmTo', state.to); go(); }
   }
