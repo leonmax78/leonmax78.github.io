@@ -124,7 +124,7 @@ try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null')
   <button type="button" data-view="quest"><i aria-hidden="true">📜</i><span>任務</span></button>
   <button type="button" data-view="item"><i aria-hidden="true">🎒</i><span>道具</span></button>
   <button type="button" data-view="monster"><i aria-hidden="true">👹</i><span>怪物</span></button>
-  <button type="button" data-view="map"><i aria-hidden="true">🗺️</i><span>地圖</span></button>
+  <button type="button" data-view="mapMenu"><i aria-hidden="true">🗺️</i><span>地圖</span></button>
   <button type="button" data-bottom-menu><i aria-hidden="true">☰</i><span>更多</span></button>
 </nav>
 `;
@@ -156,7 +156,7 @@ try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null')
     nav.querySelector('[data-bottom-menu]').addEventListener('click', () => root.querySelector('#openMenuBtn')?.click());
     const sync = () => {
       const v = [...(group?.querySelectorAll('.navBtn.active') || [])].map(b => b.dataset.view);
-      const cur = v.includes('mapMenu') || v.includes('map') || v.includes('shop') || v.includes('mall') ? 'map' : (v[0] || '');
+      const cur = v.includes('mapMenu') || v.includes('map') || v.includes('worldmap') || v.includes('shop') || v.includes('mall') ? 'mapMenu' : (v[0] || '');
       nav.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === cur));
     };
     if(group) new MutationObserver(sync).observe(group, { subtree: true, attributes: true, attributeFilter: ['class'] });
