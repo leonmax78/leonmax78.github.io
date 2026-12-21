@@ -25,7 +25,9 @@
 .wmPage h1{margin:0 0 4px}
 .wmIntro{color:var(--muted,#7d7466);font-size:14px;margin:0 0 10px}
 .wmRoute{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
-.wmRoute input[type=text]{width:11em;padding:7px 10px;border-radius:10px;border:1px solid #cdbfa6;font-size:15px;background:#fff;color:#2b2b2b}
+.wmPick{display:flex;gap:6px;align-items:center}.wmPick b{font-size:14px;white-space:nowrap}
+.wmRoute select{padding:7px 8px;border-radius:10px;border:1px solid #cdbfa6;font-size:15px;background:#fff;color:#2b2b2b;max-width:12em}
+.wmLegWrap{margin:0 0 8px}.wmLegWrap summary{cursor:pointer;font-size:14px;color:#8a3d12;margin-bottom:4px}
 .wmRoute button{padding:7px 14px;border-radius:999px;border:1px solid #b4532a;background:#fff;color:#8a3d12;font-size:14px;cursor:pointer}
 .wmRoute button.pri{background:#b4532a;color:#fff}
 .wmRoute label{font-size:14px;display:flex;gap:5px;align-items:center;white-space:nowrap;margin:0}
@@ -36,7 +38,7 @@
 .wmLegend i{width:22px;height:6px;border-radius:3px;display:inline-block}
 .wmLegend .dl i{height:0;border-top:3px dashed;border-radius:0}
 .wmBox{position:relative;height:max(460px,calc(100vh - 290px));border:1px solid #ddd3c2;border-radius:14px;overflow:hidden;background:#f7f2e8;color:#2b2b2b;touch-action:none;cursor:grab}
-.wmBox svg{display:block}
+.wmBox svg{display:block;width:100%;height:100%;position:absolute;inset:0}
 .wmBox .ln{fill:none;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
 .wmBox .st circle{fill:#fff;stroke:#2b2b2b;stroke-width:3}
 .wmBox .st.hub circle{stroke-width:4}
@@ -74,7 +76,7 @@
 .wmPanel .tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:999px;color:#fff;margin-right:4px}
 .wmZoom{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;gap:6px}
 .wmZoom button{width:40px;height:40px;font-size:20px;border-radius:10px;border:1px solid #ddd3c2;background:#fffdf8;color:#2b2b2b;cursor:pointer}
-@media (max-width:640px){.wmLegend{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.wmLegend span{flex:none}.wmBox{height:max(420px,calc(100vh - 260px))}.wmPanel{top:auto;bottom:10px;max-height:55%}.wmRoute input[type=text]{width:9em}}
+@media (max-width:640px){.wmLegend{font-size:12.5px;gap:2px 4px}.wmLegend i{width:16px}.wmPick{width:100%}.wmPick select{flex:1;min-width:0}.wmBox{height:max(420px,calc(100vh - 260px))}.wmPanel{top:auto;bottom:10px;max-height:55%}}
 `;
     document.head.appendChild(s);
   }
@@ -83,21 +85,23 @@
     const reader = document.getElementById('reader');
     const names = Object.keys(D.pos).filter(n => n[0] !== '@');
     const U = D.lines.filter((L, i, a) => a.findIndex(x => x.name === L.name) === i);
+    const homeVer = {}, verSt = {};
+    D.lines.forEach(L => L.stops.forEach(s => { if(s[0] === '@' || homeVer[s]) return; homeVer[s] = L.name; (verSt[L.name] = verSt[L.name] || []).push(s); }));
+    const verOpts = '<option value="">選版本</option>' + U.map(L => `<option value="${esc(L.name)}">${esc(L.name)}</option>`).join('');
     reader.innerHTML = `<section class="card wmPage">
 <h1>全地圖導覽</h1>
 <p class="wmIntro">像捷運圖一樣看各地圖怎麼接。點車站可看地圖縮圖、出口座標與傳送 NPC；輸入起點和終點會標出路線。</p>
 <div class="wmRoute">
- <input type="text" id="wmFrom" list="wmNames" placeholder="起點站" autocomplete="off">
+ <span class="wmPick"><b>起點</b><select id="wmFromV">${verOpts}</select><select id="wmFrom"></select></span>
  <button type="button" id="wmSwap" title="起終點交換">⇄</button>
- <input type="text" id="wmTo" list="wmNames" placeholder="終點站" autocomplete="off">
+ <span class="wmPick"><b>終點</b><select id="wmToV">${verOpts}</select><select id="wmTo"></select></span>
  <button type="button" class="pri" id="wmGo">查路線</button>
  <button type="button" id="wmClear">清除</button>
  <label><input type="checkbox" id="wmTele" ${state.useTele ? 'checked' : ''}>可搭傳送</label>
  <label><input type="checkbox" id="wmShowTp" checked>顯示傳送虛線</label>
- <datalist id="wmNames">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
 </div>
-<div class="wmLegend" id="wmLegend">${U.map(L => `<span data-l="${esc(L.name)}"><i style="background:${L.color}"></i>${esc(L.name)}</span>`).join('')}
- <span class="dl"><i style="border-color:#f08c00"></i>驛站伙計</span><span class="dl"><i style="border-color:#a0522d"></i>驛站領隊</span><span class="dl"><i style="border-color:#7048e8"></i>千里子道長等</span><span class="dl"><i style="border-color:#d6336c"></i>其他傳送（箭頭＝單向）</span><span class="dl"><i style="border-color:#495057"></i>特殊方式</span></div>
+<details class="wmLegWrap" id="wmLegWrap"${innerWidth > 640 ? ' open' : ''}><summary>版本顏色（點版本只看那條線）</summary><div class="wmLegend" id="wmLegend">${U.map(L => `<span data-l="${esc(L.name)}"><i style="background:${L.color}"></i>${esc(L.name)}</span>`).join('')}
+ <span class="dl"><i style="border-color:#f08c00"></i>驛站伙計</span><span class="dl"><i style="border-color:#a0522d"></i>驛站領隊</span><span class="dl"><i style="border-color:#7048e8"></i>千里子道長等</span><span class="dl"><i style="border-color:#d6336c"></i>其他傳送（箭頭＝單向）</span><span class="dl"><i style="border-color:#495057"></i>特殊方式</span></div></details>
 <div class="wmBox" id="wmBox">
  <svg id="wmSvg"><defs><marker id="wmAr" viewBox="0 0 10 10" refX="13" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs><g id="wmVp"><g id="wmRt"></g><g id="wmTl"></g><g id="wmLs"></g><g id="wmTb"></g><g id="wmTrs"></g><g id="wmSs"></g><g id="wmRn"></g></g></svg>
  <div class="wmPanel" id="wmPanel"></div>
@@ -105,6 +109,9 @@
 </div>
 </section>`;
     const $ = id => document.getElementById(id);
+    function fillSt(which, ver, val){ const sel = $(which); const list = verSt[ver] || []; sel.innerHTML = '<option value="">選地圖</option>' + list.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join(''); if(val) sel.value = val; }
+    function setPick(which, n){ const v = homeVer[n] || ''; $(which + 'V').value = v; fillSt(which, v, n); }
+    ['wmFrom', 'wmTo'].forEach(w => { fillSt(w, ''); $(w + 'V').onchange = () => fillSt(w, $(w + 'V').value); $(w).onchange = () => { if($('wmFrom').value && $('wmTo').value) go(); }; });
     const el = (t, a, p) => { const e = document.createElementNS(NS, t); for(const k in a) e.setAttribute(k, a[k]); p && p.appendChild(e); return e; };
     const P = n => [D.pos[n][0] * UX, D.pos[n][1] * UY];
 
@@ -214,8 +221,8 @@
     });
     (D.spEdges || []).forEach(([a, b, lab, wp]) => { const pts = [a, ...(wp || []), b]; addE(a, b, { kind: 'sp', w: 1.2, lab, pts }); addE(b, a, { kind: 'sp', w: 1.2, lab, pts: pts.slice().reverse() }); });
     const teleEdges = [];
-    for(const a in D.tele) D.tele[a].forEach(t => t.d.forEach(b => { if(b in D.pos && b !== a) teleEdges.push([a, b, { kind: 'tele', w: isHelper(t.npc) ? 1.2 : 2.5, npc: t.npc, x: t.x, y: t.y }]); }));
-    (D.yizhan || []).forEach(([h, ms]) => ms.forEach(m => { if(!(m in D.pos)) return; const npc = ((D.tele[h] || []).find(t => isHelper(t.npc)) || {}).npc || '驛站伙計'; const npc2 = ((D.tele[m] || []).find(t => isHelper(t.npc)) || {}).npc || '驛站伙計'; teleEdges.push([h, m, { kind: 'tele', w: 1.2, npc }]); teleEdges.push([m, h, { kind: 'tele', w: 1.2, npc: npc2 }]); }));
+    for(const a in D.tele) D.tele[a].forEach(t => t.d.forEach(b => { if(b in D.pos && b !== a) teleEdges.push([a, b, { kind: 'tele', w: 0.9, npc: t.npc, x: t.x, y: t.y }]); }));
+    (D.yizhan || []).forEach(([h, ms]) => ms.forEach(m => { if(!(m in D.pos)) return; const npc = ((D.tele[h] || []).find(t => isHelper(t.npc)) || {}).npc || '驛站伙計'; const npc2 = ((D.tele[m] || []).find(t => isHelper(t.npc)) || {}).npc || '驛站伙計'; teleEdges.push([h, m, { kind: 'tele', w: 0.9, npc }]); teleEdges.push([m, h, { kind: 'tele', w: 0.9, npc: npc2 }]); }));
     const twoWay = new Set(D.twoWay || []);
     function route(from, to, tele){
       const adj = {};
@@ -262,13 +269,13 @@ ${(D.ids[n] || []).length > 1 ? `<p class="mu">包含地圖：${mapLinks(n)}</p>
       ST[n]?.classList.add('sel');
       (TPL[n] || []).forEach(x => x.classList.add('hot'));
       $('wmPx').onclick = () => { panel.style.display = 'none'; clearHot(); };
-      panel.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { $(b.dataset.set === 'from' ? 'wmFrom' : 'wmTo').value = n; if($('wmFrom').value && $('wmTo').value) go(); });
+      panel.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { setPick(b.dataset.set === 'from' ? 'wmFrom' : 'wmTo', n); if($('wmFrom').value && $('wmTo').value) go(); });
     }
     function clearRoute(){ $('wmRt').innerHTML = ''; $('wmRn').innerHTML = ''; $('wmVp').classList.remove('dim'); document.querySelectorAll('#wmBox .on').forEach(x => x.classList.remove('on')); }
     function go(){
-      const from = $('wmFrom').value.trim(), to = $('wmTo').value.trim();
+      const from = $('wmFrom').value, to = $('wmTo').value;
       const panel = $('wmPanel');
-      if(!(from in D.pos) || !(to in D.pos) || from[0] === '@' || to[0] === '@'){ panel.innerHTML = `<button class="x" id="wmPx">×</button><h2>查路線</h2><p>請從清單選擇正確的起點與終點站名。</p>`; panel.style.display = 'block'; $('wmPx').onclick = () => panel.style.display = 'none'; return; }
+      if(!(from in D.pos) || !(to in D.pos) || from[0] === '@' || to[0] === '@'){ panel.innerHTML = `<button class="x" id="wmPx">×</button><h2>查路線</h2><p>請先選版本，再選起點與終點地圖。</p>`; panel.style.display = 'block'; $('wmPx').onclick = () => panel.style.display = 'none'; return; }
       state.from = from; state.to = to; state.useTele = $('wmTele').checked;
       clearRoute(); clearHot();
       if(from === to){ show(from); return; }
@@ -289,15 +296,14 @@ ${(D.ids[n] || []).length > 1 ? `<p class="mu">包含地圖：${mapLinks(n)}</p>
       const nTele = steps.filter(s => s[2].kind === 'tele').length;
       panel.innerHTML = `<button class="x" id="wmPx">×</button><h2>${esc(from)} → ${esc(to)}</h2><div class="mu">推薦路線：經過 ${steps.length} 段${nTele ? `，其中傳送 ${nTele} 次` : ''}</div>
 <ol>${steps.map(([a, b, e]) => `<li><b>${esc(a)}</b> → <b>${esc(b)}</b>：${e.kind === 'tele' ? `找 <b>${esc(e.npc)}</b>${e.x ? ` <span class="co">(${e.x},${e.y})</span>` : ''} 傳送` : e.kind === 'sp' ? `特殊方式（${esc(e.lab)}）：${stepText(a, b)}` : stepText(a, b)}</li>`).join('')}</ol>
-<p class="mu">推薦路線：優先走路和驛站伙計傳送，驛站領隊、道長等遠距傳送次之。傳送可能要花錢或需要條件，請以遊戲內為準。</p>`;
+<p class="mu">推薦路線以最快為主：能傳送就傳送，不計傳送費用。部分傳送需要條件，請以遊戲內為準。</p>`;
       panel.style.display = 'block';
       $('wmPx').onclick = () => { panel.style.display = 'none'; };
       fitTo([...onSet]);
     }
     $('wmGo').onclick = go;
-    ['wmFrom', 'wmTo'].forEach(i => $(i).addEventListener('keydown', e => { if(e.key === 'Enter') go(); }));
-    $('wmSwap').onclick = () => { const a = $('wmFrom').value; $('wmFrom').value = $('wmTo').value; $('wmTo').value = a; if($('wmFrom').value && $('wmTo').value) go(); };
-    $('wmClear').onclick = () => { $('wmFrom').value = ''; $('wmTo').value = ''; clearRoute(); clearHot(); $('wmPanel').style.display = 'none'; fit(); };
+    $('wmSwap').onclick = () => { const a = $('wmFrom').value, b = $('wmTo').value; setPick('wmFrom', b); setPick('wmTo', a); if(a && b) go(); };
+    $('wmClear').onclick = () => { setPick('wmFrom', ''); setPick('wmTo', ''); clearRoute(); clearHot(); $('wmPanel').style.display = 'none'; fit(); };
     $('wmTele').onchange = () => { if($('wmFrom').value && $('wmTo').value) go(); };
     $('wmShowTp').onchange = () => $('wmVp').classList.toggle('notb', !$('wmShowTp').checked);
 
@@ -317,7 +323,7 @@ ${(D.ids[n] || []).length > 1 ? `<p class="mu">包含地圖：${mapLinks(n)}</p>
     const xs = names.map(n => P(n)[0]), ys = names.map(n => P(n)[1]);
     const BB = { x0: Math.min(...xs) - 200, x1: Math.max(...xs) + 260, y0: Math.min(...ys) - 90, y1: Math.max(...ys) + 110 };
     const ap = () => vp.setAttribute('transform', `translate(${vb.x},${vb.y}) scale(${vb.s})`);
-    function size(){ svg.setAttribute('width', box.clientWidth); svg.setAttribute('height', box.clientHeight); }
+    function size(){}
     function fitBox(x0, x1, y0, y1, maxS){ const w = box.clientWidth, h = box.clientHeight, s = Math.min(w / (x1 - x0), h / (y1 - y0), maxS); vb = { s, x: (w - (x1 - x0) * s) / 2 - x0 * s, y: (h - (y1 - y0) * s) / 2 - y0 * s }; ap(); }
     function fit(){ fitBox(BB.x0, BB.x1, BB.y0, BB.y1, 1.4); }
     function fitTo(ns){ const px = ns.map(n => P(n)); fitBox(Math.min(...px.map(p => p[0])) - 220, Math.max(...px.map(p => p[0])) + 220, Math.min(...px.map(p => p[1])) - 160, Math.max(...px.map(p => p[1])) + 160, 1.2); }
@@ -333,7 +339,7 @@ ${(D.ids[n] || []).length > 1 ? `<p class="mu">包含地圖：${mapLinks(n)}</p>
     const C = () => [box.clientWidth / 2, box.clientHeight / 2];
     $('wmZi').onclick = () => zoomAt(1.25, ...C()); $('wmZo').onclick = () => zoomAt(.8, ...C()); $('wmZf').onclick = fit;
 
-    if(state.from && state.to){ $('wmFrom').value = state.from; $('wmTo').value = state.to; go(); }
+    if(state.from && state.to){ setPick('wmFrom', state.from); setPick('wmTo', state.to); go(); }
   }
 
   window.renderWorldMapPage = async function(){
