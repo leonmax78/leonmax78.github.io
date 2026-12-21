@@ -161,6 +161,9 @@ window.SZO_SCRIPT_GROUPS = {
   "page_mall": [
     "js/pages/mall-page.js"
   ],
+  "page_worldmap": [
+    "js/pages/worldmap-page.js"
+  ],
   "features_equipment": [
     "js/features/equipment/display-and-random-sim.js",
     "js/features/equipment/special-equipment-filter.js",

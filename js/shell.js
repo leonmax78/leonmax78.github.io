@@ -60,6 +60,7 @@ try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null')
       <button class="navBtn major" data-view="mapMenu"><i class="navIco" aria-hidden="true">🗺️</i><em class="navTxt"><b>地圖、商店、商城</b><small>怪物分布、NPC、商品</small></em><span>›</span></button>
       <div class="formBox" id="mapForm">
         <div class="subMenuNote">地圖、商店與商城相關功能</div>
+        <button class="navBtn sub" data-view="worldmap">全地圖導覽 <span>›</span></button>
         <button class="navBtn sub" data-view="map">地圖查詢 <span>›</span></button>
         <button class="navBtn sub" data-view="shop">商店販賣資訊 <span>›</span></button>
         <button class="navBtn sub" data-view="mall">神州商城 <span>›</span></button>

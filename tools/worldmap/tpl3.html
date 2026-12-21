@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>神州大地圖</title>
+<meta name="claude:search" content="神州ONLINE 捷運風格大地圖：以京城為中心，祁州線、釣日村線、平西關線、玄州線等路線像捷運一樣畫出各地圖的連接，點車站可看出口座標與可轉乘的地圖。">
+<style>
+:root{--bg:#f7f2e8;--card:#fffdf8;--ink:#2b2b2b;--muted:#7d7466;--line:#ddd3c2}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+#top{position:fixed;inset:0 0 auto 0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+#top h1{font-size:18px;margin:0}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}.lg span{display:flex;align-items:center;gap:6px;cursor:pointer;padding:2px 6px;border-radius:6px}.lg span.on{background:#efe6d6}
+.vh{font-size:13px;color:var(--muted);align-self:center}.vs{width:1px;background:var(--line);align-self:stretch;margin:0 4px}
+.dl{display:flex;align-items:center;gap:5px;font-size:13px}.dl i{width:24px;border-top:3px dashed;display:inline-block}
+.lg i{width:26px;height:7px;border-radius:4px;display:inline-block}
+#wrap{position:fixed;inset:54px 0 0 0;overflow:hidden;cursor:grab;touch-action:none}
+.ln{fill:none;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.st circle{fill:#fff;stroke:#2b2b2b;stroke-width:3}.st.hub circle{stroke-width:4}
+.st{cursor:pointer}
+.st text{font-size:17px;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+.st.hub text{font-size:21px}
+.tr{font-size:12.5px;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.dg{fill:#8a3d12;font-weight:700}
+.sp{stroke:#495057;stroke-width:4;stroke-dasharray:14 9;fill:none}
+.yz{stroke-width:3.5;stroke-dasharray:10 8;fill:none;opacity:.8}.yzt{fill:#b0204f!important;font-weight:700}.notb .yz,.notb .yzt{display:none}
+.tp{stroke:#d6336c;stroke-width:3;stroke-dasharray:12 8;stroke-linecap:butt;fill:none;opacity:.8}
+.tp.hot{stroke-width:4;opacity:1}
+.notb .tbx,.notb .tp,.notb .tpa{display:none}.tpa{fill:#d6336c;opacity:.9}
+.tbx text{font-size:12.5px;fill:#b0204f;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.tbx .h{font-weight:700}
+.bd{fill:#d6336c}.bdt{font-size:10px;fill:#fff;font-weight:700;pointer-events:none}
+#tg,#tl2{font-size:14px;padding:4px 12px;border-radius:999px;border:1px solid #d6336c;background:#fff;color:#b0204f;cursor:pointer}
+#tg.on,#tl2.on{background:#d6336c;color:#fff}
+.dim .ln:not(.on){opacity:.15}.dim .st:not(.on){opacity:.3}.dim .tr{opacity:.2}
+#panel{position:fixed;right:12px;top:66px;z-index:6;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 80px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.12);padding:12px 14px;display:none}
+#panel h2{font-size:17px;margin:0 0 4px}#panel .x{float:right;border:0;background:none;font-size:20px;cursor:pointer;color:var(--muted)}
+#panel li{margin:6px 0;font-size:14.5px;line-height:1.5}.co{color:#b4532a;font-weight:700}.mu{color:var(--muted);font-size:13px}a{color:#b4532a}
+#zoom{position:fixed;right:12px;bottom:12px;z-index:6;display:flex;flex-direction:column;gap:6px}
+#zoom button{width:40px;height:40px;font-size:20px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+</style></head><body>
+<div id="top"><h1>神州大地圖</h1><div class="lg" id="lg"></div><button id="tl2" class="on">傳送虛線（箭頭＝單向）</button><span class="dl"><i style="border-color:#f08c00"></i>中原驛站</span><span class="dl"><i style="border-color:#2b8a3e"></i>修羅驛站</span><span class="dl"><i style="border-color:#1098ad"></i>桃花驛站</span><span class="dl"><i style="border-color:#a0522d"></i>驛站領隊</span><span class="dl"><i style="border-color:#7048e8"></i>千里子道長等</span><span class="dl"><i style="border-color:#d6336c"></i>其他傳送</span><span class="dl"><i style="border-color:#495057"></i>特殊方式</span><span class="mu">點車站看出口座標；車站旁的「往」是從這站還能去的地圖</span></div>
+<div id="wrap"><svg id="svg"><defs><marker id="ar" viewBox="0 0 10 10" refX="13" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs><g id="vp"><g id="tl"></g><g id="ls"></g><g id="tb"></g><g id="trs"></g><g id="ss"></g></g></svg></div>
+<div id="panel"></div>
+<div id="zoom"><button id="zi">＋</button><button id="zo">－</button><button id="zf">⤢</button></div>
+<script>
+{
+const D=/*DATA*/;
+const SITE='https://leonmax78.github.io/#/map/';
+const UX=110,UY=110,NS='http://www.w3.org/2000/svg',$=i=>document.getElementById(i);
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const P=n=>[D.pos[n][0]*UX,D.pos[n][1]*UY];
+// segments shared by several lines get parallel offsets
+const segUse={};D.lines.forEach((L,li)=>L.stops.slice(1).forEach((s,i)=>{const k=[L.stops[i],s].sort().join('|');const u=(segUse[k]=segUse[k]||[]);if(!u.some(j=>D.lines[j].name==L.name))u.push(li)}));
+D.lines.forEach((L,li)=>{let d='';L.stops.forEach((s,i)=>{let [x,y]=P(s);
+  // offset by the segment(s) touching this stop
+  const ks=[];if(i)ks.push([L.stops[i-1],s]);if(i<L.stops.length-1)ks.push([s,L.stops[i+1]]);
+  let ox=0,oy=0;ks.forEach(([a,b])=>{const u=segUse[[a,b].sort().join('|')];if(u.length>1){const [ax,ay]=P(a),[bx,by]=P(b);const len=Math.hypot(bx-ax,by-ay);const ix=u.findIndex(j=>D.lines[j].name==L.name);const off=(ix-(u.length-1)/2)*10;ox+=-(by-ay)/len*off/ks.length;oy+=(bx-ax)/len*off/ks.length}});
+  d+=(i?'L':'M')+(x+ox)+','+(y+oy)});
+  const p=el('path',{class:'ln',d},$('ls'));p.style.stroke=L.color;p.dataset.l=L.name});
+(D.spEdges||[]).forEach(([a,b,lab,wp])=>{const pts=[a,...(wp||[]),b].map(P);const p=el('path',{class:'sp',d:'M'+pts.map(q=>q.join(',')).join('L')},$('ls'));const m=pts[Math.floor(pts.length/2)],m0=pts[Math.floor(pts.length/2)-1];const t=el('text',{class:'tr',x:(m[0]+m0[0])/2,y:(m[1]+m0[1])/2-8,'text-anchor':'middle'},$('trs'));t.textContent='特殊：'+lab;t.style.fill='#495057'});
+const onLine={};D.lines.forEach(L=>L.stops.filter(s=>s[0]!='@').forEach(s=>{const o=(onLine[s]=onLine[s]||[]);if(!o.includes(L.name))o.push(L.name)}));
+const SD={};{const seen=new Set();D.lines.forEach(L=>L.stops.slice(1).forEach((b,i)=>{const a=L.stops[i],k=[a,b].sort().join('|');if(seen.has(k))return;seen.add(k);SD[a]=(SD[a]||0)+1;SD[b]=(SD[b]||0)+1}))}
+const ANCH={n:[0,-20,'middle'],s:[0,32,'middle'],e:[18,6,'start'],w:[-18,6,'end']};
+const ST={};Object.keys(D.pos).filter(n=>n[0]!='@').forEach(n=>{const [x,y]=P(n);if(!onLine[n])onLine[n]=[];const hub=(SD[n]||0)>=3||n=='京城';const g=el('g',{class:'st'+(hub?' hub':''),transform:`translate(${x},${y})`},$('ss'));el('circle',{r:hub?14:9},g);
+ const a=ANCH[D.label[n]||'n'];const t=el('text',{x:a[0]*(hub?1.3:1),y:a[1]*(hub?1.2:1),'text-anchor':a[2]},g);t.textContent=n;g.dataset.l=(onLine[n]||[]).join(' ');g.onclick=e=>{e.stopPropagation();show(n)};ST[n]=g;
+ // transfers
+ if((D.note||{})[n]){const t3=el('text',{class:'tr',x:x,y:y+(D.label[n]=='s'?50:26),'text-anchor':'middle'},$('trs'));t3.textContent=D.note[n];t3.style.fill='#0f4c81';t3.style.fontWeight='700'}
+ const oth=(D.nb[n]||[]).filter(m=>!(m in D.pos));const dg=oth.filter(m=>D.dungeon.includes(m)),fd=oth.filter(m=>!D.dungeon.includes(m));
+ const home=D.grp[n];const fd2=fd.map(m=>{const r=(D.rename||{})[m]||m;return D.grp[m]&&D.grp[m]!=home?`${r}（${D.grp[m]}）`:r});const rows=[];if(fd2.length)rows.push('往 '+fd2.join('、'));
+ if(rows.length){const side=D.label[n]=='s'?[0,(hub?62:54)]:D.label[n]=='n'?[0,-(hub?50:44)-(rows.length-1)*16]:[a[0]*(hub?1.6:1.1),a[1]+(hub?26:20)];
+  const t2=el('text',{class:'tr',x:x+side[0],y:y+side[1],'text-anchor':a[2]},$('trs'));rows.forEach((r,i)=>{const ts=el('tspan',{x:x+side[0],dy:i?16:0},t2);ts.textContent=r;if(r.startsWith('副本'))ts.setAttribute('class','dg')})}});
+{const U=D.lines.filter((L,i,a)=>a.findIndex(x=>x.name==L.name)==i);const V=[...new Set(U.map(L=>L.ver))];// teleports
+var TPL={};{const done=new Set();for(const a in D.tele){D.tele[a].forEach(t=>t.d.forEach(b=>{if(!(b in D.pos)||/驛站伙計$/.test(t.npc))return;const k=[a,b].sort().join('|');if((D.solidPairs||[]).includes(k))return;if(done.has(k))return;done.add(k);const both=(D.twoWay||[]).includes(k)||(D.tele[b]||[]).some(u=>!/驛站伙計$/.test(u.npc)&&u.d.includes(a));const [x1,y1]=P(a),[x2,y2]=P(b);const cc=D.dc[k]||[0,0];const mx=cc[0]*UX,my=cc[1]*UY;const pth=el('path',{class:'tp',d:`M${x1},${y1}Q${mx},${my} ${x2},${y2}`},$('tl'));if(D.dk[k]=='ql'){pth.style.stroke='#7048e8'}if(D.dk[k]=='ld'){pth.style.stroke='#a0522d'}if(!both){pth.setAttribute('marker-end','url(#ar)');const L0=pth.getTotalLength(),m=pth.getPointAtLength(L0/2),m2=pth.getPointAtLength(L0/2+2),ang=Math.atan2(m2.y-m.y,m2.x-m.x)*180/Math.PI;const tri=el('path',{class:'tpa',d:'M-16,-12L16,0L-16,12z',transform:`translate(${m.x},${m.y}) rotate(${ang})`},$('tl'));tri.style.fill=pth.style.stroke||'#d6336c';(TPL[a]=TPL[a]||[]).push(tri)}(TPL[a]=TPL[a]||[]).push(pth);(TPL[b]=TPL[b]||[]).push(pth)}));
+ const [x,y]=P(a);if(!D.tele[a].some(t=>!/驛站伙計$/.test(t.npc)))continue;const g=el('g',{class:'tbx'},$('ss'));el('rect',{class:'bd',x:-27,y:-27,width:15,height:15,rx:3,transform:`translate(${x},${y})`},g);const bt=el('text',{class:'bdt',x:x-19.5,y:y-15.5,'text-anchor':'middle'},g);bt.textContent='傳';
+ const off=[];D.tele[a].forEach(t=>{if(/驛站伙計$/.test(t.npc))return;const o=t.d.filter(b=>!(b in D.pos));if(o.length)off.push([t.npc,o])});
+ if(off.length){const o=(D.tbox||{})[a]||[0,-40];const g2=el('g',{class:'tbx'},$('tb'));let yy=y+o[1]-(off.length-1)*0;const lines=[];off.forEach(([npc,o2])=>{for(let i=0;i<o2.length;i+=5)lines.push([i?'':'h',(i?'　':npc+'→')+o2.slice(i,i+5).join('、')])});
+  const anc=o[0]<0?'end':o[0]>0?'start':'middle';lines.forEach((l,i)=>{const t=el('text',{x:x+o[0],y:y+o[1]-(lines.length-1-i)*15,'text-anchor':anc,class:l[0]},g2);t.textContent=l[1]})}}}
+(D.yizhan||[]).forEach(([h,ms])=>{const [x1,y1]=P(h);ms.forEach(m=>{if(!(m in D.pos))return;const [x2,y2]=P(m);const cc=D.dc[[h,m].sort().join('|')];const yp=el('path',{class:'yz',d:cc?`M${x1},${y1}Q${cc[0]*UX},${cc[1]*UY} ${x2},${y2}`:`M${x1},${y1}L${x2},${y2}`},$('tl'));yp.style.stroke=(D.yzColor||{})[h]||'#d6336c'});const t=el('text',{class:'tr yzt',x:x1,y:y1+(D.label[h]=='s'?-24:44),'text-anchor':'middle'},$('trs'));t.textContent='驛站伙計互聯';t.style.setProperty('fill',(D.yzColor||{})[h]||'#b0204f','important')});
+$('tl2').onclick=()=>{$('tl2').classList.toggle('on');$('vp').classList.toggle('notb',!$('tl2').classList.contains('on'))};
+
+$('lg').innerHTML=U.map(L=>`<span data-l="${L.name}"><i style="background:${L.color}"></i>${L.name}</span>`).join('')}
+let cur=null;document.querySelectorAll('#lg span').forEach(s=>s.onclick=()=>{const l=s.dataset.l;document.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));if(cur==l){cur=null;$('vp').classList.remove('dim');return}cur=l;s.classList.add('on');$('vp').classList.add('dim');document.querySelectorAll('[data-l]').forEach(x=>{if(x.dataset.l.split(' ').includes(l))x.classList.add('on')})});
+function step(a,b){const v=(D.via||{})[a+'>'+b];if(v)return v;const d=(D.detail[a+'>'+b]||[])[0];return d?`走 <span class="co">(${d[3]},${d[4]})</span> 出口${d[5]?' <span class="mu">（有條件）</span>':''}`:'<span class="mu">沒有直接出口資料（可能靠 NPC 傳送）</span>'}
+function show(n){$('panel').innerHTML=`<button class="x" id="px">×</button><h2>${n}</h2><div class="mu">${(onLine[n]||[]).join('、')}</div><ol>${(D.nb[n]||[]).map(m=>`<li>往 <b>${(D.rename||{})[m]||m}</b>：${step(n,m)}</li>`).join('')}</ol>${(D.tele[n]||[]).length?`<p style="margin:10px 0 4px;color:#b0204f;font-weight:700">傳送 NPC</p><ul style="padding-left:20px;margin:0">${D.tele[n].map(t=>`<li><b>${t.npc}</b> <span class="co">(${t.x},${t.y})</span>：${t.d.join('、')}</li>`).join('')}</ul>`:''}<p class="mu">網站地圖頁：${(D.ids[n]||[]).map(i=>`<a href="${SITE}${i}" target="_blank">${D.names[i]}</a>`).join('、')}</p>`;$('panel').style.display='block';document.querySelectorAll('.tp.hot').forEach(x=>x.classList.remove('hot'));(TPL[n]||[]).forEach(x=>x.classList.add('hot'));$('px').onclick=()=>{$('panel').style.display='none';document.querySelectorAll('.tp.hot').forEach(x=>x.classList.remove('hot'))}}
+// pan zoom
+let vb={x:0,y:0,s:1};const xs=Object.keys(D.pos).map(n=>P(n)[0]),ys=Object.keys(D.pos).map(n=>P(n)[1]);const BB={x0:Math.min(...xs)-200,x1:Math.max(...xs)+260,y0:Math.min(...ys)-90,y1:Math.max(...ys)+110};
+const ap=()=>$('vp').setAttribute('transform',`translate(${vb.x},${vb.y}) scale(${vb.s})`);
+function size(){$('svg').setAttribute('width',$('wrap').clientWidth);$('svg').setAttribute('height',$('wrap').clientHeight)}
+function fit(){const w=$('wrap').clientWidth,h=$('wrap').clientHeight,s=Math.min(w/(BB.x1-BB.x0),h/(BB.y1-BB.y0),1.4);vb={s,x:(w-(BB.x1-BB.x0)*s)/2-BB.x0*s,y:(h-(BB.y1-BB.y0)*s)/2-BB.y0*s};ap()}
+function zoomAt(f,cx,cy){const ns=Math.min(4,Math.max(.2,vb.s*f));f=ns/vb.s;vb.x=cx-(cx-vb.x)*f;vb.y=cy-(cy-vb.y)*f;vb.s=ns;ap()}
+addEventListener('resize',()=>{size();fit()});size();fit();
+$('wrap').addEventListener('wheel',e=>{e.preventDefault();const r=$('wrap').getBoundingClientRect();zoomAt(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+const pts=new Map();let last=null,pinch=null;
+$('wrap').addEventListener('pointerdown',e=>{if(e.target.closest('.st'))return;pts.set(e.pointerId,[e.clientX,e.clientY]);$('wrap').setPointerCapture(e.pointerId);if(pts.size==1)last=[e.clientX,e.clientY]});
+$('wrap').addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size==2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),r=$('wrap').getBoundingClientRect();if(pinch)zoomAt(d/pinch,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top);pinch=d;return}if(last){vb.x+=e.clientX-last[0];vb.y+=e.clientY-last[1];last=[e.clientX,e.clientY];ap()}});
+const up=e=>{pts.delete(e.pointerId);pinch=null;last=pts.size==1?[...pts.values()][0]:null};$('wrap').addEventListener('pointerup',up);$('wrap').addEventListener('pointercancel',up);
+const C=()=>[$('wrap').clientWidth/2,$('wrap').clientHeight/2];$('zi').onclick=()=>zoomAt(1.25,...C());$('zo').onclick=()=>zoomAt(.8,...C());$('zf').onclick=fit;
+}
+</script></body></html>

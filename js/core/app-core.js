@@ -115,6 +115,11 @@ async function ensureMallPageLoaded(){
  return await loadScriptGroupOnce('page_mall');
 }
 window.ensureMallPageLoaded = ensureMallPageLoaded;
+async function ensureWorldMapPageLoaded(){
+ if(typeof window.renderWorldMapPage==='function')return true;
+ return await loadScriptGroupOnce('page_worldmap');
+}
+window.ensureWorldMapPageLoaded = ensureWorldMapPageLoaded;
 
 // V934 一頁式圖卡（js/features/share-card.js，第一次按才載入）
 // 圖卡視窗要放進「按下按鈕的那個」<dialog>，記下最後點擊的元素
@@ -319,6 +324,7 @@ function viewLoadingLabel(view){
   collect:'武冠收錄資料',
   shop:'商店販賣資訊',
   mall:'神州商城',
+  worldmap:'全地圖導覽',
   map:'地圖查詢',
   qa:'全站搜尋',
   downloads:'工具下載區',
@@ -374,6 +380,7 @@ function viewLoadingLabel(view){
   collect:'武冠收錄資料',
   shop:'商店販賣資訊',
   mall:'神州商城',
+  worldmap:'全地圖導覽',
   downloads:'工具下載區',
   trade:'玩家交易區',
   soul:'武魂能力試算',
@@ -478,6 +485,7 @@ async function setView(view){
  }
  else if(view==='item'){openItemMenuOnly(); renderItemChoiceMenu(); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
  else if(view==='collect'){showPageLoading(viewLoadingLabel(view)); await ensureCollectPageLoaded(); if(typeof renderCollectBookPage==='function')renderCollectBookPage('menu'); keepNavGroupOpen('collect');}
+ else if(view==='worldmap'){showPageLoading('全地圖導覽'); await ensureWorldMapPageLoaded(); if(typeof renderWorldMapPage==='function')await renderWorldMapPage(); keepNavGroupOpen('worldmap'); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
  else if(view==='mall'){showPageLoading('神州商城'); await ensureMallPageLoaded(); if(typeof renderMallPage==='function')renderMallPage(); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
  else if(view==='shop'){showPageLoading(viewLoadingLabel(view)); await ensureShopPageLoaded(); if(typeof renderShopPage==='function')renderShopPage();}
  else if(view==='map'){showPageLoading(viewLoadingLabel(view),'地圖載入中，請稍候。'); await ensureMapPageLoaded(); if(typeof renderStageMapPage==='function')renderStageMapPage(); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
@@ -592,7 +600,7 @@ function renderItemChoiceMenu(){
  ]});
 }
 // 子功能所屬的選單群組：開啟子功能時保持該群組展開，並標示群組按鈕。
-const SZO_NAV_PARENT={soul:['jiangForm','jiang'],machine:['jiangForm','jiang'],gems:['jiangForm','jiang'],collect:['itemForm','item'],map:['mapForm','mapMenu'],shop:['mapForm','mapMenu'],mall:['mapForm','mapMenu']};
+const SZO_NAV_PARENT={soul:['jiangForm','jiang'],machine:['jiangForm','jiang'],gems:['jiangForm','jiang'],collect:['itemForm','item'],map:['mapForm','mapMenu'],worldmap:['mapForm','mapMenu'],shop:['mapForm','mapMenu'],mall:['mapForm','mapMenu']};
 function keepNavGroupOpen(view){
  const parent=SZO_NAV_PARENT[view];
  if(!parent)return;
@@ -605,6 +613,7 @@ function openMapMenuOnly(){
  document.querySelectorAll('.formBox').forEach(f=>f.classList.remove('active'));
  byId('mapForm')?.classList.add('active');
  renderChoiceMenu('地圖、商店、商城查詢',[
+  {title:'全地圖導覽',desc:'捷運式神州全地圖：點車站看地圖縮圖，選起點終點查推薦路線',attr:'data-view="worldmap"'},
   {title:'地圖查詢',desc:'查看地圖、怪物與 NPC 位置',attr:'data-view="map"'},
   {title:'商店販賣資訊',desc:'查詢 NPC 商店販賣的物品與價格',attr:'data-view="shop"'},
   {title:'神州商城',desc:'照遊戲商城介面查看一般、藥品、功能、錦囊、熱賣區商品與元寶價格',attr:'data-view="mall"'}
@@ -628,7 +637,7 @@ const HOME_TOOLS=[
  ['data-view="map"','地圖查詢'],['data-view="exchange"','兌換、拆解、升階'],['data-jiang="support"','降神模擬'],
  ['data-view="gems"','寶石試算'],['data-view="skill"','技能查詢']
 ];
-const RECENT_LABELS={'data-view="machine"':'角色機體模擬','data-view="events"':'活動與加倍','data-view="quest"':'任務查詢','data-item-open="item"':'道具查詢','data-item-open="reverse"':'掉落反查','data-item-open="compound"':'常用配方合成模擬','data-view="collect"':'武冠收錄資料','data-view="monsterQuery"':'查詢怪物','data-view="beastQuery"':'查詢封獸','data-view="skill"':'技能查詢','data-view="exchange"':'兌換、拆解、升階','data-view="updates"':'每週更新歷程','data-view="map"':'地圖查詢','data-view="shop"':'商店販賣資訊','data-view="mall"':'神州商城','data-view="gems"':'寶石試算','data-view="soul"':'武魂能力試算','data-view="trade"':'玩家交易區','data-view="autodata"':'離線內掛物品編輯','data-view="downloads"':'工具下載','data-jiang="support"':'降神模擬','data-jiang="compare"':'主降神比較','data-jiang="stars"':'降神20星能力總表','data-jiang="starAura"':'星等／靈氣試算','data-jiang="expPill"':'等級／經驗丹試算','data-jiang="training"':'修練進度'};
+const RECENT_LABELS={'data-view="machine"':'角色機體模擬','data-view="events"':'活動與加倍','data-view="quest"':'任務查詢','data-item-open="item"':'道具查詢','data-item-open="reverse"':'掉落反查','data-item-open="compound"':'常用配方合成模擬','data-view="collect"':'武冠收錄資料','data-view="monsterQuery"':'查詢怪物','data-view="beastQuery"':'查詢封獸','data-view="skill"':'技能查詢','data-view="exchange"':'兌換、拆解、升階','data-view="updates"':'每週更新歷程','data-view="worldmap"':'全地圖導覽','data-view="map"':'地圖查詢','data-view="shop"':'商店販賣資訊','data-view="mall"':'神州商城','data-view="gems"':'寶石試算','data-view="soul"':'武魂能力試算','data-view="trade"':'玩家交易區','data-view="autodata"':'離線內掛物品編輯','data-view="downloads"':'工具下載','data-jiang="support"':'降神模擬','data-jiang="compare"':'主降神比較','data-jiang="stars"':'降神20星能力總表','data-jiang="starAura"':'星等／靈氣試算','data-jiang="expPill"':'等級／經驗丹試算','data-jiang="training"':'修練進度'};
 function szoSetRoute(route){try{history.replaceState(history.state,'',location.pathname+location.search+(route?'#/'+route:''));}catch(e){}}
 window.szoSetRoute=szoSetRoute;
 async function szoOpenRoute(){
@@ -643,7 +652,7 @@ async function szoOpenRoute(){
   if(head==='jiang'){setJiang(arg||'support');return;}
   if(head==='items'){await setView('item');if(typeof setItemSub==='function')await setItemSub(arg||'item');return;}
   if(head==='map'){await setView('map');const fm=String(arg).match(/^(\d+)(\/flow)?$/);if(fm&&typeof window.szoOpenStage==='function')window.szoOpenStage(Number(fm[1]),!!fm[2]);return;}
-  if(document.querySelector(`[data-view="${head}"]`)||['gems','soul','exchange','events','updates','skill','quest','map','shop','mall','collect','trade','downloads','autodata','monsterQuery','beastQuery','monster','item','mapMenu'].includes(head))await setView(head);
+  if(document.querySelector(`[data-view="${head}"]`)||['gems','soul','exchange','events','updates','skill','quest','map','worldmap','shop','mall','collect','trade','downloads','autodata','monsterQuery','beastQuery','monster','item','mapMenu'].includes(head))await setView(head);
  }catch(e){}
 }
 function homeRecent(){try{return JSON.parse(localStorage.getItem('szo_recent_tools')||'[]').filter(a=>RECENT_LABELS[a]).slice(0,4);}catch(e){return [];}}
@@ -1795,6 +1804,7 @@ function backLabelFor(view){
  if(view==='reverse')return '返回道具反查';
  if(view==='shop')return '返回商店販賣資訊';
  if(view==='mall')return '返回神州商城';
+ if(view==='worldmap')return '返回全地圖導覽';
  if(view==='downloads')return '返回工具下載區';
  if(view==='jiang')return '返回角色養成試算';
  return '返回首頁';
