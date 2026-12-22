@@ -87,6 +87,7 @@
 .wmBox .dim .st:not(.on){opacity:.28}
 .wmBox .dim .tr,.wmBox .dim .tbx,.wmBox .dim .tp,.wmBox .dim .tpa,.wmBox .dim .yz{opacity:.08}
 .wmBox .vj{cursor:pointer}.wmBox .vj text{fill:#fff;font-size:18px;font-weight:700}.wmBox .vj rect{stroke:#fff;stroke-width:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.wmPage a.wmLoc{color:#b4532a;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}.wmPage a.wmNpc{color:inherit}.wmPage a.wmNpc b{color:#2b2b2b}
 .wmBox .rt{fill:none;stroke:#ffd43b;stroke-width:22;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 .wmBox .rtT{fill:none;stroke:#2b2b2b;stroke-width:4;stroke-dasharray:14 8;stroke-linecap:round}
 .wmBox .rtN circle{fill:#2b2b2b}.wmBox .rtN text{fill:#fff;font-size:13px;font-weight:700}
@@ -281,10 +282,14 @@
     }
 
     // ---- panel
+    const stageOf = n => D.names[(D.ids[n] || [])[0]] || n;
+    const ptLink = (stage, x, y, label) => `<a href="#" class="co wmLoc" data-st="${esc(stage)}" data-q="${esc(label || '')}" data-x="${x}" data-y="${y}" title="在地圖上看這個位置">(${x},${y})</a>`;
+    const npcLink = (n, t) => `<a href="#" class="wmLoc wmNpc" data-st="${esc(stageOf(n))}" data-q="${esc(t.npc)}" title="在地圖上看 NPC 位置"><b>${esc(t.npc)}</b>${t.x ? ` <span class="co">(${t.x},${t.y})</span>` : ''}</a>`;
     function stepText(a, b){
-      const v = (D.via || {})[a + '>' + b]; if(v) return v;
+      const v = (D.via || {})[a + '>' + b];
+      if(v) return v.replace(/<span class="co">\((\d+),(\d+)\)<\/span>/g, (m, x, y) => ptLink(stageOf(a), x, y, '往' + b));
       const d = (D.detail[a + '>' + b] || [])[0];
-      return d ? `走 <span class="co">(${d[3]},${d[4]})</span> 出口${d[5] ? ' <span class="mu">（有條件）</span>' : ''}` : '<span class="mu">沒有直接出口資料（可能靠 NPC 傳送）</span>';
+      return d ? `走 ${ptLink(D.names[d[0]] || stageOf(a), d[3], d[4], '往' + b)} 出口${d[5] ? ' <span class="mu">（有條件）</span>' : ''}` : '<span class="mu">沒有直接出口資料（可能靠 NPC 傳送）</span>';
     }
     function tags(n){ return (onLine[n] || []).map(l => `<span class="tag" style="background:${lineColor[l] || '#888'}">${esc(l)}</span>`).join(''); }
     function mapLinks(n){ return (D.ids[n] || []).map(i => `<a href="#/map/${i}">${esc(D.names[i] || i)}</a>`).join('、'); }
@@ -297,7 +302,7 @@
 ${id ? `<a class="thumb" href="#/map/${id}" title="開啟地圖查詢"><img src="${thumb(id)}" alt="${esc(n)} 地圖縮圖" loading="lazy" onerror="this.parentNode.style.display='none'"></a>` : ''}
 <div class="btns"><button type="button" data-set="from">設為起點</button><button type="button" data-set="to">設為終點</button>${id ? `<a href="#/map/${id}">開啟地圖查詢 ›</a>` : ''}</div>
 ${(D.nb[n] || []).length ? `<ol>${D.nb[n].map(m => `<li>往 <b>${esc((D.rename || {})[m] || m)}</b>：${stepText(n, m)}</li>`).join('')}</ol>` : ''}
-${(D.tele[n] || []).length ? `<p style="margin:10px 0 4px;color:#b0204f;font-weight:700">傳送 NPC</p><ul>${D.tele[n].map(t => `<li><b>${esc(t.npc)}</b> <span class="co">(${t.x},${t.y})</span>：${t.d.map(esc).join('、')}</li>`).join('')}</ul>` : ''}
+${(D.tele[n] || []).length ? `<p style="margin:10px 0 4px;color:#b0204f;font-weight:700">傳送 NPC</p><ul>${D.tele[n].map(t => `<li>${npcLink(n, t)}：${t.d.map(esc).join('、')}</li>`).join('')}</ul>` : ''}
 ${(D.ids[n] || []).length > 1 ? `<p class="mu">包含地圖：${mapLinks(n)}</p>` : ''}`;
       panel.style.display = 'block';
       ST[n]?.classList.add('sel');
@@ -331,11 +336,18 @@ ${(D.ids[n] || []).length > 1 ? `<p class="mu">包含地圖：${mapLinks(n)}</p>
       [from, ...steps.map(s => s[1])].forEach((n, i) => { const [x, y] = P(n); const g = el('g', { class: 'rtN', transform: `translate(${x - 22},${y + 18})` }, $('wmRn')); el('circle', { r: 10 }, g); const t = el('text', { y: 4.5, 'text-anchor': 'middle' }, g); t.textContent = i; });
       const nTele = steps.filter(s => s[2].kind === 'tele').length;
       panel.innerHTML = `<h3>${esc(from)} → ${esc(to)}</h3><div class="mu">推薦路線：經過 ${steps.length} 段${nTele ? `，其中傳送 ${nTele} 次` : ''}</div>
-<ol>${steps.map(([a, b, e]) => `<li><b>${esc(a)}</b> → <b>${esc(b)}</b>：${e.kind === 'tele' ? `找 <b>${esc(e.npc)}</b>${e.x ? ` <span class="co">(${e.x},${e.y})</span>` : ''} 傳送` : e.kind === 'sp' ? `特殊方式（${esc(e.lab)}）：${stepText(a, b)}` : stepText(a, b)}</li>`).join('')}</ol>
+<ol>${steps.map(([a, b, e]) => `<li><b>${esc(a)}</b> → <b>${esc(b)}</b>：${e.kind === 'tele' ? `找 ${npcLink(a, e)} 傳送` : e.kind === 'sp' ? `特殊方式（${esc(e.lab)}）：${stepText(a, b)}` : stepText(a, b)}</li>`).join('')}</ol>
 <p class="mu">推薦路線以最快為主：能傳送就傳送，不計傳送費用。部分傳送需要條件，請以遊戲內為準。</p>`;
       fitTo([...onSet]);
     }
     $('wmGo').onclick = go;
+    reader.querySelector('.wmPage').addEventListener('click', async ev => {
+      const a = ev.target.closest && ev.target.closest('.wmLoc'); if(!a) return;
+      ev.preventDefault(); ev.stopPropagation();
+      if(typeof window.ensureMapPageLoaded === 'function') await window.ensureMapPageLoaded();
+      const pt = a.classList.contains('wmNpc') ? undefined : { x: a.dataset.x, y: a.dataset.y };
+      await window.openMapSearchLocation?.(a.dataset.st, a.dataset.q, undefined, pt);
+    });
     $('wmSwap').onclick = () => { const a = $('wmFrom').value, b = $('wmTo').value; setPick('wmFrom', b); setPick('wmTo', a); if(a && b) go(); };
     $('wmClear').onclick = () => { setPick('wmFrom', ''); setPick('wmTo', ''); clearRoute(); clearHot(); $('wmPanel').style.display = 'none'; setVer(null); $('wmStage').classList.add('wmHide'); state.from = state.to = ''; };
 
@@ -396,9 +408,9 @@ ${(D.ids[n] || []).length > 1 ? `<p class="mu">包含地圖：${mapLinks(n)}</p>
       $('wmSide').innerHTML = `${img !== undefined ? `<h3>遊戲內 ${esc(v)} 地圖</h3><a href="assets/worldmap/w${img}.webp" target="_blank" rel="noopener"><img src="assets/worldmap/w${img}.webp" alt="${esc(v)} 遊戲世界地圖" loading="lazy"></a>` : ''}
 <h3>怎麼到 ${esc(v)}</h3>
 ${walkIn.length ? `<p class="mu">走過去</p><ul>${walkIn.map(([a, b, lab]) => `<li><b>${esc(a)}</b>${esc(verOf(a))} → <b>${esc(b)}</b>：${lab ? `特殊方式（${esc(lab)}）：` : ''}${stepText(a, b)}</li>`).join('')}</ul>` : ''}
-${teleIn.length ? `<p class="mu">傳送過去</p><ul>${teleIn.map(([a, b, t]) => `<li><b>${esc(a)}</b>${esc(verOf(a))} 找 <b>${esc(t.npc)}</b>${t.x ? ` <span class="co">(${t.x},${t.y})</span>` : ''} → <b>${esc(b)}</b></li>`).join('')}</ul>` : ''}
+${teleIn.length ? `<p class="mu">傳送過去</p><ul>${teleIn.map(([a, b, t]) => `<li><b>${esc(a)}</b>${esc(verOf(a))} 找 ${npcLink(a, t)} → <b>${esc(b)}</b></li>`).join('')}</ul>` : ''}
 ${!walkIn.length && !teleIn.length ? '<p class="mu">沒有找到從其他版本進來的路。</p>' : ''}
-${teleInside.length ? `<h3>版本內傳送</h3><ul>${teleInside.map(([a, ds, t]) => `<li><b>${esc(a)}</b> 找 <b>${esc(t.npc)}</b>${t.x ? ` <span class="co">(${t.x},${t.y})</span>` : ''} → ${ds.map(esc).join('、')}</li>`).join('')}</ul>` : ''}
+${teleInside.length ? `<h3>版本內傳送</h3><ul>${teleInside.map(([a, ds, t]) => `<li><b>${esc(a)}</b> 找 ${npcLink(a, t)} → ${ds.map(esc).join('、')}</li>`).join('')}</ul>` : ''}
 <p class="mu">點地圖上的車站可看該地圖縮圖、出口座標與傳送 NPC。</p>`;
       fitTo([...inV]);
     }
