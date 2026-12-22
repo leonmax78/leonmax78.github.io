@@ -2,7 +2,7 @@
 (function(){
   const NS = 'http://www.w3.org/2000/svg';
   const UX = 110, UY = 110;
-  const state = { data: null, from: '', to: '', useTele: true };
+  const state = { data: null, from: '', to: '', ver: '', useTele: true };
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const version = () => encodeURIComponent(document.body?.dataset?.version || 'dev');
   const thumb = id => `assets/test-media/stage-maps-webp/stage${String(id).padStart(3, '0')}.webp`;
@@ -27,7 +27,27 @@
 .wmRoute{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
 .wmPick{display:flex;gap:6px;align-items:center}.wmPick b{font-size:14px;white-space:nowrap}
 .wmRoute select{padding:7px 8px;border-radius:10px;border:1px solid #cdbfa6;font-size:15px;background:#fff;color:#2b2b2b;max-width:12em}
-.wmLegWrap{margin:0 0 8px}.wmLegWrap summary{cursor:pointer;font-size:14px;color:#8a3d12;margin-bottom:4px}
+.wmLegWrap{margin:0 0 8px}
+.wmSec{border:1px solid #e3d8c6;border-radius:14px;padding:10px 14px;margin:0 0 10px;background:rgba(255,255,255,.35)}
+.wmSec h2{font-size:16px;margin:0 0 8px;color:#8a3d12}
+.wmSec .wmRoute{margin:0}
+.wmVers{display:flex;flex-wrap:wrap;gap:6px}
+.wmVers button{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid #cdbfa6;background:#fff;color:#2b2b2b;font-size:14px;cursor:pointer}
+.wmVers button i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.wmVers button.on{border-color:#8a3d12;background:#8a3d12;color:#fff}
+.wmStage{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:12px;align-items:start}
+.wmStage.noSide{grid-template-columns:minmax(0,1fr)}.wmStage.noSide .wmSide{display:none}
+.wmHide{position:absolute!important;left:-99999px;top:0;width:1100px;visibility:hidden}
+.wmBar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 6px}.wmBar b{font-size:17px;flex:1}
+.wmBar label{font-size:14px;display:flex;gap:5px;align-items:center;white-space:nowrap;margin:0}.wmBar label input{margin:0;width:auto}
+.wmBar button{padding:5px 12px;border-radius:999px;border:1px solid #8a3d12;background:#fff;color:#8a3d12;font-size:13.5px;cursor:pointer}
+.wmSide{background:#fffdf8;border:1px solid #ddd3c2;border-radius:14px;padding:12px 14px;color:#2b2b2b;max-height:calc(100vh - 140px);overflow:auto;position:sticky;top:80px}
+.wmSide h3{font-size:16px;margin:12px 0 6px;color:#8a3d12}.wmSide h3:first-child{margin-top:0}
+.wmSide img{width:100%;height:auto;border-radius:10px;border:1px solid #ddd3c2;display:block;cursor:zoom-in}
+.wmSide li{margin:6px 0;font-size:14.5px;line-height:1.55}.wmSide ol,.wmSide ul{padding-left:22px;margin:6px 0}
+.wmSide .co{color:#b4532a;font-weight:700}.wmSide .mu{color:#7d7466;font-size:13px}.wmSide a{color:#b4532a}
+.wmBox .ver .ln:not(.on),.wmBox .ver .st:not(.on),.wmBox .ver .tr:not(.on),.wmBox .ver .tbx,.wmBox .ver .tp:not(.on),.wmBox .ver .tpa,.wmBox .ver .yz:not(.on),.wmBox .ver .yzt,.wmBox .ver .sp:not(.on){display:none}
+@media (max-width:900px){.wmStage{display:block}.wmSide{position:static;max-height:none;margin-top:10px}}.wmLegWrap summary{cursor:pointer;font-size:14px;color:#8a3d12;margin-bottom:4px}
 .wmRoute button{padding:7px 14px;border-radius:999px;border:1px solid #b4532a;background:#fff;color:#8a3d12;font-size:14px;cursor:pointer}
 .wmRoute button.pri{background:#b4532a;color:#fff}
 .wmRoute label{font-size:14px;display:flex;gap:5px;align-items:center;white-space:nowrap;margin:0}
@@ -88,29 +108,29 @@
   function render(D){
     const reader = document.getElementById('reader');
     const names = Object.keys(D.pos).filter(n => n[0] !== '@');
-    const U = D.lines.filter((L, i, a) => a.findIndex(x => x.name === L.name) === i);
+    const U0 = D.lines.filter((L, i, a) => a.findIndex(x => x.name === L.name) === i);
+    const U = [U0[0], ...U0.slice(1).reverse()];
     const homeVer = {}, verSt = {};
     D.lines.forEach(L => L.stops.forEach(s => { if(s[0] === '@' || homeVer[s]) return; homeVer[s] = L.name; (verSt[L.name] = verSt[L.name] || []).push(s); }));
     const verOpts = '<option value="">選版本</option>' + U.map(L => `<option value="${esc(L.name)}">${esc(L.name)}</option>`).join('');
     reader.innerHTML = `<section class="card wmPage">
 <h1>全地圖導覽</h1>
-<p class="wmIntro">像捷運圖一樣看各地圖怎麼接。點車站可看地圖縮圖、出口座標與傳送 NPC；輸入起點和終點會標出路線。</p>
-<div class="wmRoute">
+<p class="wmIntro">兩種查法：① 選起點和終點，標出怎麼走；② 選一個資料片版本，只看那一區的路線，並列出從哪裡可以到。</p>
+<div class="wmSec"><h2>① 起訖站查路線</h2><div class="wmRoute">
  <span class="wmPick"><b>起點</b><select id="wmFromV">${verOpts}</select><select id="wmFrom"></select></span>
  <button type="button" id="wmSwap" title="起終點交換">⇄</button>
  <span class="wmPick"><b>終點</b><select id="wmToV">${verOpts}</select><select id="wmTo"></select></span>
  <button type="button" class="pri" id="wmGo">查路線</button>
  <button type="button" id="wmClear">清除</button>
  <label><input type="checkbox" id="wmTele" ${state.useTele ? 'checked' : ''}>可搭傳送</label>
- <label><input type="checkbox" id="wmShowTp" checked>顯示傳送虛線</label>
-</div>
-<details class="wmLegWrap" id="wmLegWrap"${innerWidth > 640 ? ' open' : ''}><summary>版本顏色（點版本只看那條線）</summary><div class="wmLegend" id="wmLegend">${U.map(L => `<span data-l="${esc(L.name)}"><i style="background:${L.color}"></i>${esc(L.name)}</span>`).join('')}
- <span class="dl"><i style="border-color:#f08c00"></i>驛站伙計</span><span class="dl"><i style="border-color:#a0522d"></i>驛站領隊</span><span class="dl"><i style="border-color:#7048e8"></i>千里子道長等</span><span class="dl"><i style="border-color:#d6336c"></i>其他傳送（箭頭＝單向）</span><span class="dl"><i style="border-color:#495057"></i>特殊方式</span></div></details>
+</div></div>
+<div class="wmSec"><h2>② 依資料片版本看</h2><div class="wmVers" id="wmVers">${U.map(L => `<button type="button" data-v="${esc(L.name)}"><i style="background:${L.color}"></i>${esc(L.name)}</button>`).join('')}</div></div>
+<div class="wmStage wmHide" id="wmStage"><div class="wmMain"><div class="wmBar"><b id="wmTitle"></b><label><input type="checkbox" id="wmShowTp" checked>顯示傳送虛線</label><button type="button" id="wmAll">看全圖</button></div>
 <div class="wmBox" id="wmBox">
  <svg id="wmSvg"><defs><marker id="wmAr" viewBox="0 0 10 10" refX="13" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs><g id="wmVp"><g id="wmRt"></g><g id="wmTl"></g><g id="wmLs"></g><g id="wmTb"></g><g id="wmTrs"></g><g id="wmSs"></g><g id="wmRn"></g></g></svg>
  <div class="wmPanel" id="wmPanel"></div>
  <div class="wmZoom"><button type="button" id="wmZi">＋</button><button type="button" id="wmZo">－</button><button type="button" id="wmZf" title="全圖">⤢</button></div>
-</div>
+</div></div><aside class="wmSide" id="wmSide"></aside></div>
 </section>`;
     const $ = id => document.getElementById(id);
     function fillSt(which, ver, val){ const sel = $(which); const list = verSt[ver] || []; sel.innerHTML = '<option value="">選地圖</option>' + list.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join(''); if(val) sel.value = val; }
@@ -132,13 +152,13 @@
         ks.forEach(([a, b]) => { const u = segUse[[a, b].sort().join('|')]; if(u.length > 1){ const [ax, ay] = P(a), [bx, by] = P(b); const len = Math.hypot(bx - ax, by - ay); const ix = u.findIndex(j => D.lines[j].name === L.name); const off = (ix - (u.length - 1) / 2) * 10; ox += -(by - ay) / len * off / ks.length; oy += (bx - ax) / len * off / ks.length; } });
         d += (i ? 'L' : 'M') + (x + ox) + ',' + (y + oy);
       });
-      const p = el('path', { class: 'ln', d }, $('wmLs')); p.style.stroke = L.color; p.dataset.l = L.name;
+      const p = el('path', { class: 'ln', d }, $('wmLs')); p.style.stroke = L.color; p.dataset.l = L.name; p.dataset.v = L.name;
     });
     (D.spEdges || []).forEach(([a, b, lab, wp]) => {
       const pts = [a, ...(wp || []), b].map(P);
-      el('path', { class: 'sp', d: 'M' + pts.map(q => q.join(',')).join('L') }, $('wmLs'));
+      const spp = el('path', { class: 'sp', d: 'M' + pts.map(q => q.join(',')).join('L') }, $('wmLs')); spp.dataset.a = a; spp.dataset.b = b;
       const m = pts[Math.floor(pts.length / 2)], m0 = pts[Math.floor(pts.length / 2) - 1];
-      const t = el('text', { class: 'tr', x: (m[0] + m0[0]) / 2, y: (m[1] + m0[1]) / 2 - 8, 'text-anchor': 'middle' }, $('wmTrs')); t.textContent = '特殊：' + lab; t.style.fill = '#495057';
+      const t = el('text', { class: 'tr', x: (m[0] + m0[0]) / 2, y: (m[1] + m0[1]) / 2 - 8, 'text-anchor': 'middle' }, $('wmTrs')); t.textContent = '特殊：' + lab; t.style.fill = '#495057'; t.dataset.a = a; t.dataset.b = b;
     });
 
     // ---- stations
@@ -162,13 +182,13 @@
       g.dataset.l = (onLine[n] || []).join(' ');
       g.addEventListener('click', e => { e.stopPropagation(); show(n); });
       ST[n] = g;
-      if((D.note || {})[n]){ const t3 = el('text', { class: 'tr', x, y: y + (D.label[n] === 's' ? 50 : 26), 'text-anchor': 'middle' }, $('wmTrs')); t3.textContent = D.note[n]; t3.style.fill = '#0f4c81'; t3.style.fontWeight = '700'; }
+      if((D.note || {})[n]){ const t3 = el('text', { class: 'tr', x, y: y + (D.label[n] === 's' ? 50 : 26), 'text-anchor': 'middle' }, $('wmTrs')); t3.textContent = D.note[n]; t3.style.fill = '#0f4c81'; t3.style.fontWeight = '700'; t3.dataset.st = n; }
       const oth = (D.nb[n] || []).filter(m => !(m in D.pos));
       const home = D.grp[n];
       const fd = oth.map(m => { const r = (D.rename || {})[m] || m; return D.grp[m] && D.grp[m] !== home ? `${r}（${D.grp[m]}）` : r; });
       if(fd.length){
         const side = D.label[n] === 's' ? [0, hub ? 62 : 54] : D.label[n] === 'n' ? [0, -(hub ? 50 : 44)] : [a[0] * (hub ? 1.6 : 1.1), a[1] + (hub ? 26 : 20)];
-        const t2 = el('text', { class: 'tr', x: x + side[0], y: y + side[1], 'text-anchor': a[2] }, $('wmTrs')); t2.textContent = '往 ' + fd.join('、');
+        const t2 = el('text', { class: 'tr', x: x + side[0], y: y + side[1], 'text-anchor': a[2] }, $('wmTrs')); t2.textContent = '往 ' + fd.join('、'); t2.dataset.st = n;
       }
     });
 
@@ -188,7 +208,7 @@
         const [x1, y1] = P(a), [x2, y2] = P(b); const cc = D.dc[k] || [(D.pos[a][0] + D.pos[b][0]) / 2, (D.pos[a][1] + D.pos[b][1]) / 2];
         const dstr = `M${x1},${y1}Q${cc[0] * UX},${cc[1] * UY} ${x2},${y2}`;
         TPATH[k] = { a, d: dstr };
-        const pth = el('path', { class: 'tp', d: dstr }, $('wmTl'));
+        const pth = el('path', { class: 'tp', d: dstr }, $('wmTl')); pth.dataset.a = a; pth.dataset.b = b;
         if(D.dk[k] === 'ql') pth.style.stroke = '#7048e8';
         if(D.dk[k] === 'ld') pth.style.stroke = '#a0522d';
         if(!both){
@@ -214,7 +234,7 @@
     }
     (D.yizhan || []).forEach(([h, ms]) => {
       const [x1, y1] = P(h);
-      ms.forEach(m => { if(!(m in D.pos)) return; const [x2, y2] = P(m); const k = [h, m].sort().join('|'); const cc = D.dc[k]; const dstr = cc ? `M${x1},${y1}Q${cc[0] * UX},${cc[1] * UY} ${x2},${y2}` : `M${x1},${y1}L${x2},${y2}`; TPATH[k] = TPATH[k] || { a: h, d: dstr }; const yp = el('path', { class: 'yz', d: dstr }, $('wmTl')); yp.style.stroke = (D.yzColor || {})[h] || '#d6336c'; });
+      ms.forEach(m => { if(!(m in D.pos)) return; const [x2, y2] = P(m); const k = [h, m].sort().join('|'); const cc = D.dc[k]; const dstr = cc ? `M${x1},${y1}Q${cc[0] * UX},${cc[1] * UY} ${x2},${y2}` : `M${x1},${y1}L${x2},${y2}`; TPATH[k] = TPATH[k] || { a: h, d: dstr }; const yp = el('path', { class: 'yz', d: dstr }, $('wmTl')); yp.dataset.a = h; yp.dataset.b = m; yp.style.stroke = (D.yzColor || {})[h] || '#d6336c'; });
       const t = el('text', { class: 'tr yzt', x: x1, y: y1 + (D.label[h] === 's' ? -24 : 44), 'text-anchor': 'middle' }, $('wmTrs')); t.textContent = '驛站伙計互聯'; t.style.fill = (D.yzColor || {})[h] || '#b0204f'; t.style.fontWeight = '700';
     });
 
@@ -284,13 +304,15 @@ ${(D.ids[n] || []).length > 1 ? `<p class="mu">包含地圖：${mapLinks(n)}</p>
     function clearRoute(){ $('wmRt').innerHTML = ''; $('wmRn').innerHTML = ''; $('wmVp').classList.remove('dim'); document.querySelectorAll('#wmBox .on').forEach(x => x.classList.remove('on')); }
     function go(){
       const from = $('wmFrom').value, to = $('wmTo').value;
-      const panel = $('wmPanel');
-      if(!(from in D.pos) || !(to in D.pos) || from[0] === '@' || to[0] === '@'){ panel.innerHTML = `<button class="x" id="wmPx">×</button><h2>查路線</h2><p>請先選版本，再選起點與終點地圖。</p>`; panel.style.display = 'block'; $('wmPx').onclick = () => panel.style.display = 'none'; return; }
-      state.from = from; state.to = to; state.useTele = $('wmTele').checked;
+      const panel = $('wmSide');
+      $('wmPanel').style.display = 'none';
+      if(!(from in D.pos) || !(to in D.pos) || from[0] === '@' || to[0] === '@'){ reveal('查路線'); panel.innerHTML = `<h3>查路線</h3><p>請先選版本，再選起點與終點地圖。</p>`; return; }
+      reveal(`${from} → ${to}`); setVer(null);
+      state.from = from; state.to = to; state.useTele = $('wmTele').checked; state.ver = '';
       clearRoute(); clearHot();
       if(from === to){ show(from); return; }
       const steps = route(from, to, state.useTele);
-      if(!steps){ panel.innerHTML = `<button class="x" id="wmPx">×</button><h2>${esc(from)} → ${esc(to)}</h2><p>找不到路線。${state.useTele ? '' : '可以勾選「可搭傳送」再試一次。'}</p>`; panel.style.display = 'block'; $('wmPx').onclick = () => panel.style.display = 'none'; return; }
+      if(!steps){ panel.innerHTML = `<h3>${esc(from)} → ${esc(to)}</h3><p>找不到路線。${state.useTele ? '' : '可以勾選「可搭傳送」再試一次。'}</p>`; return; }
       $('wmVp').classList.add('dim');
       const onSet = new Set([from]);
       steps.forEach(([a, b, e]) => {
@@ -304,16 +326,68 @@ ${(D.ids[n] || []).length > 1 ? `<p class="mu">包含地圖：${mapLinks(n)}</p>
       onSet.forEach(n => ST[n]?.classList.add('on'));
       [from, ...steps.map(s => s[1])].forEach((n, i) => { const [x, y] = P(n); const g = el('g', { class: 'rtN', transform: `translate(${x - 22},${y + 18})` }, $('wmRn')); el('circle', { r: 10 }, g); const t = el('text', { y: 4.5, 'text-anchor': 'middle' }, g); t.textContent = i; });
       const nTele = steps.filter(s => s[2].kind === 'tele').length;
-      panel.innerHTML = `<button class="x" id="wmPx">×</button><h2>${esc(from)} → ${esc(to)}</h2><div class="mu">推薦路線：經過 ${steps.length} 段${nTele ? `，其中傳送 ${nTele} 次` : ''}</div>
+      panel.innerHTML = `<h3>${esc(from)} → ${esc(to)}</h3><div class="mu">推薦路線：經過 ${steps.length} 段${nTele ? `，其中傳送 ${nTele} 次` : ''}</div>
 <ol>${steps.map(([a, b, e]) => `<li><b>${esc(a)}</b> → <b>${esc(b)}</b>：${e.kind === 'tele' ? `找 <b>${esc(e.npc)}</b>${e.x ? ` <span class="co">(${e.x},${e.y})</span>` : ''} 傳送` : e.kind === 'sp' ? `特殊方式（${esc(e.lab)}）：${stepText(a, b)}` : stepText(a, b)}</li>`).join('')}</ol>
 <p class="mu">推薦路線以最快為主：能傳送就傳送，不計傳送費用。部分傳送需要條件，請以遊戲內為準。</p>`;
-      panel.style.display = 'block';
-      $('wmPx').onclick = () => { panel.style.display = 'none'; };
       fitTo([...onSet]);
     }
     $('wmGo').onclick = go;
     $('wmSwap').onclick = () => { const a = $('wmFrom').value, b = $('wmTo').value; setPick('wmFrom', b); setPick('wmTo', a); if(a && b) go(); };
-    $('wmClear').onclick = () => { setPick('wmFrom', ''); setPick('wmTo', ''); clearRoute(); clearHot(); $('wmPanel').style.display = 'none'; fit(); };
+    $('wmClear').onclick = () => { setPick('wmFrom', ''); setPick('wmTo', ''); clearRoute(); clearHot(); $('wmPanel').style.display = 'none'; setVer(null); $('wmStage').classList.add('wmHide'); state.from = state.to = ''; };
+
+    // ---- 顯示地圖區
+    function reveal(title){
+      const st = $('wmStage'); const was = st.classList.contains('wmHide');
+      st.classList.remove('wmHide', 'noSide'); $('wmTitle').textContent = title || '';
+      if(was) st.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    $('wmAll').onclick = () => { clearRoute(); clearHot(); setVer(null); $('wmPanel').style.display = 'none'; reveal('神州全地圖'); $('wmStage').classList.add('noSide'); fit(); };
+
+    // ---- 依版本看
+    const VERIMG = { '中原地圖': 0, '修羅境': 0, '蒼狼劫': 0, '桃花仙境': 1, '東海龍宮': 2, '地火神兵': 3, '西域傳奇': 4, '決戰東瀛': 5, '梵天劫': 6, '無間煉獄': 7, '五派頂峰': 8, '波斯聖域': 9, '十字聖戰': 10, '問頂仙途': 11, '俠者無敵': 12, '勝者為王': 13, '唯我頂天': 14, '天罪': 15, '武俠神域': 16, '赤膽征長疆': 17, '神州20 II': 21, '六宇浮上': 22, '龍川事變': 23, '深淵': 24 };
+    function setVer(v){
+      document.querySelectorAll('#wmVers button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+      const vp = $('wmVp');
+      vp.classList.toggle('ver', !!v);
+      document.querySelectorAll('#wmBox .ver-on').forEach(x => x.classList.remove('on', 'ver-on'));
+      if(!v) return null;
+      const inV = new Set(); D.lines.forEach(L => { if(L.name === v) L.stops.forEach(s => { if(s[0] !== '@') inV.add(s); }); });
+      const mark = x => x.classList.add('on', 'ver-on');
+      document.querySelectorAll('#wmBox .ln').forEach(x => { if(x.dataset.v === v) mark(x); });
+      inV.forEach(n => ST[n] && mark(ST[n]));
+      document.querySelectorAll('#wmBox .tr').forEach(x => { if((x.dataset.st && inV.has(x.dataset.st)) || (x.dataset.a && inV.has(x.dataset.a) && inV.has(x.dataset.b))) mark(x); });
+      document.querySelectorAll('#wmBox .tp,#wmBox .yz,#wmBox .sp').forEach(x => { if(inV.has(x.dataset.a) && inV.has(x.dataset.b)) mark(x); });
+      return inV;
+    }
+    function showVer(v){
+      state.ver = v; state.from = state.to = '';
+      clearRoute(); clearHot(); $('wmPanel').style.display = 'none';
+      reveal(v);
+      const inV = setVer(v);
+      const own = new Set([...inV].filter(n => homeVer[n] === v));
+      // 從其他版本走進來
+      const walkIn = [], seen = new Set();
+      D.lines.forEach(L => { let last = null; L.stops.forEach(s => { if(s[0] === '@') return; if(last){ [[last, s], [s, last]].forEach(([a, b]) => { if(!own.has(a) && own.has(b) && !seen.has(a + '>' + b)){ seen.add(a + '>' + b); walkIn.push([a, b]); } }); } last = s; }); });
+      (D.spEdges || []).forEach(([a, b, lab]) => { [[a, b], [b, a]].forEach(([x, y]) => { if(!own.has(x) && own.has(y)) walkIn.push([x, y, lab]); }); });
+      // 傳送進來
+      const teleIn = [];
+      for(const a in D.tele) if(!own.has(a)) D.tele[a].forEach(t => t.d.forEach(b => { if(own.has(b)) teleIn.push([a, b, t]); }));
+      (D.yizhan || []).forEach(([h, ms]) => ms.forEach(m => { if(!own.has(h) && own.has(m)) teleIn.push([h, m, (D.tele[h] || []).find(t => isHelper(t.npc)) || { npc: '驛站伙計' }]); if(own.has(h) && !own.has(m)) teleIn.push([m, h, (D.tele[m] || []).find(t => isHelper(t.npc)) || { npc: '驛站伙計' }]); }));
+      // 版本內傳送
+      const teleInside = [];
+      own.forEach(a => (D.tele[a] || []).forEach(t => { const ds = t.d.filter(b => own.has(b)); if(ds.length) teleInside.push([a, ds, t]); }));
+      const verOf = n => homeVer[n] ? `（${homeVer[n]}）` : '';
+      const img = VERIMG[v];
+      $('wmSide').innerHTML = `${img !== undefined ? `<h3>遊戲內 ${esc(v)} 地圖</h3><a href="assets/worldmap/w${img}.webp" target="_blank" rel="noopener"><img src="assets/worldmap/w${img}.webp" alt="${esc(v)} 遊戲世界地圖" loading="lazy"></a>` : ''}
+<h3>怎麼到 ${esc(v)}</h3>
+${walkIn.length ? `<p class="mu">走過去</p><ul>${walkIn.map(([a, b, lab]) => `<li><b>${esc(a)}</b>${esc(verOf(a))} → <b>${esc(b)}</b>：${lab ? `特殊方式（${esc(lab)}）：` : ''}${stepText(a, b)}</li>`).join('')}</ul>` : ''}
+${teleIn.length ? `<p class="mu">傳送過去</p><ul>${teleIn.map(([a, b, t]) => `<li><b>${esc(a)}</b>${esc(verOf(a))} 找 <b>${esc(t.npc)}</b>${t.x ? ` <span class="co">(${t.x},${t.y})</span>` : ''} → <b>${esc(b)}</b></li>`).join('')}</ul>` : ''}
+${!walkIn.length && !teleIn.length ? '<p class="mu">沒有找到從其他版本進來的路。</p>' : ''}
+${teleInside.length ? `<h3>版本內傳送</h3><ul>${teleInside.map(([a, ds, t]) => `<li><b>${esc(a)}</b> 找 <b>${esc(t.npc)}</b>${t.x ? ` <span class="co">(${t.x},${t.y})</span>` : ''} → ${ds.map(esc).join('、')}</li>`).join('')}</ul>` : ''}
+<p class="mu">點地圖上的車站可看該地圖縮圖、出口座標與傳送 NPC。</p>`;
+      fitTo([...inV]);
+    }
+    document.querySelectorAll('#wmVers button').forEach(b => b.onclick = () => showVer(b.dataset.v));
     $('wmTele').onchange = () => { if($('wmFrom').value && $('wmTo').value) go(); };
     $('wmShowTp').onchange = () => $('wmVp').classList.toggle('notb', !$('wmShowTp').checked);
 
@@ -336,7 +410,7 @@ ${(D.ids[n] || []).length > 1 ? `<p class="mu">包含地圖：${mapLinks(n)}</p>
     function size(){}
     function fitBox(x0, x1, y0, y1, maxS){ const w = box.clientWidth, h = box.clientHeight, s = Math.min(w / (x1 - x0), h / (y1 - y0), maxS); vb = { s, x: (w - (x1 - x0) * s) / 2 - x0 * s, y: (h - (y1 - y0) * s) / 2 - y0 * s }; ap(); }
     function fit(){ fitBox(BB.x0, BB.x1, BB.y0, BB.y1, 1.4); }
-    function fitTo(ns){ const px = ns.map(n => P(n)); fitBox(Math.min(...px.map(p => p[0])) - 220, Math.max(...px.map(p => p[0])) + 220, Math.min(...px.map(p => p[1])) - 160, Math.max(...px.map(p => p[1])) + 160, 1.2); }
+    function fitTo(ns){ const px = ns.map(n => P(n)); fitBox(Math.min(...px.map(p => p[0])) - 220, Math.max(...px.map(p => p[0])) + 220, Math.min(...px.map(p => p[1])) - 160, Math.max(...px.map(p => p[1])) + 160, 1.2); if(box.clientWidth < 700 && vb.s < .45){ const cx = (Math.min(...px.map(p => p[0])) + Math.max(...px.map(p => p[0]))) / 2, cy = (Math.min(...px.map(p => p[1])) + Math.max(...px.map(p => p[1]))) / 2; vb.s = .45; vb.x = box.clientWidth / 2 - cx * vb.s; vb.y = box.clientHeight / 2 - cy * vb.s; ap(); } }
     function zoomAt(f, cx, cy){ const ns = Math.min(4, Math.max(.12, vb.s * f)); f = ns / vb.s; vb.x = cx - (cx - vb.x) * f; vb.y = cy - (cy - vb.y) * f; vb.s = ns; ap(); }
     size(); fit();
     if(window.ResizeObserver){ const ro = new ResizeObserver(() => { if(!document.body.contains(box)){ ro.disconnect(); return; } size(); }); ro.observe(box); }
@@ -350,6 +424,7 @@ ${(D.ids[n] || []).length > 1 ? `<p class="mu">包含地圖：${mapLinks(n)}</p>
     $('wmZi').onclick = () => zoomAt(1.25, ...C()); $('wmZo').onclick = () => zoomAt(.8, ...C()); $('wmZf').onclick = fit;
 
     if(state.from && state.to){ setPick('wmFrom', state.from); setPick('wmTo', state.to); go(); }
+    else if(state.ver) showVer(state.ver);
   }
 
   window.renderWorldMapPage = async function(){
