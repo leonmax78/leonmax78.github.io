@@ -83,6 +83,7 @@
 .wmBox .dim .ln:not(.on),.wmBox .dim .sp{opacity:.13}
 .wmBox .dim .st:not(.on){opacity:.28}
 .wmBox .dim .tr,.wmBox .dim .tbx,.wmBox .dim .tp,.wmBox .dim .tpa,.wmBox .dim .yz{opacity:.08}
+.wmBox .vj{cursor:pointer}.wmBox .vj text{fill:#fff;font-size:18px;font-weight:700}.wmBox .vj rect{stroke:#fff;stroke-width:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
 .wmBox .rt{fill:none;stroke:#ffd43b;stroke-width:22;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 .wmBox .rtT{fill:none;stroke:#2b2b2b;stroke-width:4;stroke-dasharray:14 8;stroke-linecap:round}
 .wmBox .rtN circle{fill:#2b2b2b}.wmBox .rtN text{fill:#fff;font-size:13px;font-weight:700}
@@ -127,7 +128,7 @@
 <div class="wmSec"><h2>② 依資料片版本看</h2><div class="wmVers" id="wmVers">${U.map(L => `<button type="button" data-v="${esc(L.name)}"><i style="background:${L.color}"></i>${esc(L.name)}</button>`).join('')}</div></div>
 <div class="wmStage wmHide" id="wmStage"><div class="wmMain"><div class="wmBar"><b id="wmTitle"></b><label><input type="checkbox" id="wmShowTp" checked>顯示傳送虛線</label><button type="button" id="wmAll">看全圖</button></div>
 <div class="wmBox" id="wmBox">
- <svg id="wmSvg"><defs><marker id="wmAr" viewBox="0 0 10 10" refX="13" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs><g id="wmVp"><g id="wmRt"></g><g id="wmTl"></g><g id="wmLs"></g><g id="wmTb"></g><g id="wmTrs"></g><g id="wmSs"></g><g id="wmRn"></g></g></svg>
+ <svg id="wmSvg"><defs><marker id="wmAr" viewBox="0 0 10 10" refX="13" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs><g id="wmVp"><g id="wmRt"></g><g id="wmTl"></g><g id="wmLs"></g><g id="wmTb"></g><g id="wmTrs"></g><g id="wmSs"></g><g id="wmRn"></g><g id="wmVj"></g></g></svg>
  <div class="wmPanel" id="wmPanel"></div>
  <div class="wmZoom"><button type="button" id="wmZi">＋</button><button type="button" id="wmZo">－</button><button type="button" id="wmZf" title="全圖">⤢</button></div>
 </div></div><aside class="wmSide" id="wmSide"></aside></div>
@@ -350,6 +351,7 @@ ${(D.ids[n] || []).length > 1 ? `<p class="mu">包含地圖：${mapLinks(n)}</p>
       const vp = $('wmVp');
       vp.classList.toggle('ver', !!v);
       document.querySelectorAll('#wmBox .ver-on').forEach(x => x.classList.remove('on', 'ver-on'));
+      $('wmVj').innerHTML = '';
       if(!v) return null;
       const inV = new Set(); D.lines.forEach(L => { if(L.name === v) L.stops.forEach(s => { if(s[0] !== '@') inV.add(s); }); });
       const mark = x => x.classList.add('on', 'ver-on');
@@ -357,6 +359,16 @@ ${(D.ids[n] || []).length > 1 ? `<p class="mu">包含地圖：${mapLinks(n)}</p>
       inV.forEach(n => ST[n] && mark(ST[n]));
       document.querySelectorAll('#wmBox .tr').forEach(x => { if((x.dataset.st && inV.has(x.dataset.st)) || (x.dataset.a && inV.has(x.dataset.a) && inV.has(x.dataset.b))) mark(x); });
       document.querySelectorAll('#wmBox .tp,#wmBox .yz,#wmBox .sp').forEach(x => { if(inV.has(x.dataset.a) && inV.has(x.dataset.b)) mark(x); });
+      // 別的版本的站：標出版本，點了跳過去
+      inV.forEach(n => {
+        const hv = homeVer[n]; if(!hv || hv === v) return;
+        const [x, y] = P(n); const below = (D.label[n] || 'n') === 's' ? -46 : 40;
+        const g = el('g', { class: 'vj', transform: `translate(${x},${y + below})` }, $('wmVj'));
+        const t = el('text', { 'text-anchor': 'middle', y: 6 }, g); t.textContent = `${hv} ›`;
+        const b = t.getBBox(); const r = el('rect', { x: b.x - 10, y: b.y - 5, width: b.width + 20, height: b.height + 10, rx: 12 }); g.insertBefore(r, t);
+        r.style.fill = lineColor[hv] || '#666';
+        g.addEventListener('click', e => { e.stopPropagation(); showVer(hv); });
+      });
       return inV;
     }
     function showVer(v){
