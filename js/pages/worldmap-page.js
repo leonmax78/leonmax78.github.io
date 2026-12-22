@@ -104,7 +104,7 @@
 .wmPanel .tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:999px;color:#fff;margin-right:4px}
 .wmZoom{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;flex-direction:column;gap:6px}
 .wmZoom button{width:40px;height:40px;font-size:20px;border-radius:10px;border:1px solid #ddd3c2;background:#fffdf8;color:#2b2b2b;cursor:pointer}
-@media (max-width:640px){.wmLegend{font-size:12.5px;gap:2px 4px}.wmLegend i{width:16px}.wmPick{width:100%}.wmPick select{flex:1;min-width:0}.wmBox{height:max(420px,calc(100vh - 260px))}.wmPanel{top:auto;bottom:10px;max-height:55%}}
+@media (max-width:640px){.wmBox{height:min(62vh,560px)}.wmLegend{font-size:12.5px;gap:2px 4px}.wmLegend i{width:16px}.wmPick{width:100%}.wmPick select{flex:1;min-width:0}.wmPanel{top:auto;bottom:10px;max-height:55%}}
 `;
     document.head.appendChild(s);
   }
@@ -422,9 +422,11 @@ ${teleInside.length ? `<h3>版本內傳送</h3><ul>${teleInside.map(([a, ds, t])
     const xs = names.map(n => P(n)[0]), ys = names.map(n => P(n)[1]);
     const BB = { x0: Math.min(...xs) - 200, x1: Math.max(...xs) + 260, y0: Math.min(...ys) - 90, y1: Math.max(...ys) + 110 };
     { const w = BB.x1 - BB.x0, h = BB.y1 - BB.y0, pad = 600; el('image', { class: 'bgmap', href: 'assets/worldmap/bg-shenzhou.webp', x: BB.x0 - pad, y: BB.y0 - pad, width: w + pad * 2, height: h + pad * 2, preserveAspectRatio: 'xMidYMid slice' }, $('wmBg')); }
-    const ap = () => vp.setAttribute('transform', `translate(${vb.x},${vb.y}) scale(${vb.s})`);
+    let curBB = null;
+    const clampVb = () => { if(!curBB) return; const w = box.clientWidth, h = box.clientHeight, m = Math.min(120, w / 3); vb.x = Math.min(w - m - curBB.x0 * vb.s, Math.max(m - curBB.x1 * vb.s, vb.x)); vb.y = Math.min(h - m - curBB.y0 * vb.s, Math.max(m - curBB.y1 * vb.s, vb.y)); };
+    const ap = () => { clampVb(); vp.setAttribute('transform', `translate(${vb.x},${vb.y}) scale(${vb.s})`); };
     function size(){}
-    function fitBox(x0, x1, y0, y1, maxS){ const w = box.clientWidth, h = box.clientHeight, s = Math.min(w / (x1 - x0), h / (y1 - y0), maxS); vb = { s, x: (w - (x1 - x0) * s) / 2 - x0 * s, y: (h - (y1 - y0) * s) / 2 - y0 * s }; ap(); }
+    function fitBox(x0, x1, y0, y1, maxS){ curBB = { x0, x1, y0, y1 }; const w = box.clientWidth, h = box.clientHeight, s = Math.min(w / (x1 - x0), h / (y1 - y0), maxS); vb = { s, x: (w - (x1 - x0) * s) / 2 - x0 * s, y: (h - (y1 - y0) * s) / 2 - y0 * s }; ap(); }
     function fit(){ fitBox(BB.x0, BB.x1, BB.y0, BB.y1, 1.4); }
     function fitTo(ns){ const px = ns.map(n => P(n)); fitBox(Math.min(...px.map(p => p[0])) - 220, Math.max(...px.map(p => p[0])) + 220, Math.min(...px.map(p => p[1])) - 160, Math.max(...px.map(p => p[1])) + 160, 1.2); if(box.clientWidth < 700 && vb.s < .45){ const cx = (Math.min(...px.map(p => p[0])) + Math.max(...px.map(p => p[0]))) / 2, cy = (Math.min(...px.map(p => p[1])) + Math.max(...px.map(p => p[1]))) / 2; vb.s = .45; vb.x = box.clientWidth / 2 - cx * vb.s; vb.y = box.clientHeight / 2 - cy * vb.s; ap(); } }
     function zoomAt(f, cx, cy){ const ns = Math.min(4, Math.max(.12, vb.s * f)); f = ns / vb.s; vb.x = cx - (cx - vb.x) * f; vb.y = cy - (cy - vb.y) * f; vb.s = ns; ap(); }
