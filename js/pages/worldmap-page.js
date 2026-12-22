@@ -22,6 +22,9 @@
     const s = document.createElement('style');
     s.id = 'wmStyle';
     s.textContent = `
+@font-face{font-family:'WMSerif';src:url('assets/worldmap/wm-serif-bold.woff') format('woff');font-weight:700;font-display:swap}
+.wmPage,.wmPage button,.wmPage select,.wmBox svg text{font-family:'WMSerif','Noto Serif TC','Noto Serif CJK TC','Source Han Serif TC','Songti TC','PMingLiU','MingLiU',serif}
+.wmBox .bgmap{opacity:.32;pointer-events:none}
 .wmPage h1{margin:0 0 4px}
 .wmIntro{color:var(--muted,#7d7466);font-size:14px;margin:0 0 10px}
 .wmRoute{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
@@ -128,7 +131,7 @@
 <div class="wmSec"><h2>② 依資料片版本看</h2><div class="wmVers" id="wmVers">${U.map(L => `<button type="button" data-v="${esc(L.name)}"><i style="background:${L.color}"></i>${esc(L.name)}</button>`).join('')}</div></div>
 <div class="wmStage wmHide" id="wmStage"><div class="wmMain"><div class="wmBar"><b id="wmTitle"></b><label><input type="checkbox" id="wmShowTp" checked>顯示傳送虛線</label><button type="button" id="wmAll">看全圖</button></div>
 <div class="wmBox" id="wmBox">
- <svg id="wmSvg"><defs><marker id="wmAr" viewBox="0 0 10 10" refX="13" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs><g id="wmVp"><g id="wmRt"></g><g id="wmTl"></g><g id="wmLs"></g><g id="wmTb"></g><g id="wmTrs"></g><g id="wmSs"></g><g id="wmRn"></g><g id="wmVj"></g></g></svg>
+ <svg id="wmSvg"><defs><marker id="wmAr" viewBox="0 0 10 10" refX="13" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs><g id="wmVp"><g id="wmBg"></g><g id="wmRt"></g><g id="wmTl"></g><g id="wmLs"></g><g id="wmTb"></g><g id="wmTrs"></g><g id="wmSs"></g><g id="wmRn"></g><g id="wmVj"></g></g></svg>
  <div class="wmPanel" id="wmPanel"></div>
  <div class="wmZoom"><button type="button" id="wmZi">＋</button><button type="button" id="wmZo">－</button><button type="button" id="wmZf" title="全圖">⤢</button></div>
 </div></div><aside class="wmSide" id="wmSide"></aside></div>
@@ -418,6 +421,7 @@ ${teleInside.length ? `<h3>版本內傳送</h3><ul>${teleInside.map(([a, ds, t])
     let vb = { x: 0, y: 0, s: 1 };
     const xs = names.map(n => P(n)[0]), ys = names.map(n => P(n)[1]);
     const BB = { x0: Math.min(...xs) - 200, x1: Math.max(...xs) + 260, y0: Math.min(...ys) - 90, y1: Math.max(...ys) + 110 };
+    { const w = BB.x1 - BB.x0, h = BB.y1 - BB.y0, pad = 600; el('image', { class: 'bgmap', href: 'assets/worldmap/bg-shenzhou.webp', x: BB.x0 - pad, y: BB.y0 - pad, width: w + pad * 2, height: h + pad * 2, preserveAspectRatio: 'xMidYMid slice' }, $('wmBg')); }
     const ap = () => vp.setAttribute('transform', `translate(${vb.x},${vb.y}) scale(${vb.s})`);
     function size(){}
     function fitBox(x0, x1, y0, y1, maxS){ const w = box.clientWidth, h = box.clientHeight, s = Math.min(w / (x1 - x0), h / (y1 - y0), maxS); vb = { s, x: (w - (x1 - x0) * s) / 2 - x0 * s, y: (h - (y1 - y0) * s) / 2 - y0 * s }; ap(); }
