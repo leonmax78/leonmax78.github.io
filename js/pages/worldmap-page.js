@@ -46,6 +46,10 @@
 .wmBox .st text{font-size:17px;font-weight:700;fill:#2b2b2b;paint-order:stroke;stroke:#f7f2e8;stroke-width:5px;stroke-linejoin:round}
 .wmBox .st.hub text{font-size:21px}
 .wmBox .st.sel circle{fill:#ffd43b}
+.wmBox .st.city circle{fill:#b3261e;stroke:#fff;stroke-width:4}
+.wmBox .st.city text{font-size:34px;fill:#fff;stroke:none;letter-spacing:1px}
+.wmBox .st.city .cb{fill:#b3261e;stroke:#fff;stroke-width:2.5;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.wmBox .st.city.sel .cb{fill:#e67700}
 .wmBox .tr{font-size:12.5px;fill:#7d7466;paint-order:stroke;stroke:#f7f2e8;stroke-width:4px}
 .wmBox .sp{stroke:#495057;stroke-width:4;stroke-dasharray:14 9;fill:none}
 .wmBox .yz{stroke-width:3.5;stroke-dasharray:10 8;fill:none;opacity:.8}
@@ -145,12 +149,16 @@
     { const seen = new Set(); D.lines.forEach(L => L.stops.slice(1).forEach((b, i) => { const a = L.stops[i], k = [a, b].sort().join('|'); if(seen.has(k)) return; seen.add(k); SD[a] = (SD[a] || 0) + 1; SD[b] = (SD[b] || 0) + 1; })); }
     const ANCH = { n: [0, -20, 'middle'], s: [0, 32, 'middle'], e: [18, 6, 'start'], w: [-18, 6, 'end'] };
     const ST = {};
+    const CITY = new Set(D.city || []), cityLabels = [];
     names.forEach(n => {
       const [x, y] = P(n); const hub = (SD[n] || 0) >= 3 || n === '京城';
       const g = el('g', { class: 'st' + (hub ? ' hub' : ''), transform: `translate(${x},${y})` }, $('wmSs'));
-      el('circle', { r: hub ? 14 : 9 }, g);
+      el('circle', { r: (D.city || []).includes(n) ? 15 : hub ? 14 : 9 }, g);
       const a = ANCH[D.label[n] || 'n'];
-      const t = el('text', { x: a[0] * (hub ? 1.3 : 1), y: a[1] * (hub ? 1.2 : 1), 'text-anchor': a[2] }, g); t.textContent = n;
+      const city = CITY.has(n);
+      if(city) g.classList.add('city');
+      const t = el('text', { x: a[0] * (city ? 1.7 : hub ? 1.3 : 1), y: a[1] * (city ? (a[1] < 0 ? 1.75 : 1.35) : hub ? 1.2 : 1), 'text-anchor': a[2] }, g); t.textContent = n;
+      if(city) cityLabels.push([g, t]);
       g.dataset.l = (onLine[n] || []).join(' ');
       g.addEventListener('click', e => { e.stopPropagation(); show(n); });
       ST[n] = g;
@@ -163,6 +171,8 @@
         const t2 = el('text', { class: 'tr', x: x + side[0], y: y + side[1], 'text-anchor': a[2] }, $('wmTrs')); t2.textContent = '往 ' + fd.join('、');
       }
     });
+
+    cityLabels.forEach(([g, t]) => { const b = t.getBBox(); const r = el('rect', { class: 'cb', x: b.x - 9, y: b.y - 5, width: b.width + 18, height: b.height + 10, rx: 8 }); g.insertBefore(r, t); });
 
     // ---- teleports
     const TPL = {}, TPATH = {};

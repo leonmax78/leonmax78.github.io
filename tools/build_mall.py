@@ -40,6 +40,12 @@ def main():
         if when(r.get('StartTime')):
             row['from'], row['to'] = when(r['StartTime']), when(r.get('EndTime'))
         rows.append(row)
+    cfg = ROOT / 'tools/mall_ended.json'
+    if cfg.exists():
+        for e in json.loads(cfg.read_text('utf-8')).get('ended', []):
+            for row in rows:
+                if row['item'] in e['items'] and not row.get('to'):
+                    row['to'] = e['to']
     rows.sort(key=lambda x: (x['t'], x['s'], x['id']))
     out = ROOT / 'data/mall.json'
     out.write_text(json.dumps({'rows': rows}, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
