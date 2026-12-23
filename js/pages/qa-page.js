@@ -832,7 +832,7 @@
         try{ again = await answerGlobal(fix.term); }finally{ answerGlobal.fixing = false; }
         if(again && !/^<div class="empty">/.test(again)){
           const others = (fix.others || []).length ? `　也可能是：${fix.others.map(n => chip(n, `data-qa-search="${html(n)}"`)).join('')}` : '';
-          return `<div class="qaAlias">${fix.via === 'nick' ? `「${html(whole)}」指的是「${html(fix.term)}」，以下是「${html(fix.term)}」的結果。` : `找不到「${html(whole)}」，以下是同音的「${html(fix.term)}」的結果。`}${others}　<button type="button" class="qaLink" data-qa-search="${html(term)}">還是要查「${html(term)}」</button></div>${again}`;
+          return `<div class="qaAlias">${fix.via === 'nick' ? `「${html(whole)}」指的是「${html(fix.term)}」，以下是「${html(fix.term)}」的結果。` : fix.via === 'pinyin' ? `拼音「${html(whole)}」→「${html(fix.term)}」，以下是「${html(fix.term)}」的結果。` : `找不到「${html(whole)}」，以下是同音的「${html(fix.term)}」的結果。`}${others}　<button type="button" class="qaLink" data-qa-search="${html(term)}">還是要查「${html(term)}」</button></div>${again}`;
         }
       }
     }
@@ -1001,7 +1001,7 @@
           try{ again = await answerGlobal(fix.term); }finally{ answerGlobal.fixing = false; }
           if(again && !/^<div class="empty">/.test(again)){
             const others = (fix.others || []).length ? `　也可能是：${fix.others.map(n => chip(n, `data-qa-search="${html(n)}"`)).join('')}` : '';
-            return `<div class="qaAlias">${fix.via === 'nick' ? `「${html(term)}」指的是「${html(fix.term)}」，以下是「${html(fix.term)}」的結果。` : `找不到「${html(term)}」，以下是同音的「${html(fix.term)}」的結果。`}${others}</div>${again}`;
+            return `<div class="qaAlias">${fix.via === 'nick' ? `「${html(term)}」指的是「${html(fix.term)}」，以下是「${html(fix.term)}」的結果。` : fix.via === 'pinyin' ? `拼音「${html(term)}」→「${html(fix.term)}」，以下是「${html(fix.term)}」的結果。` : `找不到「${html(term)}」，以下是同音的「${html(fix.term)}」的結果。`}${others}</div>${again}`;
           }
         }
       }
