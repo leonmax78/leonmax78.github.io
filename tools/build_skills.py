@@ -29,6 +29,10 @@ LEARN_CLASS = {26: '勇士', 27: '劍俠', 28: '術者', 29: '道人', 30: '僧�
 THIRD = {152: '勇士', 163: '劍俠', 172: '術者', 182: '道人', 192: '僧侶'}
 EQUIP = {'SWORD': '劍', 'BLADE': '刀', 'SPEAR': '槍', 'AXE': '斧', 'HAMMER': '錘', 'ROD': '棍', 'STAFF': '杖',
          'HIDDEN_WEAPON': '暗器', 'SHIELD': '盾', 'WHISK': '拂塵'}
+# 遊戲檔裡玩家實際學不到的教學觸發（站長確認）：
+#   243476：戰神傳人選單沒有連到這個節點（文字寫絕影暗殺術，卻教術者 [天師隕石術]）
+#   181：京城教書先生「重新學會覺醒」對話裡夾的「僧侶交聖杯破片之四學 [佛法無邊]」
+DEAD_TEACH = {243476: None, 181: {26157}}
 TIERS = ['基本', '三轉', '進階', '天照', '覺醒', '密傳', '奧義', '聖傳', '仙傳', '聯動', '通用']
 SECT = {'劍宗': '劍俠', '武宗': '勇士', '術宗': '術者', '道宗': '道人', '禪宗': '僧侶'}
 UNION = {'勇士': 26, '劍俠': 27, '術者': 28, '道人': 29, '僧侶': 30}   # every skill of the class
@@ -264,6 +268,7 @@ def main(game, out):
                 learnt = [int(ps[0]) for c, ps in acts if c == 28 and ps and ps[0].isdigit()]
                 if not learnt: continue
                 took = [(int(ps[0]), int(ps[1]) if len(ps) > 1 else 1) for c, ps in acts if c == 37 and ps and ps[0].isdigit()]
+                if mid_node in DEAD_TEACH and (DEAD_TEACH[mid_node] is None or any(i in DEAD_TEACH[mid_node] for i, _ in took)): continue
                 idx = next(i for i, (cs, acts2) in enumerate(triggers(mid_node)) if (cs, acts2) == (conds, acts))
                 classes, level, rank = set(), None, None
                 for req in requirement_paths(mid_node, idx):

@@ -26,6 +26,7 @@ for path in sorted(glob.glob(os.path.join(ROOT, 'data/npc-talk/n*.json'))):
             if o != name and o not in rows[(name, msg, kind)]: rows[(name, msg, kind)].append(o)
     for mid, m in d.get('msgs', {}).items():
         for t in m.get('tr', []):
+            if mid == '181' and any('聖杯破片之四' in c for c in t.get('c') or []): continue   # 測試殘留，玩家學不到（見 build_skills DEAD_TEACH）
             acts = t.get('a') or []
             gets = [Q.search(a).group(1) for a in acts if a.startswith('獲得') and Q.search(a)]
             target = t.get('j') or int(mid)
