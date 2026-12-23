@@ -978,6 +978,19 @@
     const mapSection = mapMatches.length ? `<div class="qaAnswer" id="qaSecMap"><h2>地圖</h2><div class="qaMapChips">${mapMatches.map(stage => mapChip(stage.stageName, '')).join('')}</div></div>` : '';
     const hasAny = itemMatches.length || monsterMatches.length || mapMatches.length || npcRows.length || getCount || useCount || questRows.length || shopHasResult || skillRows.length || effRows.length;
     if(!hasAny){
+      // V1112 同音字、玩家俗稱：改查正確的名稱
+      if(!answerGlobal.fixing && typeof window.szoFuzzyCorrect === 'function'){
+        const fix = await window.szoFuzzyCorrect(term).catch(() => null);
+        if(fix && norm(fix.term) !== norm(term)){
+          answerGlobal.fixing = true;
+          let again = '';
+          try{ again = await answerGlobal(fix.term); }finally{ answerGlobal.fixing = false; }
+          if(again && !/^<div class="empty">/.test(again)){
+            const others = (fix.others || []).length ? `　也可能是：${fix.others.map(n => chip(n, `data-qa-search="${html(n)}"`)).join('')}` : '';
+            return `<div class="qaAlias">${fix.via === 'nick' ? `「${html(term)}」指的是「${html(fix.term)}」，以下是「${html(fix.term)}」的結果。` : `找不到「${html(term)}」，以下是同音的「${html(fix.term)}」的結果。`}${others}</div>${again}`;
+          }
+        }
+      }
       // 打錯、少打或多打一個字：列出名稱最接近的道具、怪物、NPC、地圖
       const q = norm(term), near = [];
       if(q.length >= 2){
