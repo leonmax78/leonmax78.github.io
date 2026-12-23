@@ -33,6 +33,8 @@ EQUIP = {'SWORD': '劍', 'BLADE': '刀', 'SPEAR': '槍', 'AXE': '斧', 'HAMMER':
 #   243476：戰神傳人選單沒有連到這個節點（文字寫絕影暗殺術，卻教術者 [天師隕石術]）
 #   181：京城教書先生「重新學會覺醒」對話裡夾的「僧侶交聖杯破片之四學 [佛法無邊]」
 DEAD_TEACH = {243476: None, 181: {26157}}
+# 不是玩家技能（婚禮系統的對應用，站長要求不列）
+HIDE_SKILLS = {'求婚技對應', '寄喜帖對應'}
 TIERS = ['基本', '三轉', '進階', '天照', '覺醒', '密傳', '奧義', '聖傳', '仙傳', '聯動', '通用']
 SECT = {'劍宗': '劍俠', '武宗': '勇士', '術宗': '術者', '道宗': '道人', '禪宗': '僧侶'}
 UNION = {'勇士': 26, '劍俠': 27, '術者': 28, '道人': 29, '僧侶': 30}   # every skill of the class
@@ -399,6 +401,8 @@ IP_LABEL = {'侍魂': '真侍魂', '霹靂': '霹靂布袋戲'}
 
 def export_site(rows, stage_maps, npc_name):
     """data/skills.json for the 技能查詢 page."""
+    global QUEST_CLASS
+    QUEST_CLASS = {q['n']: q['cl'] for q in json.loads((ROOT / 'data/quests.json').read_text(encoding='utf-8')).get('quests', []) if q.get('cl')}
     where = collections.defaultdict(list)            # npc id -> [[stage id, stage name, x, y]]
     by_name = collections.defaultdict(list)          # (stage name, npc name) -> same
     for st in stage_maps['stages']:
@@ -421,6 +425,7 @@ def export_site(rows, stage_maps, npc_name):
 
     out = []
     for r in rows:
+        if r['name'] in HIDE_SKILLS: continue
         auto = r['note'].startswith('完成三轉任務')
         awake = r['tier'] == '覺醒'
         # how to learn: one line per way, class shown only where it differs from the skill's classes
@@ -461,6 +466,9 @@ def export_site(rows, stage_maps, npc_name):
         power = []
         if r['phys']: power.append(f"物理威力 {r['phys']}")
         if r['dmg']: power.append(f"傷害 {r['dmg']}")
+        # 任務學的技能：任務本身有職業限制就照任務（馴獸技＝封獸不傳之祕，只有術者能接）
+        qcl = QUEST_CLASS.get(r.get('quest') or '')
+        if qcl: r['classes'] = [c for c in CLS_ORDER if c in qcl]
         sheets = ['聯動'] if r['tier'] == '聯動' else ['通用'] if r['tier'] == '通用' else (
             [r['home']] if r['home'] else list(r['classes']))
         for sh in sheets:
