@@ -470,16 +470,46 @@ try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null')
     const v = encodeURIComponent(document.body?.dataset?.version || 'dev');
     fuzzyData = fetch('data/search_fuzzy.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : null).then(d => {
       if(!d) return null;
-      const sound = new Map(); let id = 0;
-      for(const [syl, chars] of Object.entries(d.py || {})){ const k = id++; for(const ch of chars){ const a = sound.get(ch); if(a) a.push(k); else sound.set(ch, [k]); } }
+      const sound = new Map(), sylId = new Map(); let id = 0;
+      for(const [syl, chars] of Object.entries(d.py || {})){ const k = id++; sylId.set(syl, k); for(const ch of chars){ const a = sound.get(ch); if(a) a.push(k); else sound.set(ch, [k]); } }
       const toS = t => window.SZO_LANGUAGE ? window.SZO_LANGUAGE.toSimple(t) : t;
       // 繁簡兩種寫法都查得到讀音
       for(const ch of [...sound.keys()]){ const s2 = toS(ch); if(s2 !== ch && !sound.has(s2)) sound.set(s2, sound.get(ch)); }
       const vocab = (d.vocab || []).map(n => ({ n, k: norm(n) }));
       const nick = Object.entries(d.nick || {}).map(([a, b]) => [norm(a), b, a]);
-      return { sound, vocab, nick };
+      return { sound, sylId, vocab, nick };
     }).catch(() => null);
     return fuzzyData;
+  }
+  // 拼音切音節：liumai → [liu, mai]；空白或 ' 是使用者自己切的；最多列 12 種切法
+  function pinyinPlans(F, text){
+    const out = [];
+    const chunks = text.split(/[\s'’]+/).filter(Boolean);
+    const segChunk = (str) => {
+      const res = [];
+      const walk = (i, acc) => {
+        if(res.length >= 12) return;
+        if(i === str.length){ res.push(acc.slice()); return; }
+        for(let L = Math.min(6, str.length - i); L >= 1; L--){
+          const syl = str.slice(i, i + L);
+          const ids = [];
+          if(F.sylId.has(syl)) ids.push(F.sylId.get(syl));
+          if(/^[nl]u/.test(syl) && F.sylId.has(syl.replace('u', 'v'))) ids.push(F.sylId.get(syl.replace('u', 'v')));
+          if(!ids.length) continue;
+          acc.push(ids); walk(i + L, acc); acc.pop();
+        }
+      };
+      walk(0, []);
+      return res;
+    };
+    let combos = [[]];
+    for(const ch of chunks){
+      const segs = segChunk(ch); if(!segs.length) return [];
+      const next = [];
+      for(const c of combos) for(const sg of segs){ if(next.length < 12) next.push(c.concat(sg)); }
+      combos = next;
+    }
+    return combos.filter(c => c.length);
   }
   const sameSound = (sound, a, b) => { if(a === b) return true; const x = sound.get(a), y = sound.get(b); return !!(x && y && x.some(v => y.includes(v))); };
   // 回傳 { term: 改查的詞, via: 'nick'|'sound', from: 原本的詞 }，沒有可改的就回 null
@@ -489,22 +519,37 @@ try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null')
     const hit = F.nick.find(([k]) => k === q);
     if(hit) return { term: hit[1], via: 'nick', from: raw };
     if(F.vocab.some(v => v.k.includes(q))) return null;           // 原本就找得到
-    const qs = [...q]; if(!qs.some(c => F.sound.has(c))) return null;
+    // 每一格：{ ch: 原字, ids: 讀音編號 }；漢字用它的讀音，拼音（liumai、liu mai）切成音節
+    let plans = [], isPy = false;
+    if(/^[a-zü\s'’]+$/i.test(String(raw).trim())){
+      const segs = pinyinPlans(F, String(raw).trim().toLowerCase().replace(/ü/g, 'v'));
+      if(segs.some(p => p.length < 2)) return null;                 // 只打一個音（xian）太多可能，不猜
+      plans = segs.sort((a, b) => a.length - b.length).map(p => p.map(ids => ({ ch: '', ids })));
+      if(!plans.length) return null;
+      isPy = true;
+    }else{
+      const qs = [...q]; if(!qs.some(c => F.sound.has(c))) return null;
+      plans = [qs.map(c => ({ ch: c, ids: F.sound.get(c) || [] }))];
+    }
+    const slotOk = (slot, c) => { if(slot.ch && slot.ch === c) return true; const y = F.sound.get(c); return !!(y && slot.ids.some(v => y.includes(v))); };
     const count = new Map();
-    for(const v of F.vocab){
-      const cs = [...v.k];
-      for(let i = 0; i + qs.length <= cs.length; i++){
-        let ok = true;
-        for(let j = 0; j < qs.length && ok; j++) ok = sameSound(F.sound, qs[j], cs[i + j]);
-        if(!ok) continue;
-        const sub = [...v.n.replace(/[\s　]+/g, '')].slice(i, i + qs.length).join('');
-        const c = count.get(sub) || { n: 0, exact: false }; c.n++; if(cs.length === qs.length) c.exact = true; count.set(sub, c);
-        break;
+    for(const qs of plans){
+      if(count.size && qs.length > plans[0].length) break;            // 少音節的切法有結果就不用再試多音節的
+      for(const v of F.vocab){
+        const cs = [...v.k];
+        for(let i = 0; i + qs.length <= cs.length; i++){
+          let ok = true;
+          for(let j = 0; j < qs.length && ok; j++) ok = slotOk(qs[j], cs[i + j]);
+          if(!ok) continue;
+          const sub = [...v.n.replace(/[\s　]+/g, '')].slice(i, i + qs.length).join('');
+          const c = count.get(sub) || { n: 0, exact: false }; c.n++; if(cs.length === qs.length) c.exact = true; count.set(sub, c);
+          break;
+        }
       }
     }
     if(!count.size) return null;
     const best = [...count.entries()].sort((a, b) => (b[1].exact - a[1].exact) || (b[1].n - a[1].n))[0][0];
-    return { term: best, via: 'sound', from: raw, others: [...count.keys()].filter(k => k !== best).slice(0, 4) };
+    return { term: best, via: isPy ? 'pinyin' : 'sound', from: raw, others: [...count.keys()].filter(k => k !== best).slice(0, 4) };
   };
 })();
 
