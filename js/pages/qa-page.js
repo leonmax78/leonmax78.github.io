@@ -822,6 +822,20 @@
     const tlv = trainingLevel(query);
     if(tlv) return answerTraining(tlv);
     const term = searchTerm(query);
+    // V1113 問句字（買、賣、掉…）被拿掉之前，先看整串是不是同音字打錯（六賣→六脈），免得只剩「六」搜出一堆不相關的
+    const whole = String(query || '').trim();
+    if(!answerGlobal.fixing && term !== whole && typeof window.szoFuzzyCorrect === 'function'){
+      const fix = await window.szoFuzzyCorrect(whole).catch(() => null);
+      if(fix && norm(fix.term) !== norm(whole)){
+        answerGlobal.fixing = true;
+        let again = '';
+        try{ again = await answerGlobal(fix.term); }finally{ answerGlobal.fixing = false; }
+        if(again && !/^<div class="empty">/.test(again)){
+          const others = (fix.others || []).length ? `　也可能是：${fix.others.map(n => chip(n, `data-qa-search="${html(n)}"`)).join('')}` : '';
+          return `<div class="qaAlias">${fix.via === 'nick' ? `「${html(whole)}」指的是「${html(fix.term)}」，以下是「${html(fix.term)}」的結果。` : `找不到「${html(whole)}」，以下是同音的「${html(fix.term)}」的結果。`}${others}　<button type="button" class="qaLink" data-qa-search="${html(term)}">還是要查「${html(term)}」</button></div>${again}`;
+        }
+      }
+    }
     const [items, monsters, maps, aliasData, trade] = await Promise.all([json('items'), json('monsters'), json('maps'), json('alias').catch(() => ({})), json('trade').catch(() => ({}))]);
     const itemMatches = findByName(items, itemName, term, 40);
     let monsterMatches = findByName(monsters, monsterName, term, 12);
