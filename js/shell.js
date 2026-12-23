@@ -462,6 +462,53 @@ try{ const t = (JSON.parse(localStorage.getItem('szo_ui_settings_v2') || 'null')
 
 // V680: header search shows grouped suggestions (items / monsters / maps / NPCs) while typing.
 (function(){
+  // V1112 同音字模糊搜尋＋玩家俗稱（data/search_fuzzy.json，找不到時才載入）
+  const norm = v => { v = String(v ?? ''); if(window.SZO_LANGUAGE) v = window.SZO_LANGUAGE.toSimple(v); return v.toLowerCase().replace(/[\s　]+/g, ''); };
+  let fuzzyData = null;
+  function loadFuzzy(){
+    if(fuzzyData) return fuzzyData;
+    const v = encodeURIComponent(document.body?.dataset?.version || 'dev');
+    fuzzyData = fetch('data/search_fuzzy.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : null).then(d => {
+      if(!d) return null;
+      const sound = new Map(); let id = 0;
+      for(const [syl, chars] of Object.entries(d.py || {})){ const k = id++; for(const ch of chars){ const a = sound.get(ch); if(a) a.push(k); else sound.set(ch, [k]); } }
+      const toS = t => window.SZO_LANGUAGE ? window.SZO_LANGUAGE.toSimple(t) : t;
+      // 繁簡兩種寫法都查得到讀音
+      for(const ch of [...sound.keys()]){ const s2 = toS(ch); if(s2 !== ch && !sound.has(s2)) sound.set(s2, sound.get(ch)); }
+      const vocab = (d.vocab || []).map(n => ({ n, k: norm(n) }));
+      const nick = Object.entries(d.nick || {}).map(([a, b]) => [norm(a), b, a]);
+      return { sound, vocab, nick };
+    }).catch(() => null);
+    return fuzzyData;
+  }
+  const sameSound = (sound, a, b) => { if(a === b) return true; const x = sound.get(a), y = sound.get(b); return !!(x && y && x.some(v => y.includes(v))); };
+  // 回傳 { term: 改查的詞, via: 'nick'|'sound', from: 原本的詞 }，沒有可改的就回 null
+  window.szoFuzzyCorrect = async function(raw){
+    const q = norm(raw); if(q.length < 2) return null;
+    const F = await loadFuzzy(); if(!F) return null;
+    const hit = F.nick.find(([k]) => k === q);
+    if(hit) return { term: hit[1], via: 'nick', from: raw };
+    if(F.vocab.some(v => v.k.includes(q))) return null;           // 原本就找得到
+    const qs = [...q]; if(!qs.some(c => F.sound.has(c))) return null;
+    const count = new Map();
+    for(const v of F.vocab){
+      const cs = [...v.k];
+      for(let i = 0; i + qs.length <= cs.length; i++){
+        let ok = true;
+        for(let j = 0; j < qs.length && ok; j++) ok = sameSound(F.sound, qs[j], cs[i + j]);
+        if(!ok) continue;
+        const sub = [...v.n.replace(/[\s　]+/g, '')].slice(i, i + qs.length).join('');
+        const c = count.get(sub) || { n: 0, exact: false }; c.n++; if(cs.length === qs.length) c.exact = true; count.set(sub, c);
+        break;
+      }
+    }
+    if(!count.size) return null;
+    const best = [...count.entries()].sort((a, b) => (b[1].exact - a[1].exact) || (b[1].n - a[1].n))[0][0];
+    return { term: best, via: 'sound', from: raw, others: [...count.keys()].filter(k => k !== best).slice(0, 4) };
+  };
+})();
+
+(function(){
   // V915：站長決定拿掉輸入時的下拉建議，直接按「搜尋」或 Enter 看完整結果（含任務、取得、用途）
   if(true) return;
   const LIMIT = { item: 5, monster: 5, map: 3, npc: 4, quest: 4, skill: 3, effect: 4, talk: 4 };
