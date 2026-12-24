@@ -1,5 +1,5 @@
 {
-  "version": "shop-1217",
+  "version": "shop-1224",
   "description": "All SHOP.INI entries joined with data/items.json values. Percent 100 means 100% of item Value.",
   "shops": [
     {
