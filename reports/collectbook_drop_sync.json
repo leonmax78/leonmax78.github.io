@@ -1,37 +1,345 @@
 [
   {
     "kind": "weapon",
-    "itemId": "30631",
-    "name": "金梁天佐鎮",
-    "before": 1,
+    "itemId": "20510",
+    "name": "玄鐵劍",
+    "before": 44,
+    "after": 44
+  },
+  {
+    "kind": "weapon",
+    "itemId": "20686",
+    "name": "火靈鋼劍",
+    "before": 4,
+    "after": 4
+  },
+  {
+    "kind": "weapon",
+    "itemId": "22110",
+    "name": "樓蘭劍",
+    "before": 13,
+    "after": 13
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24659",
+    "name": "太古絕倫劍",
+    "before": 9,
+    "after": 9
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24622",
+    "name": "星辰劍",
+    "before": 3,
+    "after": 3
+  },
+  {
+    "kind": "weapon",
+    "itemId": "20769",
+    "name": "柳葉刀",
+    "before": 15,
+    "after": 15
+  },
+  {
+    "kind": "weapon",
+    "itemId": "22114",
+    "name": "羅剎刀",
+    "before": 12,
+    "after": 12
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24628",
+    "name": "相元刀",
+    "before": 5,
+    "after": 5
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24660",
+    "name": "太古太法刀",
+    "before": 7,
+    "after": 7
+  },
+  {
+    "kind": "weapon",
+    "itemId": "22129",
+    "name": "九轉金蓮",
+    "before": 15,
+    "after": 15
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24663",
+    "name": "太古金剛環",
+    "before": 6,
+    "after": 6
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24645",
+    "name": "通天盤",
+    "before": 4,
+    "after": 4
+  },
+  {
+    "kind": "weapon",
+    "itemId": "22118",
+    "name": "青羅蛇杖",
+    "before": 11,
+    "after": 11
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24661",
+    "name": "太古聖儀拂塵",
+    "before": 7,
+    "after": 7
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24634",
+    "name": "時光儀",
+    "before": 3,
+    "after": 3
+  },
+  {
+    "kind": "weapon",
+    "itemId": "22123",
+    "name": "黑天禪杖",
+    "before": 8,
+    "after": 8
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24662",
+    "name": "太古天樓禪杖",
+    "before": 7,
+    "after": 7
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24640",
+    "name": "星宮聖杖",
+    "before": 6,
+    "after": 6
+  },
+  {
+    "kind": "weapon",
+    "itemId": "20054",
+    "name": "蛇矛",
+    "before": 15,
+    "after": 15
+  },
+  {
+    "kind": "weapon",
+    "itemId": "20799",
+    "name": "方天畫戟",
+    "before": 16,
+    "after": 16
+  },
+  {
+    "kind": "weapon",
+    "itemId": "20800",
+    "name": "冰牙戰戟",
+    "before": 3,
+    "after": 3
+  },
+  {
+    "kind": "weapon",
+    "itemId": "22135",
+    "name": "驚邪槍",
+    "before": 14,
+    "after": 14
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24664",
+    "name": "太古碎峰鬥仙槍",
+    "before": 7,
+    "after": 7
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24648",
+    "name": "絕震武皇槍",
+    "before": 5,
+    "after": 5
+  },
+  {
+    "kind": "weapon",
+    "itemId": "20787",
+    "name": "雷環鋼棍",
+    "before": 11,
+    "after": 11
+  },
+  {
+    "kind": "weapon",
+    "itemId": "22140",
+    "name": "浪沙棍",
+    "before": 8,
+    "after": 8
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24665",
+    "name": "太古擎天雙龍棍",
+    "before": 7,
+    "after": 7
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24650",
+    "name": "琉璃天君棍",
+    "before": 4,
+    "after": 4
+  },
+  {
+    "kind": "weapon",
+    "itemId": "20813",
+    "name": "墓石釘錘",
+    "before": 3,
+    "after": 3
+  },
+  {
+    "kind": "weapon",
+    "itemId": "22133",
+    "name": "天罡錘",
+    "before": 13,
+    "after": 13
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24652",
+    "name": "創世聖王錘",
+    "before": 4,
+    "after": 4
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24666",
+    "name": "太古天鬼怒瀑斧",
+    "before": 8,
+    "after": 8
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24653",
+    "name": "砂嵐削塵斧",
+    "before": 11,
+    "after": 11
+  },
+  {
+    "kind": "weapon",
+    "itemId": "24654",
+    "name": "羅剎滅斬斧",
+    "before": 11,
+    "after": 11
+  },
+  {
+    "kind": "weapon",
+    "itemId": "20067",
+    "name": "燕尾盾",
+    "before": 2,
     "after": 2
   },
   {
     "kind": "weapon",
-    "itemId": "30632",
-    "name": "水嶷天佐針",
-    "before": 2,
-    "after": 3
+    "itemId": "24667",
+    "name": "太古曼陀羅金盾",
+    "before": 9,
+    "after": 9
   },
   {
     "kind": "weapon",
-    "itemId": "30633",
-    "name": "火熒天佐徽",
-    "before": 2,
-    "after": 3
+    "itemId": "24656",
+    "name": "驍武十字盾",
+    "before": 4,
+    "after": 4
   },
   {
-    "kind": "weapon",
-    "itemId": "30634",
-    "name": "土伏天佐玉",
-    "before": 1,
-    "after": 2
+    "kind": "artifact",
+    "itemId": "24677",
+    "name": "千淵凝冰盒",
+    "before": 11,
+    "after": 11
   },
   {
-    "kind": "weapon",
-    "itemId": "30635",
-    "name": "木篁天佐戒",
-    "before": 2,
-    "after": 3
+    "kind": "artifact",
+    "itemId": "24679",
+    "name": "明祈聖火令",
+    "before": 8,
+    "after": 8
+  },
+  {
+    "kind": "artifact",
+    "itemId": "24678",
+    "name": "奔雷金龍玉",
+    "before": 10,
+    "after": 10
+  },
+  {
+    "kind": "artifact",
+    "itemId": "24674",
+    "name": "如來天掌印",
+    "before": 11,
+    "after": 11
+  },
+  {
+    "kind": "artifact",
+    "itemId": "24675",
+    "name": "天鬼血懺卷",
+    "before": 9,
+    "after": 9
+  },
+  {
+    "kind": "artifact",
+    "itemId": "24676",
+    "name": "山海寶塔",
+    "before": 9,
+    "after": 9
+  },
+  {
+    "kind": "artifact",
+    "itemId": "24671",
+    "name": "萬氣旋脈環",
+    "before": 9,
+    "after": 9
+  },
+  {
+    "kind": "artifact",
+    "itemId": "24672",
+    "name": "騰沼怒龍玉",
+    "before": 9,
+    "after": 9
+  },
+  {
+    "kind": "artifact",
+    "itemId": "24673",
+    "name": "八方鬼火印",
+    "before": 9,
+    "after": 9
+  },
+  {
+    "kind": "artifact",
+    "itemId": "24668",
+    "name": "藍銳天雨晶",
+    "before": 8,
+    "after": 8
+  },
+  {
+    "kind": "artifact",
+    "itemId": "24669",
+    "name": "碧空蒼星石",
+    "before": 13,
+    "after": 13
+  },
+  {
+    "kind": "artifact",
+    "itemId": "24670",
+    "name": "點氣化劍丹",
+    "before": 7,
+    "after": 7
   }
 ]
