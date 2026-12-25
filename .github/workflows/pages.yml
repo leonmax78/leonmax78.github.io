@@ -28,6 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check data cross-references (fails on broken references)
+        run: python3 tools/check_data_refs.py
       - name: Check equipment data against game items (warnings only)
         run: python3 tools/check_compound_vs_items.py
       - name: Install Pillow (portrait PNG -> WebP)

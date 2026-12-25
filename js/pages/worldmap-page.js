@@ -458,11 +458,16 @@ ${teleInside.length ? `<h3>版本內傳送</h3><ul>${teleInside.map(([a, ds, t])
   }
 
   window.renderWorldMapPage = async function(){
+    // V1123：任務頁「怎麼去」帶入起點終點，開頁就查好路線
+    const pend = window.SZO_WM_PENDING; window.SZO_WM_PENDING = null;
+    if(pend && pend.to){ state.from = pend.from || '京城'; state.to = pend.to; state.ver = ''; }
     css();
     const reader = document.getElementById('reader');
     try{
       const D = await load();
       render(D);
+      // 從任務頁「怎麼去」來的：手機上路線結果在表單下方，直接捲過去
+      if(pend && pend.to && innerWidth <= 820) setTimeout(() => { const st = document.getElementById('wmStage'); if(st && !st.classList.contains('wmHide')) window.scrollTo({ top: st.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' }); }, 250);
     }catch(e){
       console.error(e);
       if(reader) reader.innerHTML = '<section class="card"><h1>全地圖導覽</h1><div class="empty">資料載入失敗，請重新整理一次。</div></section>';
