@@ -54,7 +54,7 @@ function loadScriptOnce(src){
   const s=document.createElement('script');
   const version=document.body?.dataset?.version||'dev';
   const join=src.includes('?')?'&':'?';
-  s.src=/^https?:\/\//i.test(src)?src:`${src}${join}v=${encodeURIComponent(version)}`;
+  s.src=typeof window.szoVersioned==='function'?window.szoVersioned(src):/^https?:\/\//i.test(src)?src:`${src}${join}v=${encodeURIComponent(version)}`;
   s.async=false;
   s.onload=()=>{s.dataset.loaded='1';resolve(src);};
   s.onerror=()=>reject(new Error("Failed to load script: "+src));
@@ -496,7 +496,7 @@ async function setView(view){
  else if(view==='events'){showPageLoading('活動與加倍'); await ensureEventsPageLoaded(); await renderEventsPage(); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
  else if(view==='qa'){showPageLoading(viewLoadingLabel(view)); await ensureQaPageLoaded(); if(typeof renderQaPage==='function')renderQaPage(); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
  else if(view==='downloads'){showPageLoading(viewLoadingLabel(view)); await ensureDownloadsPageLoaded(); if(typeof renderDownloadsPage==='function')renderDownloadsPage(); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
- else if(view==='gems'){showPageLoading('寶石試算'); await loadScriptGroupOnce('page_gems'); await ensureItemDataLoaded(); renderGemPage(); szoAddSectionNav('gems'); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
+ else if(view==='gems'){showPageLoading('寶石試算'); await loadScriptGroupOnce('page_gems'); await szoLoadSearchIcons(); renderGemPage(); szoAddSectionNav('gems'); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
  else if(view==='soul'){
   currentView='soul';
   document.querySelectorAll('.navBtn[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='soul'));
@@ -996,6 +996,13 @@ function loadOptionalMainData(){
  return optionalMainDataLoadPromise;
 }
 
+// 道具／怪物縮圖表（ID → Icon／Pic），寶石試算用，不必載入整份道具資料
+let searchIconsLoad=null;
+function szoLoadSearchIcons(){
+ if(window.SZO_SEARCH_ICONS)return Promise.resolve(window.SZO_SEARCH_ICONS);
+ if(!searchIconsLoad)searchIconsLoad=fetch('data/search_icons.json?v='+encodeURIComponent(document.body?.dataset?.version||'dev'),{cache:'force-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(d=>(window.SZO_SEARCH_ICONS=d));
+ return searchIconsLoad;
+}
 async function ensureItemDataLoaded(){
  return await ensureItemDataLoadedOld();
 }

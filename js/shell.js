@@ -1,3 +1,36 @@
+// V1118：每個檔案自己的版本號（js/file-versions.js，發布時依內容雜湊產生）。
+// 程式各處抓資料時仍寫 ?v=整站版本號，這裡在送出前換成該檔的雜湊；
+// 這樣發布新版時，沒變的檔案網址不變，手機裡存好的那份可以繼續用，不必整包重抓。
+(function(){
+  var FV = window.SZO_FILE_V || {};
+  var hasTable = false; for(var k in FV){ hasTable = true; break; }
+  var basePath = new URL('.', location.href).pathname;
+  function key(u){
+    if(u.origin !== location.origin || u.pathname.indexOf(basePath) !== 0) return '';
+    return decodeURIComponent(u.pathname.slice(basePath.length));
+  }
+  function siteVersion(){ return (document.body && document.body.dataset.version) || 'dev'; }
+  window.szoFileVersion = function(path){
+    try{ return FV[key(new URL(path, location.href))] || siteVersion(); }catch(e){ return siteVersion(); }
+  };
+  // 給 <script src> 用：相對網址加上 ?v=該檔版本
+  window.szoVersioned = function(src){
+    if(/^https?:\/\//i.test(src)) return src;
+    return src + (src.indexOf('?') >= 0 ? '&' : '?') + 'v=' + encodeURIComponent(window.szoFileVersion(src));
+  };
+  if(!hasTable || typeof window.fetch !== 'function') return;
+  var nativeFetch = window.fetch;
+  window.fetch = function(input, init){
+    if(typeof input === 'string' && input.indexOf('v=') >= 0){
+      try{
+        var u = new URL(input, location.href), k = key(u);
+        if(k && FV[k] && u.searchParams.has('v')){ u.searchParams.set('v', FV[k]); input = u.origin === location.origin ? u.pathname + u.search + u.hash : u.href; }
+      }catch(e){}
+    }
+    return nativeFetch.call(this, input, init);
+  };
+})();
+
 // V1010：怪物／NPC／道具／技能等頭像改用 webp（發布時由 PNG 轉成，畫質不變、檔案約小一半）。
 // 若某張沒有 webp（例如本機預覽或新加的圖還沒轉），自動改抓原本的 png；
 // 在擷取階段攔下錯誤，避免圖片元素自己的 onerror 先把圖移除。

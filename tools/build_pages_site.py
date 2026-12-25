@@ -137,13 +137,63 @@ def build(out, published):
     n, png_bytes, webp_bytes = write_webp(out)
     if n:
         print(f'webp: {n} images, PNG {png_bytes / 1e6:,.1f} MB -> WebP {webp_bytes / 1e6:,.1f} MB')
+    write_search_icons(out)
+    write_file_versions(out)
     return out
+
+
+# 搜尋建議的縮圖表（道具 Icon／怪物 Pic）以前只在 build_data.py 產生，每週匯入不會更新，新道具就沒圖；
+# 改成每次發布都從當下的 items.json／monsters.json 重算。
+def write_search_icons(out):
+    from build_data import search_icons
+    items = json.loads((ROOT / 'data/items.json').read_text(encoding='utf-8'))
+    monsters = json.loads((ROOT / 'data/monsters.json').read_text(encoding='utf-8'))
+    dest = out / 'data/search_icons.json'
+    if dest.exists():
+        dest.unlink()  # 硬連結，先拆掉
+    dest.write_text(json.dumps(search_icons(items, monsters), ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+
+
+# 每個檔案用自己的內容雜湊當 ?v= 版本號（js/file-versions.js）。
+# 以前所有 JS／資料都帶整站版本號，每發布一次，回訪的人就要把全部重新下載一遍；
+# 改成各檔各自的雜湊後，只有真的有變的檔案才會重抓。沒列在表裡的（NPC 對話等小檔）照舊用整站版本號。
+FILE_VERSION_DIRS = ('data', 'js', 'css', 'sim')
+FILE_VERSION_SKIP = ('data/npc-talk/',)
+
+
+def write_file_versions(out):
+    import hashlib
+    table = {}
+    for top in FILE_VERSION_DIRS:
+        for f in sorted((out / top).rglob('*')):
+            rel = f.relative_to(out).as_posix()
+            if not f.is_file() or f.suffix not in ('.js', '.json', '.css') or rel.startswith(FILE_VERSION_SKIP):
+                continue
+            if rel == 'js/file-versions.js':
+                continue
+            table[rel] = hashlib.sha1(f.read_bytes()).hexdigest()[:10]
+    dest = out / 'js/file-versions.js'
+    if dest.exists():
+        dest.unlink()  # 發布資料夾裡是硬連結，先拆掉，免得改到 repo 裡的檔案
+    body = 'window.SZO_FILE_V=' + json.dumps(table, separators=(',', ':')) + ';\n'
+    dest.write_text(body, encoding='utf-8')
+    table['js/file-versions.js'] = hashlib.sha1(body.encode('utf-8')).hexdigest()[:10]
+    # index.html 裡手寫的 ?v=（shell.js、main.css…）也換成內容雜湊，改了檔案就一定會重抓
+    index = out / 'index.html'
+    html = index.read_text(encoding='utf-8')
+    def swap(m):
+        rel = m.group(2)
+        return f'{m.group(1)}="{rel}?v={table[rel]}"' if rel in table else m.group(0)
+    html2 = re.sub(r'\b(src|href)="([^"?#]+)\?v=[^"]*"', swap, html)
+    index.unlink()
+    index.write_text(html2, encoding='utf-8')
+    print(f'file versions: {len(table)} files')
 
 
 def check(out, keep_always):
     out = Path(out)
     problems = []
-    for rel in ['index.html', '.nojekyll', 'js/shell.js', 'js/script-manifest.js', 'js/script-loader.js']:
+    for rel in ['index.html', '.nojekyll', 'js/shell.js', 'js/script-manifest.js', 'js/script-loader.js', 'js/file-versions.js']:
         if not (out / rel).exists():
             problems.append(f'missing {rel}')
     manifest = (ROOT / 'js/script-manifest.js').read_text(encoding='utf-8')

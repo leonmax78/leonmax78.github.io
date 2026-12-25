@@ -1,3 +1,10 @@
+// V1118：寶石圖示只需要每顆寶石的 Icon，改查小的縮圖表（data/search_icons.json），不必載入整份 5MB 道具資料
+function gemIconItem(g){
+ const id=String(g.ID);
+ if(typeof items!=='undefined'&&Array.isArray(items)&&items.length){const it=items.find(i=>String(i.ID)===id);if(it)return it;}
+ const icon=(window.SZO_SEARCH_ICONS&&window.SZO_SEARCH_ICONS.items||{})[id];
+ return icon?{ID:id,Icon:icon,Type:'GEM'}:null;
+}
 (function(){
  const shapes=['','圓弧','三角','四方','五稜','六緯'];
  const stats={Base_HP:'生命',Base_MP:'精力',Base_Con:'體魄',Base_Str:'力量',Base_Int:'智慧',Base_Dex:'敏捷',Extra_Def:'防禦',Magic_Att:'術攻',Magic_Def:'術防'};
@@ -212,7 +219,7 @@
    content.querySelectorAll('[data-brush-color]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.brushColor===brush.color));
    for(const s of data.slots){const cell=content.querySelector(`[data-cell="${s.ID}"]`),locked=Number(s.NeedLv)>state.level,g=data.gems[state.picks[s.ID]];
     cell.disabled=locked;cell.classList.toggle('locked',locked);
-    const c=g?colorOf(g.ID):'',item=g&&typeof items!=='undefined'?items.find(i=>String(i.ID)===String(g.ID)):null;
+    const c=g?colorOf(g.ID):'',item=g?gemIconItem(g):null;
     cell.style.setProperty('--tint',c?TINT[c]:'transparent');cell.classList.toggle('filled',!!g);
     cell.title=`第 ${s.ID} 格 · ${Number(s.NeedLv).toLocaleString()} 等`+(g?` · ${name(g.ID)}（${detail(g)}）`:'');
     cell.style.backgroundImage=`url(assets/test-media/ui/gem/Gem_Slot_${s.Shape}_${locked?'Lock':'Open'}.png)`;
