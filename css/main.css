@@ -6490,3 +6490,24 @@ html:not([data-szo-tone~="light"]) .evWeek.exp .evKind{color:#7ee0b5}html:not([d
 html[data-szo-tone~="light"] .questFlowLinks{background:#fdf0f0;border-color:#e08b8b}
 html[data-szo-tone~="light"] .questFlowHead{color:#9f1d1d}
 html[data-szo-tone~="light"] .questFlowLink{color:#fff!important;background:#b91c1c;border:0}
+
+/* V1120：手機（觸控螢幕）上放大可點範圍。
+   句子裡的 NPC／道具／怪物／地點名稱與兌換道具，看起來不變，只把可點的範圍往外擴大，長輩比較不會點錯。 */
+@media (pointer:coarse){
+  .exItem,
+  .questNpc,.questItemLink,.questMonLink,.questMapLink,.questCoord,
+  .questBody button.questNpc,.questBody button.questItemLink,.questBody button.questMonLink,.questBody button.questMapLink,.questBody button.questCoord,
+  .questMats .questMatHint button.questMonLink,.questMats .questMatHint button.questMapLink{position:relative!important}
+  .exItem::after,
+  .questNpc::after,.questItemLink::after,.questMonLink::after,.questMapLink::after,.questCoord::after,
+  .questMats .questMatHint button.questMonLink::after,.questMats .questMatHint button.questMapLink::after{content:'';position:absolute;left:-4px;right:-4px;top:-8px;bottom:-8px}
+  .mapMarkerChoice{min-height:36px;align-items:center}
+  .exItem{padding:4px 0}
+}
+
+/* V1120 手機首頁：封面再縮一點（整幅等比例縮小，不裁切，落款完整），讓「練功推薦」與「常用功能」第一排一打開就看得到 */
+@media(max-width:820px){
+  html body .homeBlank::before{height:max(230px,calc(100vh - 400px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));height:max(230px,calc(100svh - 400px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))}
+  /* 背後放大模糊的封面（::after）是固定高度，封面縮短後會延伸到面板底下；面板要疊在它上面 */
+  html body .homeBlank>.homePanel{position:relative;z-index:2;left:auto;right:auto;top:auto;bottom:auto;transform:none}
+}
