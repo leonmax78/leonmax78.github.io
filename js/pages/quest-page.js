@@ -310,7 +310,9 @@
     const data = await loadQuests();
     // 「任務ID@步驟」：全站搜尋點進來時標出那一步
     const [qid, stepRaw] = String(id).split('@');
-    const q = data.byId.get(Number(qid));
+    let q = data.byId.get(Number(qid));
+    // V1120：分享連結可以直接寫任務名稱（#/quest/乾坤震，武論眾神）
+    if(!q && !/^\d+$/.test(qid)){ const nm = String(qid).trim(); for(const x of data.byId.values()){ if(x.n === nm){ q = x; break; } } }
     if(!q) throw Error('找不到這個任務');
     let body = questBodyHTML(q, data);
     const step = stepRaw === undefined ? -1 : Number(stepRaw);

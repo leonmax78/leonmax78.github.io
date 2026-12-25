@@ -69,13 +69,15 @@
   if(kind==='monster'&&/^\d+:\d+$/.test(String(id)))kind='npc';
   openedAboveMap=!!window.SZO_MAP_FLOAT?.isOpen();
   if(dialog.open&&window.SZO_MAP_FLOAT?.isOpen()){dialog.close();dialog.showModal();}
-  if(!dialog.open){origin=document.activeElement;trail=[];if(push){dropStalePreview();capture();history.pushState({...history.state,szoPreview:{kind,id,highlightItemId}},'',location.href);}dialog.showModal();document.body.classList.add('detailPreviewOpen');}
+  if(!dialog.open){origin=document.activeElement;trail=[];if(push){dropStalePreview();capture();history.pushState({...history.state,szoPreview:{kind,id,highlightItemId}},'',location.href);}dialog.showModal();document.body.classList.add('detailPreviewOpen');/* V1121：開視窗時不要自動選中右上角按鈕（會出現選取框），改讓內容區取得焦點，方向鍵可直接捲動 */const pb=dialog.querySelector('.detailPreviewBody');if(pb){pb.tabIndex=-1;pb.focus({preventScroll:true});}}
   trail.push({kind,id,highlightItemId});dialog.querySelector('[data-preview-back]').hidden=trail.length<2;
   const body=dialog.querySelector('.detailPreviewBody'),actions=dialog.querySelector('footer');body.innerHTML='<p role="status">資料載入中…</p>';actions.replaceChildren();body.scrollTop=0;
   try{
    let html,monsterName='';
    if(kind==='item'){
     await ensureItemPageLoaded();if(!await ensureItemDataLoaded())throw Error('道具資料載入失敗');await ensureItemOptionalData('');
+    // V1120：分享連結可以直接寫名稱（#/item/天鐵），找不到編號時改用名稱找
+    if(!itemIndex[String(id)]&&!/^\d+$/.test(String(id))){const nm=String(id).trim(),hit=items.find(x=>nameOf(x)===nm)||items.find(x=>(window.SZO_LANGUAGE?.toSimple?.(nameOf(x))||'')===(window.SZO_LANGUAGE?.toSimple?.(nm)||nm));if(hit)id=String(hit.ID);}
     const item=itemIndex[String(id)];if(!item)throw Error('找不到這個道具');html=itemDetailBodyHTML(item)+`<section class="itemSources" data-item-sources="${esc(id)}"><h2>取得方式</h2><p class="muted" role="status">整理取得方式中…</p></section>`;
    }else if(kind==='beast'){
     await ensureMonsterPageLoaded();if(!await ensureMonsterDataLoaded())throw Error('封獸資料載入失敗');await ensureMonsterOptionalData('');
@@ -112,6 +114,7 @@
    }else{
     await ensureMonsterPageLoaded();if(!await ensureMonsterDataLoaded())throw Error('怪物資料載入失敗');await ensureMonsterOptionalData('');await ensureItemDataLoaded();
     let m=monsters.find(row=>String(row.ID)===String(id));
+    if(!m&&!/^\d+$/.test(String(id))){const nm=String(id).trim();m=monsters.find(row=>nameOf(row)===nm)||monsters.find(row=>(window.SZO_LANGUAGE?.toSimple?.(nameOf(row))||'')===(window.SZO_LANGUAGE?.toSimple?.(nm)||nm));if(m)id=String(m.ID);}
     if(!m){await ensureMonsterDataLoaded();if(typeof syncMonsterDataForPage==='function')syncMonsterDataForPage();m=(window.monsters||monsters).find(row=>String(row.ID)===String(id));}
     if(!m)throw Error('找不到這個怪物');
     monsterName=nameOf(m);
@@ -125,15 +128,15 @@
    if(kind==='monster'&&highlightItemId)for(const drop of body.querySelectorAll('.detailPreviewDrops [data-item]')){
     if(drop.dataset.item===String(highlightItemId)){drop.classList.add('searchedDrop');drop.title='本次查詢道具';}
    }
-   actions.innerHTML=`<button type="button" data-preview-full="${kind}" data-id="${esc(id)}">前往完整${kind==='item'?'道具':kind==='reverse'?'來源':'怪物'}頁</button>${kind==='item'?`<button type="button" data-rev="${esc(id)}">查詢取得來源</button>`:kind==='monster'?`<button type="button" data-preview-map="${esc(id)}" data-map-name="${esc(monsterName)}">查看地圖位置</button>`:''}`;
+   actions.innerHTML=`<button type="button" data-preview-full="${kind}" data-id="${esc(id)}">完整${kind==='item'?'道具':kind==='reverse'?'來源':'怪物'}頁</button>${kind==='item'?`<button type="button" data-rev="${esc(id)}">取得來源</button>`:kind==='monster'?`<button type="button" data-preview-map="${esc(id)}" data-map-name="${esc(monsterName)}">地圖位置</button>`:''}`;
    if(kind==='npcshop'){const [sid,nid]=String(id).split(':');actions.innerHTML=`<button type="button" data-preview-open="npc" data-id="${esc(id)}">NPC 對話</button><button type="button" data-preview-npcshop-full="${esc(sid)}:${esc(nid)}">前往商店頁</button>`;}
    else if(kind==='npc'){actions.innerHTML=((await window.npcPreviewHasShop(id))?`<button type="button" data-preview-open="npcshop" data-id="${esc(id)}">看商店</button>`:'')+(String(id).startsWith(':')?'':`<button type="button" data-preview-npc-map="${esc(id)}">地圖位置</button>`);}
-   else if(kind==='quest')actions.innerHTML='<button type="button" data-preview-quest-page>前往任務查詢頁</button>';
+   else if(kind==='quest')actions.innerHTML='<button type="button" data-preview-quest-page>任務查詢頁</button>';
    else if(['collect','shops','beast','monster-drops','magic','status'].includes(kind))actions.replaceChildren();
    // V936 圖卡：視窗也能直接做（怪物、怪物掉落、有內容物的寶箱／錦囊）
    const cardKind=kind==='monster'||kind==='monster-drops'?'monster':kind==='beast'?'beast':kind==='item'&&window.SZO_ITEM_CONTENTS?.[String(id)]?'box':'';
    // V937 這隻怪物也是封獸的話，直接開封獸資料（封獸區比較完整）
-   if(kind==='monster'&&Array.isArray(window.SZO_BEASTS))window.SZO_BEASTS.forEach((row,idx)=>{if(String(row.monsterId||'')!==String(id))return;const b=document.createElement('button');b.type='button';b.textContent=`封獸資料・${row.stars}星甕`;b.onclick=()=>open('beast',String(idx));actions.appendChild(b);});
+   if(kind==='monster'&&Array.isArray(window.SZO_BEASTS))window.SZO_BEASTS.forEach((row,idx)=>{if(String(row.monsterId||'')!==String(id))return;const b=document.createElement('button');b.type='button';b.textContent=`封獸・${row.stars}星甕`;b.title='封獸資料';b.onclick=()=>open('beast',String(idx));actions.appendChild(b);});
    // V986 收藏／最近查看（道具、怪物；只存在這個瀏覽器）
    if(kind==='item'||kind==='monster'){
     const name=(body.querySelector('.itemIdentity h1, h1')?.textContent||'').trim();
