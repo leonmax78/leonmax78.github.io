@@ -6547,3 +6547,20 @@ body[data-density="compact"] #reader>.questPage{padding:12px;border-radius:18px}
 @media(max-width:820px){.skillRow>summary{grid-template-columns:40px minmax(0,1fr) auto}}
 /* 桌機：內容區左右留白，卡片不要貼著左邊選單和右邊視窗（Windows 上會貼著捲軸）；首頁是滿版封面，不加 */
 @media(min-width:821px){html body:not(.isHomeView) .content{padding:14px 18px 80px!important}}
+
+/* V1123 首頁「本週更新」一行 */
+.homeUpdate{all:unset;box-sizing:border-box;min-width:0;max-width:100%;display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;padding:8px 10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));background:color-mix(in srgb,var(--panel) 85%,var(--accent) 6%);cursor:pointer;font-size:13.5px;line-height:1.35}
+.homeUpdate:hover{border-color:var(--accent)}
+.homeUpdate:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.homeUpdate .homeRowTitle{flex:0 0 auto;min-width:0;margin:0}
+.homeUpdate b{flex:0 0 auto;white-space:nowrap}
+.homeUpdate .huText{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.homeUpdate .huMore{flex:0 0 auto;font-size:18px;color:var(--accent)}
+@media(max-width:820px){.homeUpdate .homeRowTitle{flex-basis:auto}}
+
+/* V1123 任務步驟「怎麼去」 */
+.questRouteRow{margin-top:4px}
+.questRoute{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:3px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));background:color-mix(in srgb,var(--panel) 85%,var(--accent) 6%);color:var(--accent);font-size:13px;font-weight:700;cursor:pointer;line-height:1.2}
+.questRoute:hover{border-color:var(--accent)}
+.questRoute:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.questGiver .questRoute{margin-left:6px}

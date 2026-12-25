@@ -693,7 +693,26 @@ function renderHome(){
   f.querySelector('button').addEventListener('click',e=>{e.preventDefault();go();});
  }
  fitHomePanel();
+ homeUpdateRow();
  window.scrollTo(0,0);  // V837: 回首頁一律從最上面開始（手機版首頁可以往下捲）
+}
+// V1123：首頁「本週更新」——最新一週改版紀錄的第一條重點，點了到每週更新歷程
+let homeUpdateData=null;
+function homeUpdateRow(){
+ const panel=document.querySelector('.homeBlank .homePanel');if(!panel)return;
+ const v=encodeURIComponent(document.body?.dataset?.version||'dev');
+ if(!homeUpdateData)homeUpdateData=fetch('data/updates/index.json?v='+v,{cache:'force-cache'}).then(r=>r.ok?r.json():[]).then(list=>{
+   const wk=Array.isArray(list)&&list[0];if(!wk)return null;
+   return fetch('data/updates/'+wk.d+'.json?v='+v,{cache:'force-cache'}).then(r=>r.ok?r.json():null).then(w=>w&&({d:wk.d,v:wk.v,note:(w.notes||[]).find(n=>typeof n==='string')||''}));
+ }).catch(()=>null);
+ homeUpdateData.then(u=>{
+  if(!u||!u.note||!document.body.classList.contains('isHomeView'))return;
+  const p=document.querySelector('.homeBlank .homePanel');if(!p||p.querySelector('.homeUpdate'))return;
+  const [,m,d]=u.d.split('-');const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const first=u.note.split(/(?<=。)/)[0];
+  p.insertAdjacentHTML('beforeend',`<button type="button" class="homeUpdate" data-view="updates" title="${e(u.note)}"><span class="homeRowTitle">本週更新</span><b>${Number(m)}/${Number(d)}${u.v?` · ${e(u.v)}`:''}</b><span class="huText">${e(first)}</span><span class="huMore" aria-hidden="true">›</span></button>`);
+  fitHomePanel();
+ });
 }
 // V837: 重新整理時不要還原上次捲到的位置，搜尋列才不會被捲走
 try{if('scrollRestoration' in history)history.scrollRestoration='manual';}catch(e){}

@@ -19,14 +19,27 @@
       const hints = fetch('data/quest_item_hints.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       // V1029：任務道具掉落機率（地圖事件的隨機條件，tools/build_quest_drop_rates.py）
       const drops = fetch('data/quest_drop_rates.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+      // V1123：全地圖導覽的車站對照（遊戲地圖編號 → 車站名），給步驟旁的「怎麼去」用
+      const wmNames = fetch('data/worldmap.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).then(w => w.names || {}).catch(() => ({}));
       dataPromise = fetch('data/quests.json?v=' + v, { cache: 'force-cache' }).then(r => { if(!r.ok) throw Error('任務資料載入失敗'); return r.json(); })
         // V1040：每月迷你活動改放「活動與加倍」頁，任務查詢不再列
-        .then(async d => { d.quests = d.quests.filter(q => q.c !== '迷你任務'); d.cats = (d.cats || []).filter(c => c !== '迷你任務'); if(d.groups) delete d.groups['迷你任務']; d.byId = new Map(d.quests.map(q => [q.i, q])); d.starts = await starts; d.hints = await hints; d.drops = await drops; const sj = await simple; d.simple = sj.s || sj; d.simpleMo = sj.mo || {}; d.simpleAll = sj.all || {}; return d; })
+        .then(async d => { d.quests = d.quests.filter(q => q.c !== '迷你任務'); d.cats = (d.cats || []).filter(c => c !== '迷你任務'); if(d.groups) delete d.groups['迷你任務']; d.byId = new Map(d.quests.map(q => [q.i, q])); d.wmNames = await wmNames; d.starts = await starts; d.hints = await hints; d.drops = await drops; const sj = await simple; d.simple = sj.s || sj; d.simpleMo = sj.mo || {}; d.simpleAll = sj.all || {}; return d; })
         .catch(e => { dataPromise = null; throw e; });
     }
     return dataPromise;
   }
   window.loadQuestData = loadQuests;
+  // 「怎麼去」：開全地圖導覽，從京城查到目的地（預覽視窗開著的話先關掉）
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-quest-route]');
+    if(!b) return;
+    e.preventDefault(); e.stopPropagation();
+    window.SZO_WM_PENDING = { from: '京城', to: b.dataset.questRoute };
+    document.querySelectorAll('dialog[open]').forEach(d => { try{ d.close(); }catch(err){} });
+    // 留一筆歷史紀錄：手機按「上一頁」回到任務查詢，不會直接離開網站
+    try{ history.pushState(history.state, '', location.pathname + location.search + '#/worldmap'); }catch(err){}
+    if(typeof setView === 'function') setView('worldmap');
+  }, true);
 
   const plain = s => String(s || '').replace(LINK, (_, st, id, x, y, name) => name);
 
@@ -181,6 +194,16 @@
 
   // V845: 接任務的 NPC 與位置——任務敘述的第一個 NPC 連結；沒有就用 NPC 對話找到的接任務者
   // （data/quest_starts.json，tools/build_quest_starts.py）；再沒有就用敘述裡指定的地點。
+  // V1123：「怎麼去」按鈕——這個地點對得到全地圖導覽的車站，就從京城查路線過去
+  function routeBtn(st, data){
+    const to = data.wmNames && data.wmNames[String(st)];
+    if(!to || to === '京城') return '';
+    return `<button type="button" class="questRoute" data-quest-route="${esc(to)}" title="在全地圖導覽查從京城到「${esc(to)}」的路線">🧭 怎麼去${esc(to)}</button>`;
+  }
+  function stepStage(text){
+    const m = String(text || '').match(/⟦(\d+),/);
+    return m ? m[1] : '';
+  }
   function questGiver(q, data){
     const d = String(q.d || '');
     let m = d.match(/⟦(\d+),([1-9]\d*),(\d+),(\d+),([^⟧]+)⟧/);
@@ -199,7 +222,7 @@
       ? `<button type="button" class="questNpc" title="點擊看對話與地圖位置" data-quest-npc="${esc(g.st)}:${esc(g.id)}">${esc(g.name)}</button>`
       : `<b class="questPlace">${esc(g.name)}</b>`;
     const map = sn ? `<button type="button" class="questMapLink questGiverMap" title="在地圖上標出位置" data-quest-map="${esc(sn)}" data-quest-map-name="${esc(g.name)}" data-quest-map-npc="${esc(g.id)}"${g.id ? '' : ` data-quest-map-x="${esc(g.x)}" data-quest-map-y="${esc(g.y)}"`}>${esc(sn)}</button>` : '';
-    return `<div class="questGiver"><span>接任務</span>${who}${map}<b class="questSpotXY">(${esc(g.x)}, ${esc(g.y)})</b></div>`;
+    return `<div class="questGiver"><span>接任務</span>${who}${map}<b class="questSpotXY">(${esc(g.x)}, ${esc(g.y)})</b>${routeBtn(g.st, data)}</div>`;
   }
 
   // V963 任務道具取得提示（data/quest_item_hints.json）：對話交代的怪物，同一張地圖的併成一顆按鈕，點了在地圖上標出
@@ -280,7 +303,7 @@
       ${questGiverHTML(q, data)}
       ${questChainHTML(q, data)}
       ${q.d ? `<p class="questStart"><span>開始</span>${richText(q.d, data, q)}</p>` : ''}
-      ${q.s.length ? `<ol class="questSteps">${q.s.map((s, i) => { const sim = data.simple && data.simple[q.i] && data.simple[q.i][i]; const tg = (q.tg || []).find(t => t[0] === i); const pts = (q.pt || []).filter(t => t[0] === i); const hintRows = stepHintsHTML(q, i, data) + flowLinksHTML(s); const stepHtml = sim ? simpleStepHTML(sim, s, data, q, i) : richText(s, data, q); return `<li>${hintRows && stepHtml.includes('<details class="questOrig">') ? stepHtml.replace('<details class="questOrig">', hintRows + '<details class="questOrig">') : stepHtml + hintRows}${pts.length ? `<div class="questSpots"><span>地點</span>${pts.map(([, st, x, y, msg]) => `<div class="questSpot"><button type="button" class="questCoord" title="在地圖上標出位置" data-quest-map="${esc(data.stages[st] || '')}" data-quest-map-name="觸發點" data-quest-map-npc="" data-quest-map-x="${esc(x)}" data-quest-map-y="${esc(y)}">${esc(data.stages[st] || '')}</button><b class="questSpotXY">(${esc(x)}, ${esc(y)})</b>${msg ? `<small>「${esc(msg)}」</small>` : ''}</div>`).join('')}</div>` : ''}${tg ? `<div class="questTargets"><span>對象</span>${tg[1].map(([st, id, nm]) => `<button type="button" class="questNpc" title="${esc(`${data.stages[st] || ''}・點擊看對話與地圖位置`)}" data-quest-npc="${esc(st)}:${esc(id)}">${esc(nm)}</button>`).join('<i>、</i>')}</div>` : ''}</li>`; }).join('')}</ol>` : ''}
+      ${q.s.length ? `<ol class="questSteps">${(() => { let prevTo = data.wmNames && data.wmNames[String((questGiver(q, data) || {}).st)] || ''; return q.s.map((s, i) => { const stTo = data.wmNames && data.wmNames[stepStage(s)] || ''; const route = stTo && stTo !== prevTo ? routeBtn(stepStage(s), data) : ''; if(stTo) prevTo = stTo; const sim = data.simple && data.simple[q.i] && data.simple[q.i][i]; const tg = (q.tg || []).find(t => t[0] === i); const pts = (q.pt || []).filter(t => t[0] === i); const hintRows = stepHintsHTML(q, i, data) + flowLinksHTML(s); const stepHtml = sim ? simpleStepHTML(sim, s, data, q, i) : richText(s, data, q); return `<li>${hintRows && stepHtml.includes('<details class="questOrig">') ? stepHtml.replace('<details class="questOrig">', hintRows + '<details class="questOrig">') : stepHtml + hintRows}${pts.length ? `<div class="questSpots"><span>地點</span>${pts.map(([, st, x, y, msg]) => `<div class="questSpot"><button type="button" class="questCoord" title="在地圖上標出位置" data-quest-map="${esc(data.stages[st] || '')}" data-quest-map-name="觸發點" data-quest-map-npc="" data-quest-map-x="${esc(x)}" data-quest-map-y="${esc(y)}">${esc(data.stages[st] || '')}</button><b class="questSpotXY">(${esc(x)}, ${esc(y)})</b>${msg ? `<small>「${esc(msg)}」</small>` : ''}</div>`).join('')}</div>` : ''}${tg ? `<div class="questTargets"><span>對象</span>${tg[1].map(([st, id, nm]) => `<button type="button" class="questNpc" title="${esc(`${data.stages[st] || ''}・點擊看對話與地圖位置`)}" data-quest-npc="${esc(st)}:${esc(id)}">${esc(nm)}</button>`).join('<i>、</i>')}</div>` : ''}${route ? `<div class="questRouteRow">${route}</div>` : ''}</li>`; }).join(''); })()}</ol>` : ''}
       ${!inOverview && (q.ho || []).length ? `<div class="questMeta"><b>繳交道具與數量</b><ul class="questHandins">${q.ho.map(([id, n, qty, who]) => `<li>${id ? `<button type="button" class="questItemLink" data-quest-item="${esc(id)}">${esc(n)}</button>` : esc(n)} <span>${esc(qty).replace(/（(月服|免服)）/g, '<em class="questSrv" data-srv="$1">$1</em>')}</span>${who ? ` <small>${esc(who)}</small>` : ''}</li>`).join('')}</ul></div>` : ''}
       ${!inOverview && items ? `<div class="questMeta"><b>任務道具</b><div class="questItems">${items}</div></div>` : ''}
       ${!inOverview ? dropRatesHTML(q, data) : ''}
