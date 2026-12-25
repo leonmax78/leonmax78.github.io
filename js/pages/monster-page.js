@@ -323,10 +323,10 @@ function renderMonsterPage(){
         <div class="kv"><div class="k">${beastMode?'封獸名稱':'怪物名稱 / ID / 位置 / 種族 / 子分類'}</div><div class="v"><input id="monsterQMain" placeholder="${beastMode?'例如：影咒獸．垣鹿':'例如：黃帝、問頂仙龍、蜘蛛精'}" value="${esc(q)}" oninput="searchMonstersMain()"></div></div>
         ${beastMode?'':`
         <div class="kv monsterMapFilter"><div id="monsterMapLevels" class="mapTaxonomyLevels">${monsterMapControlsHTML()}</div><label>地圖／樓層<select id="monsterMapMain" aria-label="地圖" onchange="searchMonstersMain()" ${monsterSpawnIds?'':'disabled'}>${monsterMapOptionsHTML()}</select></label></div>
-        <div class="kv"><div class="k">種族</div><div class="v"><select id="monsterRaceMain" onchange="searchMonstersMain()">${hasMonsterData()?monsterRaceOptionsHTML(race):monsterIndexRaceOptionsHTML(race)}</select></div></div>
-        <div class="kv"><div class="k">子分類</div><div class="v"><select id="monsterSubtypeMain" onchange="searchMonstersMain()">${hasMonsterData()?monsterSubtypeOptionsHTML(subtype,race):monsterIndexSubtypeOptionsHTML(subtype,race)}</select></div></div>
-        <div class="kv"><div class="k">最低 Lv</div><div class="v"><input id="monsterMinMain" type="number" value="${esc(min)}" oninput="searchMonstersMain()"></div></div>
-        <div class="kv"><div class="k">最高 Lv</div><div class="v"><input id="monsterMaxMain" type="number" value="${esc(max)}" oninput="searchMonstersMain()"></div></div>
+        <div class="kv"><div class="k">種族</div><div class="v"><select id="monsterRaceMain" aria-label="種族" onchange="searchMonstersMain()">${hasMonsterData()?monsterRaceOptionsHTML(race):monsterIndexRaceOptionsHTML(race)}</select></div></div>
+        <div class="kv"><div class="k">子分類</div><div class="v"><select id="monsterSubtypeMain" aria-label="子分類" onchange="searchMonstersMain()">${hasMonsterData()?monsterSubtypeOptionsHTML(subtype,race):monsterIndexSubtypeOptionsHTML(subtype,race)}</select></div></div>
+        <div class="kv"><div class="k">最低 Lv</div><div class="v"><input id="monsterMinMain" type="number" inputmode="numeric" aria-label="最低 Lv" value="${esc(min)}" oninput="searchMonstersMain()"></div></div>
+        <div class="kv"><div class="k">最高 Lv</div><div class="v"><input id="monsterMaxMain" type="number" inputmode="numeric" aria-label="最高 Lv" value="${esc(max)}" oninput="searchMonstersMain()"></div></div>
         `}
       </div>
       <div class="itemFilterActions">${beastMode?'':`<label class="monsterPointFilter"><input id="monsterWithPoints" type="checkbox" ${window.v88MonsterWithPoints?'checked':''} onchange="searchMonstersMain()">僅顯示有地圖點位</label><label class="monsterPointFilter"><input id="monsterHideInstances" type="checkbox" ${window.v88MonsterHideInstances?'checked':''} onchange="searchMonstersMain()">屏蔽七寶、副本怪物</label>`}<button type="button" onclick="clearMonsterSearchFilters()">\u6e05\u7a7a\u7be9\u9078</button></div>

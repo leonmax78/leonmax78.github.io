@@ -31,6 +31,14 @@
   };
 })();
 
+// V1120：手機點到數字欄位時跳出數字鍵盤（全站的 <input type="number"> 都適用，不必每頁各自加 inputmode）
+document.addEventListener('focusin', function(e){
+  var el = e.target;
+  if(!el || el.tagName !== 'INPUT' || el.type !== 'number' || el.hasAttribute('inputmode')) return;
+  var step = el.getAttribute('step') || '';
+  el.setAttribute('inputmode', step && step !== 'any' && step.indexOf('.') < 0 ? 'numeric' : (step ? 'decimal' : 'numeric'));
+}, true);
+
 // V1010：怪物／NPC／道具／技能等頭像改用 webp（發布時由 PNG 轉成，畫質不變、檔案約小一半）。
 // 若某張沒有 webp（例如本機預覽或新加的圖還沒轉），自動改抓原本的 png；
 // 在擷取階段攔下錯誤，避免圖片元素自己的 onerror 先把圖移除。
