@@ -244,14 +244,15 @@
   function fillExIcons(root){
     const spots = root.querySelectorAll('[data-ex-icon]:empty'); if(!spots.length) return;
     const paint = () => {
-      const idx = window.itemIndex, media = window.SZO_ASSET_MEDIA; if(!idx || !media) return;
+      const media = window.SZO_ASSET_MEDIA; if(!media || typeof window.szoItemBasic !== 'function') return;
       root.querySelectorAll('[data-ex-icon]:empty').forEach(sp => {
-        const it = idx[String(sp.dataset.exIcon).trim()]; const src = it && media.itemIconSrc(it);
+        const it = window.szoItemBasic(sp.dataset.exIcon); const src = it && media.itemIconSrc(it);
         if(src) sp.innerHTML = `<img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()">`; else sp.remove();
       });
     };
-    if(window.itemIndex && Object.keys(window.itemIndex).length) return paint();
-    if(!iconLoad && typeof window.ensureItemDataLoaded === 'function') iconLoad = window.ensureItemDataLoaded().catch(() => {});
+    if(window.SZO_ITEM_LITE || (window.itemIndex && Object.keys(window.itemIndex).length)) return paint();
+    // V1119：只要圖示，載精簡版道具表就好（不必載整份 5MB 道具資料）
+    if(!iconLoad && typeof window.szoLoadItemLite === 'function') iconLoad = window.szoLoadItemLite().catch(() => {});
     iconLoad && iconLoad.then(() => paint());
   }
   async function renderExchangePage(editingInput){
