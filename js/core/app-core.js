@@ -496,7 +496,7 @@ async function setView(view){
  else if(view==='events'){showPageLoading('活動與加倍'); await ensureEventsPageLoaded(); await renderEventsPage(); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
  else if(view==='qa'){showPageLoading(viewLoadingLabel(view)); await ensureQaPageLoaded(); if(typeof renderQaPage==='function')renderQaPage(); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
  else if(view==='downloads'){showPageLoading(viewLoadingLabel(view)); await ensureDownloadsPageLoaded(); if(typeof renderDownloadsPage==='function')renderDownloadsPage(); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
- else if(view==='gems'){showPageLoading('寶石試算'); await loadScriptGroupOnce('page_gems'); await szoLoadSearchIcons(); renderGemPage(); szoAddSectionNav('gems'); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
+ else if(view==='gems'){showPageLoading('寶石試算'); await loadScriptGroupOnce('page_gems'); await szoLoadItemLite(); renderGemPage(); szoAddSectionNav('gems'); closeDrawer(); window.scrollTo({top:0,behavior:'smooth'});}
  else if(view==='soul'){
   currentView='soul';
   document.querySelectorAll('.navBtn[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view==='soul'));
@@ -996,13 +996,22 @@ function loadOptionalMainData(){
  return optionalMainDataLoadPromise;
 }
 
-// 道具／怪物縮圖表（ID → Icon／Pic），寶石試算用，不必載入整份道具資料
-let searchIconsLoad=null;
-function szoLoadSearchIcons(){
- if(window.SZO_SEARCH_ICONS)return Promise.resolve(window.SZO_SEARCH_ICONS);
- if(!searchIconsLoad)searchIconsLoad=fetch('data/search_icons.json?v='+encodeURIComponent(document.body?.dataset?.version||'dev'),{cache:'force-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(d=>(window.SZO_SEARCH_ICONS=d));
- return searchIconsLoad;
+// V1119：精簡版道具表（data/item_lite.json，發布時產生：ID → [名稱, Icon, Type]）。
+// 只需要顯示名稱、圖示的頁面（兌換頁、寶石試算）用它，不必載入整份 5MB 道具資料。
+let itemLiteLoad=null;
+function szoLoadItemLite(){
+ if(window.SZO_ITEM_LITE)return Promise.resolve(window.SZO_ITEM_LITE);
+ if(!itemLiteLoad)itemLiteLoad=fetch('data/item_lite.json?v='+encodeURIComponent(document.body?.dataset?.version||'dev'),{cache:'force-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(d=>(window.SZO_ITEM_LITE=(d&&d.items)||{}));
+ return itemLiteLoad;
 }
+window.szoLoadItemLite=szoLoadItemLite;
+// 回傳可給 SZO_ASSET_MEDIA.itemIconSrc 用的道具：完整資料已載入就用完整的，否則用精簡表
+window.szoItemBasic=function(id){
+ id=String(id||'').trim();
+ const full=window.itemIndex&&window.itemIndex[id];if(full)return full;
+ const r=window.SZO_ITEM_LITE&&window.SZO_ITEM_LITE[id];
+ return r?{ID:id,Name:r[0],Icon:r[1],Type:r[2]}:null;
+};
 async function ensureItemDataLoaded(){
  return await ensureItemDataLoadedOld();
 }

@@ -34,7 +34,8 @@ EXCLUDED_SUFFIXES_AT_ROOT = ('.bat',)
 # Download families: (pattern on the path relative to the repo, sort key from the match).
 # Files matching no family are always published.
 DOWNLOAD_FAMILIES = {
-    'wuguan': (re.compile(r'^downloads/Wuguan_(\d{6})-(\d+)\.zip$'), lambda m: (int(m.group(1)), int(m.group(2)))),
+    # 武冠正式版從 2026-12 起改由 GitHub Releases 下載（version.json 的 download_url），網站不再放 ZIP
+    'wuguan': (re.compile(r'^downloads/Wuguan_(\d{6})-(\d+)\.zip$'), None),
     'wuguan-demo': (re.compile(r'^downloads/(?:Wuguan|武冠判讀)_DEMO_.+\.zip$'), None),  # superseded test builds
     'launcher': (re.compile(r'^downloads/SZOnline_Launcher_ByNikoko_(\d+)\.(\d+)\.(\d+)\.7z$'), lambda m: tuple(int(g) for g in m.groups())),
     'appearance': (re.compile(r'^downloads/appearance-changer/SZOAppearance-v(\d+)\.(\d+)\.(\d+)\.zip$'), lambda m: tuple(int(g) for g in m.groups())),
@@ -74,6 +75,9 @@ def manifest_targets():
         except ValueError:
             continue
         name = data.get('file_name')
+        url = str(data.get('download_url') or '')
+        if url.startswith('http') and not url.startswith(SITE_PREFIX):
+            name = None  # 檔案放在別處（例如 GitHub Releases），網站不用帶
         if name:
             targets.add((Path(rel).parent / name).as_posix())
     return targets
@@ -138,12 +142,24 @@ def build(out, published):
     if n:
         print(f'webp: {n} images, PNG {png_bytes / 1e6:,.1f} MB -> WebP {webp_bytes / 1e6:,.1f} MB')
     write_search_icons(out)
+    write_item_lite(out)
     write_file_versions(out)
     return out
 
 
 # 搜尋建議的縮圖表（道具 Icon／怪物 Pic）以前只在 build_data.py 產生，每週匯入不會更新，新道具就沒圖；
 # 改成每次發布都從當下的 items.json／monsters.json 重算。
+# 精簡版道具表：每個道具只有 [名稱, Icon, Type]。兌換頁、寶石試算只需要顯示名稱和圖示，
+# 不必載入整份 5MB 的 items.bundle.js（完整資料仍在點開道具詳細時才載）。
+def write_item_lite(out):
+    items = json.loads((ROOT / 'data/items.json').read_text(encoding='utf-8'))
+    table = {str(x['ID']): [x.get('Name', ''), str(x.get('Icon') or ''), x.get('Type', '')] for x in items}
+    dest = out / 'data/item_lite.json'
+    if dest.exists():
+        dest.unlink()
+    dest.write_text(json.dumps({'items': table}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+
+
 def write_search_icons(out):
     from build_data import search_icons
     items = json.loads((ROOT / 'data/items.json').read_text(encoding='utf-8'))
@@ -207,6 +223,8 @@ def check(out, keep_always):
         problems.append('missing data/item_sources/*.json')
     if not (out / 'data/stage_maps.lite.json').exists():
         problems.append('missing data/stage_maps.lite.json')
+    if not (out / 'data/item_lite.json').exists():
+        problems.append('missing data/item_lite.json')
     if not (out / 'data/stage_maps.index.json').exists():
         problems.append('missing data/stage_maps.index.json')
     try:

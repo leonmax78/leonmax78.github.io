@@ -1,9 +1,7 @@
-// V1118：寶石圖示只需要每顆寶石的 Icon，改查小的縮圖表（data/search_icons.json），不必載入整份 5MB 道具資料
+// V1119：寶石圖示只需要每顆寶石的 Icon，改用精簡版道具表（window.szoItemBasic），不必載入整份 5MB 道具資料
 function gemIconItem(g){
- const id=String(g.ID);
- if(typeof items!=='undefined'&&Array.isArray(items)&&items.length){const it=items.find(i=>String(i.ID)===id);if(it)return it;}
- const icon=(window.SZO_SEARCH_ICONS&&window.SZO_SEARCH_ICONS.items||{})[id];
- return icon?{ID:id,Icon:icon,Type:'GEM'}:null;
+ if(typeof window.szoItemBasic==='function')return window.szoItemBasic(g.ID);
+ return typeof items!=='undefined'&&Array.isArray(items)?items.find(i=>String(i.ID)===String(g.ID))||null:null;
 }
 (function(){
  const shapes=['','圓弧','三角','四方','五稜','六緯'];
