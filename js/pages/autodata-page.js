@@ -221,7 +221,7 @@
   });
  }
  window.renderAutoDataPage=async function(){
-  if(!document.getElementById('autodata-style')){const link=document.createElement('link');link.id='autodata-style';link.rel='stylesheet';link.href='css/autodata.css?v='+encodeURIComponent(document.body.dataset.version);document.head.append(link);}
+  if(!document.getElementById('autodata-style')){const link=document.createElement('link');link.id='autodata-style';link.rel='stylesheet';link.href=typeof window.szoVersioned==='function'?window.szoVersioned('css/autodata.css'):'css/autodata.css?v='+encodeURIComponent(document.body.dataset.version);document.head.append(link);}
   host=document.createElement('section');host.className='ae-page';host.setAttribute('aria-label','離線內掛物品編輯');
   document.getElementById('reader').replaceChildren(host);
   // Mobile visitors do not load the database or receive save-file controls.

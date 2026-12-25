@@ -2,7 +2,7 @@
   const launcher=document.getElementById('szoChatLauncher')||document.createElement('button');
   launcher.disabled=false;
   launcher.type='button';launcher.className='szoChatLauncher';launcher.id='szoChatLauncher';
-  launcher.setAttribute('aria-controls','szoChatPanel');launcher.setAttribute('aria-expanded','false');
+  launcher.setAttribute('aria-controls','szoChatPanel');launcher.setAttribute('aria-label','即時聊天');launcher.setAttribute('aria-expanded','false');
   launcher.innerHTML='<span>即時聊天</span><small>未連線</small>';
   const panel=document.createElement('section');
   panel.id='szoChatPanel';panel.className='szoChatPanel';panel.hidden=true;

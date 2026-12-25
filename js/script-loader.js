@@ -15,6 +15,7 @@
   }
 
   function withVersion(src){
+    if(typeof window.szoVersioned === 'function') return window.szoVersioned(src);
     if(/^https?:\/\//i.test(src)) return src;
     const join = src.includes('?') ? '&' : '?';
     return `${src}${join}v=${encodeURIComponent(version)}`;
