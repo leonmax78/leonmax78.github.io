@@ -5669,7 +5669,7 @@ html[data-szo-tone~="warm"] .visitorCounter,html[data-szo-tone~="warm"] .authBox
 html[data-szo-tone~="warm"] .visitorCounterTitle{color:var(--accent)!important}
 html[data-szo-tone~="warm"] .siteModalBox{background:linear-gradient(180deg,var(--panel),var(--panel2))!important}
 html[data-szo-tone~="warm"] .homeTrain input,html[data-szo-tone~="warm"] .homeTool{border-color:var(--line)!important}
-html[data-szo-tone~="warm"] .homeTrain input{background:var(--panel2)!important}
+html[data-szo-tone~="warm"] .homeTrain input{background:var(--panel2)!important;color:var(--text)!important;-webkit-text-fill-color:currentColor}
 html[data-szo-tone~="warm"] .homePanel{background:color-mix(in srgb,var(--panel2) 90%,transparent)!important;border-color:color-mix(in srgb,var(--accent) 35%,transparent)!important}
 html[data-szo-tone~="warm"] .questCard summary{background:color-mix(in srgb,var(--accent) 7%,transparent)!important}
 html[data-szo-tone~="warm"] .mapStageCombobox,html[data-szo-tone~="warm"] .mapToolbar label{color:var(--accent)!important}
@@ -6564,3 +6564,9 @@ body[data-density="compact"] #reader>.questPage{padding:12px;border-radius:18px}
 .questRoute:hover{border-color:var(--accent)}
 .questRoute:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .questGiver .questRoute{margin-left:6px}
+
+/* V1124 首頁「最近查看」「最近使用」的清除按鈕 */
+.homeRowTitle .homeClear{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;margin-left:10px;padding:2px 10px;min-height:26px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;font-weight:400;color:var(--muted);cursor:pointer;vertical-align:middle;line-height:1.2}
+.homeRowTitle .homeClear:hover{color:var(--accent);border-color:var(--accent)}
+.homeRowTitle .homeClear:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(pointer:coarse){.homeRowTitle .homeClear{position:relative}.homeRowTitle .homeClear::after{content:'';position:absolute;inset:-8px -6px}}

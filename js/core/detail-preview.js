@@ -198,6 +198,7 @@
    list:()=>get('szoFav'),recent:()=>get('szoRecentView'),
    has:(k,id)=>get('szoFav').some(a=>same(a,k,id)),
    toggle(k,id,n){let l=get('szoFav');if(l.some(a=>same(a,k,id)))l=l.filter(a=>!same(a,k,id));else l.unshift({k,id:String(id),n});set('szoFav',l.slice(0,40));},
+   clearRecent(){set('szoRecentView',[]);},
    pushRecent(k,id,n){set('szoRecentView',[{k,id:String(id),n},...get('szoRecentView').filter(a=>!same(a,k,id))].slice(0,8));}
   };
   document.addEventListener('click',e=>{const b=e.target.closest?.('[data-szo-open]');if(!b)return;e.preventDefault();const [k,...rest]=b.dataset.szoOpen.split(':');open(k,rest.join(':'));});
