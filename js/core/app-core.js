@@ -665,12 +665,19 @@ document.addEventListener('click',e=>{
  if(!RECENT_LABELS[attr])return;
  try{const list=[attr,...homeRecent().filter(a=>a!==attr)].slice(0,4);localStorage.setItem('szo_recent_tools',JSON.stringify(list));}catch(err){}
 },true);
+// V1124：首頁「最近查看」「最近使用」的清除按鈕（紀錄只存在這支手機／瀏覽器）
+document.addEventListener('click',e=>{
+ const b=e.target.closest&&e.target.closest('[data-home-clear]');if(!b)return;
+ e.preventDefault();e.stopPropagation();
+ try{if(b.dataset.homeClear==='view')window.SZO_FAV?.clearRecent();else localStorage.setItem('szo_recent_tools','[]');}catch(err){}
+ if(document.body.classList.contains('isHomeView'))renderHome();
+},true);
 function renderHome(){
  document.body.classList.add('isHomeView');
  const recent=homeRecent();
  const btn=([attr,label])=>`<button type="button" class="homeTool" ${attr}>${String(label).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</button>`;
  byId('reader').innerHTML=`<section class="homeBlank" aria-label="首頁"><div class="homePanel">
-  ${recent.length?`<div class="homeRow"><span class="homeRowTitle">最近使用</span>${recent.map(a=>btn([a,RECENT_LABELS[a]])).join('')}</div>`:''}
+  ${recent.length?`<div class="homeRow"><span class="homeRowTitle">最近使用<button type="button" class="homeClear" data-home-clear="tools" aria-label="清除最近使用">清除</button></span>${recent.map(a=>btn([a,RECENT_LABELS[a]])).join('')}</div>`:''}
   <div class="homeRow"><span class="homeRowTitle">常用功能</span>${HOME_TOOLS.map(btn).join('')}</div>
  </div></section>`;
  // V984：練功推薦直接從首頁問；等級記在這支手機／瀏覽器
@@ -681,7 +688,7 @@ function renderHome(){
   if(F){
    const chip=a=>`<button type="button" class="homeTool homeFavChip" data-szo-open="${a.k}:${String(a.id).replace(/"/g,'')}">${a.k==='monster'?'👹':'🎒'} ${String(a.n).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</button>`;
    const fav=F.list(),rec=F.recent().filter(a=>!fav.some(f=>f.k===a.k&&String(f.id)===String(a.id))).slice(0,6);
-   const rows=(fav.length?`<div class="homeRow"><span class="homeRowTitle">★ 收藏</span>${fav.slice(0,12).map(chip).join('')}</div>`:'')+(rec.length?`<div class="homeRow"><span class="homeRowTitle">最近查看</span>${rec.map(chip).join('')}</div>`:'');
+   const rows=(fav.length?`<div class="homeRow"><span class="homeRowTitle">★ 收藏</span>${fav.slice(0,12).map(chip).join('')}</div>`:'')+(rec.length?`<div class="homeRow"><span class="homeRowTitle">最近查看<button type="button" class="homeClear" data-home-clear="view" aria-label="清除最近查看">清除</button></span>${rec.map(chip).join('')}</div>`:'');
    if(rows)panel.insertAdjacentHTML('afterbegin',rows);
   }
   let lv='';try{lv=localStorage.getItem('szoTrainLv')||'';}catch(e){}
