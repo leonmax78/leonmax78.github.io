@@ -6611,3 +6611,10 @@ html body .exgCell .exIcon{background:none!important;border:0!important;border-r
 .exgLabel,.exgVal,.exgBtn{font-size:max(7px,1.8cqw)}
 .exgQty{font-size:max(8px,1.75cqw)}
 .exgCost{font-size:max(8px,1.6cqw)}
+/* V1127 遊戲畫面手機版：字跟著視窗等比例縮小，不要超出格子（名稱一行、數量留在自己的格子內） */
+.exgName{font-size:max(7px,1.9cqw);white-space:nowrap;display:flex;align-items:center;-webkit-line-clamp:unset;padding:0 .25em;text-overflow:clip}
+.exgCell{overflow:hidden}
+.exgQty{font-size:max(6px,1.7cqw);right:1px;bottom:0;line-height:1}
+.exgCost{font-size:max(6px,1.55cqw)}
+.exgLabel,.exgVal,.exgBtn{font-size:max(6px,1.8cqw)}
+.exgMore{font-size:max(7px,1.9cqw)}
