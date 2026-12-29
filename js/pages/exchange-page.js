@@ -36,7 +36,8 @@
           // V909：可同時有多個限時活動（events），也可直接從 exchanges.json 依分組（h）挑出，例：S13 大秘境月服／免服
           d.limits = [];
           for(const L of (raw?.events || (raw ? [raw] : [])).slice().reverse()){
-            if(!L || !L.ver || (L.to && today > L.to)) continue;
+            // V1125：有 toTime（例如維修開始 11:00）就在那個時刻結束，沒有的到結束日午夜
+            if(!L || !L.ver || (L.to && Date.now() >= Date.parse(L.to + 'T00:00:00+08:00') + (L.toTime ? (+L.toTime.split(':')[0] * 60 + +(L.toTime.split(':')[1] || 0)) : 1440) * 60e3)) continue;
             if(L.fromH){
               const hs = new Set(L.fromH.map(x => x[1]));
               d.rows = d.rows.concat(d.rows.filter(r => hs.has(r.h)).map(r => ({ ...r, v: L.ver, dup: 1 })));
