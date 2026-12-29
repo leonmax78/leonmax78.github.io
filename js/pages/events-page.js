@@ -46,11 +46,18 @@
     return `<section class="evBlock"><h2>每週固定加倍時段</h2>${status}<ul class="evWeeks">${rows}</ul></section>`;
   }
   // V1049：還沒開始的顯示「x/x 開始」，沒公布結束日的不算天數
-  const dayLeft = (to, from) => {
+  // V1125：活動結束的時刻。結束說明寫「維護前」的，在結束日當天 11:00（週四維修開始）就結束；
+  // 也可以在活動資料直接寫 toTime（例如 "11:00"）。都沒有的照舊到結束日午夜。
+  const endTime = e => e.toTime || (/維護前|維修前/.test(e.toNote || '') ? '11:00' : '24:00');
+  const endAt = e => e.to ? Date.parse(e.to + 'T00:00:00+08:00') + toMin(endTime(e)) * 60e3 : Infinity;
+  const dayLeft = e => {
+    const { to, from } = e;
     if(from && from > twNow().date) return `${md(from)} 開始`;
     if(!to) return '進行中';
-    const d = Math.ceil((Date.parse(to + 'T00:00:00+08:00') - Date.now()) / 86400e3);
-    return d <= 0 ? '最後一天' : `還剩 ${d} 天`;
+    const end = endAt(e), now = Date.now();
+    if(twNow().date === to){ const t = endTime(e); return t === '24:00' ? '最後一天' : `今天 ${t} 結束`; }
+    const d = Math.ceil((Date.parse(to + 'T00:00:00+08:00') - now) / 86400e3);
+    return d <= 0 || end <= now ? '最後一天' : `還剩 ${d} 天`;
   };
   const md = s => { const [, m, d] = s.split('-'); return `${+m}/${+d}`; };
   // ⟦地圖,NPC,x,y,名稱⟧ → 可點的 NPC
@@ -63,7 +70,7 @@
   }
   function eventHTML(e, data){
     const links = (e.links || []).map(l => `<button type="button" class="evLink" ${l.exchange ? `data-ev-exchange="${esc(l.exchange)}"` : `data-ev-view="${esc(l.view)}"`}>${esc(l.label)} ›</button>`).join('');
-    return `<article class="evCard"><header><span class="evTag">${esc(e.tag)}</span><span class="evLeft">${dayLeft(e.to, e.from)}</span></header>
+    return `<article class="evCard"><header><span class="evTag">${esc(e.tag)}</span><span class="evLeft">${dayLeft(e)}</span></header>
       <h3>${esc(e.title)}</h3><p class="evPeriod">${md(e.from)}～${esc(e.toNote || (e.to ? md(e.to) : ''))}</p>
       ${e.quest ? questHTML(data.quests.get(e.quest), data.stages) : ''}
       ${(e.lines || []).length ? `<ul class="evLines">${e.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
@@ -74,7 +81,7 @@
     const reader = document.getElementById('reader'); if(!reader) return;
     const data = await load();
     const today = twNow().date;
-    const live = (data.events || []).filter(e => !e.to || today <= e.to).sort((a, b) => ((a.from > today) - (b.from > today)) || (a.to || '9').localeCompare(b.to || '9'));
+    const live = (data.events || []).filter(e => Date.now() < endAt(e)).sort((a, b) => ((a.from > today) - (b.from > today)) || (a.to || '9').localeCompare(b.to || '9'));
     reader.innerHTML = `<section class="questPage evPage">
       <div class="questHero"><h1>活動與加倍</h1><p class="muted">每週固定的經驗、掉寶加倍時段，以及官方公告中正在進行的活動。時間皆為台灣時間。</p></div>
       ${weeklyHTML(data.weekly || [])}
