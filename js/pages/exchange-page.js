@@ -12,7 +12,7 @@
   const CHAO_TAB = '@超神兵摸彩', ZHEN_TAB = '@真神兵摸彩', SHEN_TAB = '@神兵摸彩';
   const LOTTERY = [[JIGUAN_TAB, '機關工坊速成軸'], [WUGUAN_TAB, '武冠兵甲摸彩券'], [CHAO_TAB, '超‧神兵摸彩券'], [ZHEN_TAB, '真‧神兵摸彩券'], [SHEN_TAB, '神兵摸彩券']];
   const isLot = t => LOTTERY.some(([k]) => k === t);
-  const state = { tab: MATS_TAB, map: '', pick: '', query: '', more: 0 };
+  const state = { tab: MATS_TAB, map: '', pick: '', query: '', more: 0, view: (() => { try{ return localStorage.getItem('szo_ex_view') === 'game' ? 'game' : 'list'; }catch(e){ return 'list'; } })() };
   const CITIES = ['京城', '祁州城', '玄州城', '鬼城'];
   // An NPC standing in two or more main cities is listed once under 三城共通.
   const mapOf = npc => { const st = [...new Set(npc.p.map(p => p[2]))]; return st.filter(s => CITIES.includes(s)).length >= 2 ? '三城共通' : (st.find(s => CITIES.includes(s)) || st[0] || ''); };
@@ -209,6 +209,65 @@
   }
 
   // rows → NPC blocks → sub-groups (選單／分類)
+  // ═══ V1126：遊戲畫面（照遊戲內兌換視窗排版）═══
+  // 底圖 assets/exchange/exchange-main.webp：遊戲 DATA2 shape/wnd2/exchange/EXCHANGE_MAIN.SHP（635×455）。
+  // 每頁 7 列、每列高 33px（y 90 起）；左邊名稱格 x 31～145、獎勵 5 格 x 145～310；
+  // 右邊材料 5 格 x 322～487、第 6 格 x 491～524、寬格 x 524～589（放名聲、靈氣這類非道具花費）。
+  const EXG_W = 635, EXG_H = 455, EXG_ROWS = 7;
+  const exgWins = new Map(); let exgSeq = 0;
+  const pct = (v, total) => `${(v / total * 100).toFixed(3)}%`;
+  const box = (x, y, w, h) => `left:${pct(x, EXG_W)};top:${pct(y, EXG_H)};width:${pct(w, EXG_W)};height:${pct(h, EXG_H)}`;
+  const exgNum = n => { n = Number(n) || 0; return n >= 10000 && n % 10000 === 0 ? `${n / 10000}萬` : n >= 10000 ? `${(n / 10000).toFixed(1).replace(/\.0$/, '')}萬` : n.toLocaleString(); };
+  const exgCell = (e, x, y) => `<button type="button" class="exgCell" style="${box(x, y, 33, 33)}" data-ex-item="${e[2]}" title="${esc(e[0])}${e[1] > 1 || typeof e[1] === 'string' ? ` ×${esc(e[1])}` : ''}"><span class="exIcon" data-ex-icon="${e[2]}"></span>${e[1] > 1 || typeof e[1] === 'string' ? `<b class="exgQty">${esc(e[1])}</b>` : ''}</button>`;
+  function exgPageHTML(win){
+    const { rows, page, sel } = win;
+    const pages = Math.max(1, Math.ceil(rows.length / EXG_ROWS));
+    let out = '';
+    for(let i = 0; i < EXG_ROWS; i++){
+      const r = rows[page * EXG_ROWS + i]; if(!r) break;
+      const y = 90 + i * 33;
+      const gets = r.r.filter(e => e[2]), gives = r.m.filter(e => e[2]), costs = r.m.filter(e => !e[2]);
+      out += `<div class="exgRow${i === sel ? ' sel' : ''}" style="${box(31, y, 558, 33)}" data-exg-row="${i}"></div>`;
+      out += `<div class="exgName" style="${box(33, y, 110, 33)}" data-exg-row="${i}">${esc((r.r[0] || [])[0] || '')}</div>`;
+      gets.slice(0, 5).forEach((e, j) => { out += exgCell(e, 145 + j * 33, y); });
+      if(gets.length > 5) out += `<span class="exgMore" style="${box(277, y, 33, 33)}">+${gets.length - 4}</span>`;
+      gives.slice(0, 6).forEach((e, j) => { out += exgCell(e, j < 5 ? 322 + j * 33 : 491, y); });
+      if(costs.length) out += `<div class="exgCost" style="${box(524, y, 65, 33)}" data-exg-row="${i}">${costs.map(c => `<span>${esc(c[0])}</span><b>${esc(exgNum(c[1]))}</b>`).join('')}</div>`;
+    }
+    const cur = rows[page * EXG_ROWS + sel];
+    const cost = name => { const c = cur && cur.m.find(e => !e[2] && e[0] === name); return c ? exgNum(c[1]) : ''; };
+    out += `<span class="exgLabel" style="${box(44, 337, 40, 18)}">負重</span>`;
+    out += `<span class="exgLabel" style="${box(30, 391, 38, 18)}">靈氣</span><span class="exgVal" style="${box(69, 391, 75, 18)}">${esc(cost('靈氣') || '0')}</span>`;
+    out += `<span class="exgLabel" style="${box(145, 391, 31, 18)}">名聲</span><span class="exgVal" style="${box(176, 391, 75, 18)}">${esc(cost('名聲') || '0')}</span>`;
+    out += `<span class="exgLabel" style="${box(253, 391, 33, 18)}">重量</span>`;
+    out += `<span class="exgVal exgPage" style="${box(508, 391, 38, 18)}">${page + 1}/${pages}</span>`;
+    out += `<button type="button" class="exgBtn" style="${box(461, 421, 59, 17)}" data-exg-page="-1"${page <= 0 ? ' disabled' : ''}>上一頁</button>`;
+    out += `<button type="button" class="exgBtn" style="${box(534, 421, 59, 17)}" data-exg-page="1"${page >= pages - 1 ? ' disabled' : ''}>下一頁</button>`;
+    return out;
+  }
+  function exgDetailHTML(win){
+    const r = win.rows[win.page * EXG_ROWS + win.sel];
+    return r ? `<ul class="exRows">${rowHTML(r)}</ul>` : '';
+  }
+  function exgWindowHTML(rows, label){
+    const id = `exg${++exgSeq}`;
+    const win = { rows, page: 0, sel: 0 };
+    exgWins.set(id, win);
+    return `<div class="exgWrap">${label ? `<h4>${esc(label)}</h4>` : ''}<div class="exg" data-exg="${id}"><img class="exgBg" src="assets/exchange/exchange-main.webp" alt="" width="${EXG_W}" height="${EXG_H}" decoding="async"><div class="exgLayer">${exgPageHTML(win)}</div></div><div class="exgDetail" data-exg-detail="${id}">${exgDetailHTML(win)}</div></div>`;
+  }
+  function exgRefresh(id){
+    const el = document.querySelector(`[data-exg="${id}"]`), win = exgWins.get(id); if(!el || !win) return;
+    el.querySelector('.exgLayer').innerHTML = exgPageHTML(win);
+    const det = document.querySelector(`[data-exg-detail="${id}"]`); if(det) det.innerHTML = exgDetailHTML(win);
+    fillExIcons(el.parentNode);
+  }
+  function npcGameHTML(list){
+    // 同一個 NPC 的同一個選單分類（與伺服器分組）是遊戲裡的一個兌換視窗
+    const wins = new Map();
+    for(const r of list){ const k = `${r.h || ''}\u0001${r.g || ''}`; if(!wins.has(k)) wins.set(k, []); wins.get(k).push(r); }
+    return [...wins].map(([k, rs]) => { const [h, g] = k.split('\u0001'); return exgWindowHTML(rs, [h, fourX(g)].filter(Boolean).join('・')); }).join('');
+  }
+
   function blocksHTML(data, rows, showVer, highFirst){
     if(highFirst){
       // newest expansion first (中原 last), then the higher tier first inside each NPC
@@ -223,6 +282,12 @@
     for(const [p, list] of byNpc){
       if(shown >= limit) break;
       const npc = data.npcs[p];
+      // 遊戲畫面：要在下面「列表」計數之前處理，否則筆數會被重複計算
+      if(state.view === 'game'){
+        const take = list.slice(0, Math.max(0, limit - shown)); shown += take.length;
+        out += `<section class="exNpc exNpcGame"><header><h3>${esc(npc.n)}</h3>${showVer ? `<span class="exVer">${esc(list[0].v)}</span>` : ''}<div class="exPlaces">${placesHTML(npc)}</div></header>${npcGameHTML(take)}</section>`;
+        continue;
+      }
       const groups = new Map();
       for(const r of choices(list)){ if(shown >= limit) break; const g = r.h || ''; if(!groups.has(g)) groups.set(g, []); groups.get(g).push(r); shown += r.n || 1; }
       out += `<section class="exNpc"><header><h3>${esc(npc.n)}</h3>${showVer ? `<span class="exVer">${esc(list[0].v)}</span>` : ''}<div class="exPlaces">${placesHTML(npc)}</div></header>
@@ -266,6 +331,7 @@
     const q = norm(state.query);
     const limit = (data.limits || []).find(L => L.ver === state.tab);
     let chips = '', mapChips = '', body = '', subTabs = '';
+    exgWins.clear();
     const matCounts = data.mats.map(([m]) => [m, data.rows.filter(r => !r.dup && r.r.some(x => x[0] === m)).length]).filter(([, n]) => n)
       .concat(MATS_SPECIAL.map(s => [s.key, s.rows(data).length]).filter(([, n]) => n));
     const matLabel = m => (MATS_SPECIAL.find(s => s.key === m) || {}).label || m;
@@ -320,6 +386,8 @@
       <div class="questHero"><h1>兌換、拆解、升階查詢</h1><p class="muted">什麼東西找誰換什麼。點道具看資料，點地點看 NPC 對話與地圖位置。</p>
         <input id="exSearch" class="questSearch" type="search" placeholder="搜尋道具或 NPC（例如：皇龍虹鉻、藥煉之菁、敖姬）" value="${esc(state.query)}"></div>
       <div data-ex-results></div></section>`;
+    const viewToggle = isLot(state.tab) && !q ? '' : `<div class="exViewToggle" role="group" aria-label="顯示方式"><button type="button" class="${state.view === 'list' ? 'active' : ''}" data-ex-view="list" aria-pressed="${state.view === 'list'}">列表</button><button type="button" class="${state.view === 'game' ? 'active' : ''}" data-ex-view="game" aria-pressed="${state.view === 'game'}">遊戲畫面</button></div>`;
+    body = viewToggle + body;
     reader.querySelector('[data-ex-results]').innerHTML = `${q ? '' : `<div class="exTop"><label class="exVerPick${state.tab === MATS_TAB ? ' active' : ''}"><span>${esc(MATS_LABEL)}</span><select id="exMatSel" aria-label="選擇材料"><option value="">選擇材料…</option>${matCounts.map(([m, n]) => `<option value="${esc(m)}" ${state.tab === MATS_TAB && m === state.pick ? 'selected' : ''}>${esc(matLabel(m))}（${n}）</option>`).join('')}</select></label><label class="exVerPick${isLot(state.tab) ? ' active' : ''}"><span>常用抽獎</span><select id="exLotSel" aria-label="選擇抽獎"><option value="">選擇抽獎…</option>${LOTTERY.map(([k, label]) => `<option value="${k}" ${k === state.tab ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label><label class="exVerPick${state.tab !== MATS_TAB && !isLot(state.tab) ? ' active' : ''}"><span>依資料片</span><select id="exVerSel" aria-label="選擇資料片"><option value="">選擇資料片…</option>${data.vers.map(v => `<option value="${esc(v)}" ${v === state.tab ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>${(data.limits || []).length ? '<p class="exLimitHead">限時活動</p>' : ''}${(data.limits || []).map(L => `<button type="button" class="exLimitBtn${state.tab === L.ver ? ' active' : ''}" data-ex-limited="${esc(L.ver)}">${esc(L.label || L.ver)}</button>`).join('')}</div>
       ${state.tab === JIGUAN_TAB ? `<div class="exChips">${mapChips}</div>` : state.tab === MATS_TAB || isLot(state.tab) ? '' : limit ? (subTabs ? `<div class="exChips">${subTabs}</div>` : '') : `<div class="exChips">${mapChips}<div class="exChipRow"><span class="exChipLabel">NPC</span><div class="questGroups exNpcChips">${chips}</div></div></div>`}`}
       ${!q && limit ? `<p class="exLimitNote">${esc(limit.note || '')}</p>` : ''}<div class="exList">${body}</div>`;
@@ -381,6 +449,12 @@
     if(map){ state.map = map.dataset.exMap; state.pick = ''; state.more = 0; renderExchangePage(); return; }
     const pick = t.closest('[data-ex-pick]');
     if(pick){ state.pick = pick.dataset.exPick; state.more = 0; renderExchangePage(); return; }
+    const vw = t.closest('[data-ex-view]');
+    if(vw){ state.view = vw.dataset.exView === 'game' ? 'game' : 'list'; try{ localStorage.setItem('szo_ex_view', state.view); }catch(e){} renderExchangePage(); return; }
+    const pg = t.closest('[data-exg-page]');
+    if(pg){ const id = pg.closest('[data-exg]')?.dataset.exg, win = exgWins.get(id); if(win){ const pages = Math.ceil(win.rows.length / EXG_ROWS); win.page = Math.min(pages - 1, Math.max(0, win.page + Number(pg.dataset.exgPage))); win.sel = 0; exgRefresh(id); } return; }
+    const row = t.closest('[data-exg-row]');
+    if(row && !t.closest('[data-ex-item]')){ const id = row.closest('[data-exg]')?.dataset.exg, win = exgWins.get(id); if(win){ win.sel = Number(row.dataset.exgRow); exgRefresh(id); } return; }
     if(t.closest('[data-ex-more]')){ state.more++; renderExchangePage(); return; }
     if(t.closest('[data-ex-clear]')){ state.query = ''; state.more = 0; renderExchangePage(); return; }
     const it = t.closest('[data-ex-item]');
