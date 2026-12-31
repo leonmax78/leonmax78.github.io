@@ -6618,3 +6618,7 @@ html body .exgCell .exIcon{background:none!important;border:0!important;border-r
 .exgCost{font-size:max(6px,1.55cqw)}
 .exgLabel,.exgVal,.exgBtn{font-size:max(6px,1.8cqw)}
 .exgMore{font-size:max(7px,1.9cqw)}
+/* V1131 任務最後的小王重生時間 */
+.questBossList{margin:.2em 0 0;padding-left:1.2em}
+.questBossList li{margin:.15em 0;line-height:1.5}
+.questBossList small{color:var(--muted);margin-left:.2em}
