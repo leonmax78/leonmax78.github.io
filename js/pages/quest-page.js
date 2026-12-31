@@ -305,30 +305,37 @@
       ${questGiverHTML(q, data)}
       ${questChainHTML(q, data)}
       ${q.d ? `<p class="questStart"><span>開始</span>${richText(q.d, data, q)}</p>` : ''}
-      ${q.s.length ? `<ol class="questSteps">${(() => { let prevTo = data.wmNames && data.wmNames[String((questGiver(q, data) || {}).st)] || ''; return q.s.map((s, i) => { const stTo = data.wmNames && data.wmNames[stepStage(s)] || ''; const route = stTo && stTo !== prevTo ? routeBtn(stepStage(s), data) : ''; if(stTo) prevTo = stTo; const sim = data.simple && data.simple[q.i] && data.simple[q.i][i]; const tg = (q.tg || []).find(t => t[0] === i); const pts = (q.pt || []).filter(t => t[0] === i); const hintRows = stepHintsHTML(q, i, data) + flowLinksHTML(s); const stepHtml = sim ? simpleStepHTML(sim, s, data, q, i) : richText(s, data, q); return `<li>${hintRows && stepHtml.includes('<details class="questOrig">') ? stepHtml.replace('<details class="questOrig">', hintRows + '<details class="questOrig">') : stepHtml + hintRows}${pts.length ? `<div class="questSpots"><span>地點</span>${pts.map(([, st, x, y, msg]) => `<div class="questSpot"><button type="button" class="questCoord" title="在地圖上標出位置" data-quest-map="${esc(data.stages[st] || '')}" data-quest-map-name="觸發點" data-quest-map-npc="" data-quest-map-x="${esc(x)}" data-quest-map-y="${esc(y)}">${esc(data.stages[st] || '')}</button><b class="questSpotXY">(${esc(x)}, ${esc(y)})</b>${msg ? `<small>「${esc(msg)}」</small>` : ''}</div>`).join('')}</div>` : ''}${tg ? `<div class="questTargets"><span>對象</span>${tg[1].map(([st, id, nm]) => `<button type="button" class="questNpc" title="${esc(`${data.stages[st] || ''}・點擊看對話與地圖位置`)}" data-quest-npc="${esc(st)}:${esc(id)}">${esc(nm)}</button>`).join('<i>、</i>')}</div>` : ''}${bossStepHTML(q, i, data)}${route ? `<div class="questRouteRow">${route}</div>` : ''}</li>`; }).join(''); })()}</ol>` : ''}
+      ${q.s.length ? `<ol class="questSteps">${(() => { let prevTo = data.wmNames && data.wmNames[String((questGiver(q, data) || {}).st)] || ''; return q.s.map((s, i) => { const stTo = data.wmNames && data.wmNames[stepStage(s)] || ''; const route = stTo && stTo !== prevTo ? routeBtn(stepStage(s), data) : ''; if(stTo) prevTo = stTo; const sim = data.simple && data.simple[q.i] && data.simple[q.i][i]; const tg = (q.tg || []).find(t => t[0] === i); const pts = (q.pt || []).filter(t => t[0] === i); const hintRows = stepHintsHTML(q, i, data) + flowLinksHTML(s); const stepHtml = bossInline(sim ? simpleStepHTML(sim, s, data, q, i) : richText(s, data, q), q, i, data); return `<li>${hintRows && stepHtml.includes('<details class="questOrig">') ? stepHtml.replace('<details class="questOrig">', hintRows + '<details class="questOrig">') : stepHtml + hintRows}${pts.length ? `<div class="questSpots"><span>地點</span>${pts.map(([, st, x, y, msg]) => `<div class="questSpot"><button type="button" class="questCoord" title="在地圖上標出位置" data-quest-map="${esc(data.stages[st] || '')}" data-quest-map-name="觸發點" data-quest-map-npc="" data-quest-map-x="${esc(x)}" data-quest-map-y="${esc(y)}">${esc(data.stages[st] || '')}</button><b class="questSpotXY">(${esc(x)}, ${esc(y)})</b>${msg ? `<small>「${esc(msg)}」</small>` : ''}</div>`).join('')}</div>` : ''}${tg ? `<div class="questTargets"><span>對象</span>${tg[1].map(([st, id, nm]) => `<button type="button" class="questNpc" title="${esc(`${data.stages[st] || ''}・點擊看對話與地圖位置`)}" data-quest-npc="${esc(st)}:${esc(id)}">${esc(nm)}</button>`).join('<i>、</i>')}</div>` : ''}${route ? `<div class="questRouteRow">${route}</div>` : ''}</li>`; }).join(''); })()}</ol>` : ''}
       ${!inOverview && (q.ho || []).length ? `<div class="questMeta"><b>繳交道具與數量</b><ul class="questHandins">${q.ho.map(([id, n, qty, who]) => `<li>${id ? `<button type="button" class="questItemLink" data-quest-item="${esc(id)}">${esc(n)}</button>` : esc(n)} <span>${esc(qty).replace(/（(月服|免服)）/g, '<em class="questSrv" data-srv="$1">$1</em>')}</span>${who ? ` <small>${esc(who)}</small>` : ''}</li>`).join('')}</ul></div>` : ''}
       ${!inOverview && items ? `<div class="questMeta"><b>任務道具</b><div class="questItems">${items}</div></div>` : ''}
       ${!inOverview ? dropRatesHTML(q, data) : ''}
       ${q.r ? `<div class="questMeta"><b>獎勵${q.rx ? '<small class="questRewardNote">依選擇或結果不同，以下擇一</small>' : ''}</b><ul class="questRewards">${q.r.map(r => `<li>${rewardHTML(r, itemLinker(q.ri))}</li>`).join('')}</ul></div>` : ''}
-      ${bossRespawnHTML(q, data)}
     </div>`;
   }
 
-  // V1131：小王打在某一步的，就在那一步下面標重生時間（data/boss_respawn.json 的 steps）
-  function bossStepHTML(q, i, data){
+  // V1131/V1133：打王的那一步，怪物名稱後面直接標重生時間（data/boss_respawn.json 的 steps；原文不動）
+  function bossInline(html, q, i, data){
     const br = data && data.bossRespawn; const keys = br && br.steps && br.steps[String(q.i)] && br.steps[String(q.i)][String(i)];
-    if(!keys || !keys.length) return '';
-    return `<div class="questBossStep"><span>重生</span>${keys.map(k => br.bosses[k]).filter(Boolean).map(b => `<b>${esc(b.name)}</b> 約 <b>${esc(b.time)}</b><small>（${esc(b.map)}；${esc(b.src)}）</small>`).join('<i>、</i>')}</div>`;
-  }
-
-  // V1131：任務最後加「小王重生時間」
-  function bossRespawnHTML(q, data){
-    const br = data && data.bossRespawn; const keys = br && br.quests && br.quests[String(q.i)];
-    if(!keys || !keys.length) return '';
-    const rows = keys.map(k => br.bosses[k]).filter(Boolean).map(b =>
-      `<li><b>${esc(b.name)}</b>：約 <b>${esc(b.time)}</b><small>（${esc(b.map)}${b.note ? '；' + esc(b.note) : ''}）</small></li>`).join('');
-    const src = [...new Set(keys.map(k => (br.bosses[k] || {}).src).filter(Boolean))].join('、');
-    return `<div class="questMeta questBoss"><b>小王重生時間<small class="questRewardNote">${esc(src)}</small></b><ul class="questBossList">${rows}</ul></div>`;
+    if(!keys || !keys.length) return html;
+    const cut = html.indexOf('<details class="questOrig">');
+    let head = cut >= 0 ? html.slice(0, cut) : html; const tail = cut >= 0 ? html.slice(cut) : '';
+    for(const k of keys){
+      const b = br.bosses[k]; if(!b) continue;
+      const tip = `${b.map}${b.note ? '；' + b.note : ''}；${b.src}`;
+      const tag = `<small class="questRespawn" title="${esc(tip)}">重生約 ${esc(b.time)}</small>`;
+      // 只找畫面上的文字（避開標籤屬性裡的名字）
+      let at = -1, name = '';
+      for(const m of (b.match || [b.name])){
+        const re = /<[^>]*>|[^<]+/g; let t;
+        while((t = re.exec(head))){ if(t[0][0] !== '<'){ const k = t[0].indexOf(m); if(k >= 0){ at = t.index + k; break; } } }
+        if(at >= 0){ name = m; break; }
+      }
+      if(at < 0){ head += tag; continue; }
+      let pos = at + name.length;
+      while(head.startsWith('</', pos)){ const gt = head.indexOf('>', pos); if(gt < 0) break; pos = gt + 1; }
+      head = head.slice(0, pos) + tag + head.slice(pos);
+    }
+    return head + tail;
   }
 
   // V780: the closed card already tells level, where it starts, how long it is and what it pays
