@@ -12,6 +12,10 @@
   const CHAO_TAB = '@超神兵摸彩', ZHEN_TAB = '@真神兵摸彩', SHEN_TAB = '@神兵摸彩';
   const LOTTERY = [[JIGUAN_TAB, '機關工坊速成軸'], [WUGUAN_TAB, '武冠兵甲摸彩券'], [CHAO_TAB, '超‧神兵摸彩券'], [ZHEN_TAB, '真‧神兵摸彩券'], [SHEN_TAB, '神兵摸彩券']];
   const isLot = t => LOTTERY.some(([k]) => k === t);
+  // V1135：常用兌換（依資料片上方）：名聲兌換＝梵天劫 血宮寶物商；封獸兌換＝各資料片能換封獸禮券的地方（data/exchange_beasts.json）
+  const FAME_TAB = '@名聲兌換', BEAST_TAB = '@封獸兌換';
+  const COMMON = [[FAME_TAB, '名聲兌換'], [BEAST_TAB, '封獸兌換']];
+  const isCommon = t => COMMON.some(([k]) => k === t);
   const state = { tab: MATS_TAB, map: '', pick: '', query: '', more: 0, view: (() => { try{ return localStorage.getItem('szo_ex_view') === 'game' ? 'game' : 'list'; }catch(e){ return 'list'; } })() };
   const CITIES = ['京城', '祁州城', '玄州城', '鬼城'];
   // An NPC standing in two or more main cities is listed once under 三城共通.
@@ -31,6 +35,7 @@
       const v = encodeURIComponent(document.body?.dataset?.version || 'dev');
       // V856: 活動限定兌換另放在 data/exchanges_limited.json（手動整理自官方公告），活動結束後自動不顯示
       const limited = fetch('data/exchanges_limited.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+      const beasts = fetch('data/exchange_beasts.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       const lottery = fetch('data/lottery.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       dataPromise = fetch('data/exchanges.json?v=' + v, { cache: 'force-cache' })
         .then(r => { if(!r.ok) throw Error('兌換資料載入失敗'); return r.json(); })
@@ -55,6 +60,7 @@
             d.limits.unshift(L);
           }
           d.lottery = await lottery;
+          d.beasts = await beasts;
           return d;
         })
         .catch(e => { dataPromise = null; throw e; });
@@ -330,7 +336,7 @@
     if(!reader) return;
     let data;
     try{ data = await load(); IV = data.iv || {}; KEEP = new Set(data.keep || []); }catch(e){ reader.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
-    const tabs = [MATS_TAB, ...LOTTERY.map(([k]) => k), ...data.vers];
+    const tabs = [MATS_TAB, ...LOTTERY.map(([k]) => k), ...COMMON.map(([k]) => k), ...data.vers];
     if(!tabs.includes(state.tab)) state.tab = MATS_TAB;
     const q = norm(state.query);
     const limit = (data.limits || []).find(L => L.ver === state.tab);
@@ -367,6 +373,11 @@
     }else if(state.tab === ZHEN_TAB || state.tab === SHEN_TAB){
       const b = ((data.lottery || {}).shenbing || []).find(x => x.key === (state.tab === ZHEN_TAB ? 'zhen' : 'shen'));
       body = b ? shenbingHTML(b, state.tab === ZHEN_TAB ? '【以真　神兵摸彩券進行摸彩！】' : '【以神兵摸彩券進行摸彩！】') : '';
+    }else if(state.tab === FAME_TAB){
+      const rows = data.rows.filter(r => !r.dup && r.m.some(x => x[0] === '名聲'));
+      body = `<p class="muted exHint">用名聲換寶物。月服、免服的清單不一樣（同樣東西免服要花比較多），上面可以切換。</p>${blocksHTML(data, bySrv(rows), true)}`;
+    }else if(state.tab === BEAST_TAB){
+      body = beastHTML(data.beasts);
     }else if(state.tab === MATS_TAB){
       if(!matCounts.some(([m]) => m === state.pick)) state.pick = matCounts[0]?.[0] || '';
       const sp = MATS_SPECIAL.find(s => s.key === state.pick);
@@ -400,12 +411,25 @@
       <div class="questHero"><h1>兌換、拆解、升階查詢</h1><p class="muted">什麼東西找誰換什麼。點道具看資料，點地點看 NPC 對話與地圖位置。</p>
         <input id="exSearch" class="questSearch" type="search" placeholder="搜尋道具或 NPC（例如：皇龍虹鉻、藥煉之菁、敖姬）" value="${esc(state.query)}"></div>
       <div data-ex-results></div></section>`;
-    const viewToggle = isLot(state.tab) && !q ? '' : `<div class="exViewToggle" role="group" aria-label="顯示方式"><button type="button" class="${state.view === 'list' ? 'active' : ''}" data-ex-view="list" aria-pressed="${state.view === 'list'}">列表</button><button type="button" class="${state.view === 'game' ? 'active' : ''}" data-ex-view="game" aria-pressed="${state.view === 'game'}">遊戲畫面</button></div>`;
+    const viewToggle = (isLot(state.tab) || state.tab === BEAST_TAB) && !q ? '' : `<div class="exViewToggle" role="group" aria-label="顯示方式"><button type="button" class="${state.view === 'list' ? 'active' : ''}" data-ex-view="list" aria-pressed="${state.view === 'list'}">列表</button><button type="button" class="${state.view === 'game' ? 'active' : ''}" data-ex-view="game" aria-pressed="${state.view === 'game'}">遊戲畫面</button></div>`;
     body = (viewToggle || srvBar ? `<div class="exToggles">${viewToggle}${srvBar}</div>` : '') + body;
-    reader.querySelector('[data-ex-results]').innerHTML = `${q ? '' : `<div class="exTop"><label class="exVerPick${state.tab === MATS_TAB ? ' active' : ''}"><span>${esc(MATS_LABEL)}</span><select id="exMatSel" aria-label="選擇材料"><option value="">選擇材料…</option>${matCounts.map(([m, n]) => `<option value="${esc(m)}" ${state.tab === MATS_TAB && m === state.pick ? 'selected' : ''}>${esc(matLabel(m))}（${n}）</option>`).join('')}</select></label><label class="exVerPick${isLot(state.tab) ? ' active' : ''}"><span>常用抽獎</span><select id="exLotSel" aria-label="選擇抽獎"><option value="">選擇抽獎…</option>${LOTTERY.map(([k, label]) => `<option value="${k}" ${k === state.tab ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label><label class="exVerPick${state.tab !== MATS_TAB && !isLot(state.tab) ? ' active' : ''}"><span>依資料片</span><select id="exVerSel" aria-label="選擇資料片"><option value="">選擇資料片…</option>${data.vers.map(v => `<option value="${esc(v)}" ${v === state.tab ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>${(data.limits || []).length ? '<p class="exLimitHead">限時活動</p>' : ''}${(data.limits || []).map(L => `<button type="button" class="exLimitBtn${state.tab === L.ver ? ' active' : ''}" data-ex-limited="${esc(L.ver)}">${esc(L.label || L.ver)}</button>`).join('')}</div>
-      ${state.tab === JIGUAN_TAB ? `<div class="exChips">${mapChips}</div>` : state.tab === MATS_TAB || isLot(state.tab) ? '' : limit ? (subTabs ? `<div class="exChips">${subTabs}</div>` : '') : `<div class="exChips">${mapChips}<div class="exChipRow"><span class="exChipLabel">NPC</span><div class="questGroups exNpcChips">${chips}</div></div></div>`}`}
+    reader.querySelector('[data-ex-results]').innerHTML = `${q ? '' : `<div class="exTop"><label class="exVerPick${state.tab === MATS_TAB ? ' active' : ''}"><span>${esc(MATS_LABEL)}</span><select id="exMatSel" aria-label="選擇材料"><option value="">選擇材料…</option>${matCounts.map(([m, n]) => `<option value="${esc(m)}" ${state.tab === MATS_TAB && m === state.pick ? 'selected' : ''}>${esc(matLabel(m))}（${n}）</option>`).join('')}</select></label><label class="exVerPick${isLot(state.tab) ? ' active' : ''}"><span>常用抽獎</span><select id="exLotSel" aria-label="選擇抽獎"><option value="">選擇抽獎…</option>${LOTTERY.map(([k, label]) => `<option value="${k}" ${k === state.tab ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label><label class="exVerPick${isCommon(state.tab) ? ' active' : ''}"><span>常用兌換</span><select id="exComSel" aria-label="選擇常用兌換"><option value="">選擇常用兌換…</option>${COMMON.map(([k, label]) => `<option value="${k}" ${k === state.tab ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label><label class="exVerPick${state.tab !== MATS_TAB && !isLot(state.tab) && !isCommon(state.tab) ? ' active' : ''}"><span>依資料片</span><select id="exVerSel" aria-label="選擇資料片"><option value="">選擇資料片…</option>${data.vers.map(v => `<option value="${esc(v)}" ${v === state.tab ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>${(data.limits || []).length ? '<p class="exLimitHead">限時活動</p>' : ''}${(data.limits || []).map(L => `<button type="button" class="exLimitBtn${state.tab === L.ver ? ' active' : ''}" data-ex-limited="${esc(L.ver)}">${esc(L.label || L.ver)}</button>`).join('')}</div>
+      ${state.tab === JIGUAN_TAB ? `<div class="exChips">${mapChips}</div>` : state.tab === MATS_TAB || isLot(state.tab) || isCommon(state.tab) ? '' : limit ? (subTabs ? `<div class="exChips">${subTabs}</div>` : '') : `<div class="exChips">${mapChips}<div class="exChipRow"><span class="exChipLabel">NPC</span><div class="questGroups exNpcChips">${chips}</div></div></div>`}`}
       ${!q && limit ? `<p class="exLimitNote">${esc(limit.note || '')}</p>` : ''}<div class="exList">${body}</div>`;
     fillExIcons(reader);
+  }
+  // V1135：封獸兌換：先列道具（換到哪隻封獸），再寫找誰、用什麼換
+  function beastHTML(b){
+    const secs = (b && b.sections) || [];
+    if(!secs.length) return '<div class="empty">沒有封獸兌換資料。</div>';
+    const way = e => `<li class="exBeastWay"><span class="exBeastMats">${e.mats.map(item).join('<i>＋</i>')}</span><span class="exArrow">→</span><span class="exBeastNpc">找 <b>${esc(e.npc)}</b>${e.h ? `<em class="exBeastTag">${esc(e.h)}</em>` : ''}</span><span class="exPlaces">${e.places.map(([sid, nid, stage, x, y]) => `<button type="button" class="exPlace" data-ex-npc="${sid}:${nid}" title="看 NPC 對話與地圖位置">${esc(stage)} <small>(${x}, ${y})</small></button>`).join('')}</span></li>`;
+    return `<p class="muted exHint">各資料片能換到封獸禮券的地方。禮券拿到京城找「馴獸劍俠」換成封獸。</p>` + secs.map(sec => {
+      const by = new Map();
+      for(const e of sec.list){ if(!by.has(e.name)) by.set(e.name, []); by.get(e.name).push(e); }
+      return `<section class="exNpc exBeastSec"><header><h3>${esc(sec.v)}</h3></header><ul class="exRows exBeastList">${[...by].map(([name, ws]) => { const e = ws[0];
+        const what = e.pack ? `<small class="exBeastDesc">${esc(e.desc || '')}</small>` : `<small class="exBeastDesc">${esc(e.stars)}封獸「${esc(e.beast)}」</small>`;
+        return `<li class="exRow exBeast"><div class="exBeastHead">${item([e.name, e.qty, e.id])}${what}</div><ul class="exBeastWays">${ws.map(way).join('')}</ul></li>`; }).join('')}</ul></section>`;
+    }).join('');
   }
   // V1035：機關工坊速成軸抽獎（tools/build_jiguan_gacha.py 從 NPC 對話算出的機率）
   function jiguanHTML(list){
@@ -449,7 +473,7 @@
   }
   document.addEventListener('input', scheduleSearch);
   // V838: 資料片改用下拉選單，畫面只留「常用拆解」與一個選單
-  document.addEventListener('change', ev => { if(ev.target?.id !== 'exLotSel' || !ev.target.value) return; state.tab = ev.target.value; state.map = ''; state.pick = ''; state.more = 0; renderExchangePage(); });
+  document.addEventListener('change', ev => { if((ev.target?.id !== 'exLotSel' && ev.target?.id !== 'exComSel') || !ev.target.value) return; state.tab = ev.target.value; state.map = ''; state.pick = ''; state.more = 0; renderExchangePage(); });
   document.addEventListener('click', ev => { const b = ev.target.closest?.('[data-ex-limited]'); if(!b) return; load().then(d => { const L = (d.limits || []).find(x => x.ver === b.dataset.exLimited); if(!L) return; state.tab = L.ver; state.map = ''; state.pick = ''; state.more = 0; renderExchangePage(); }); });
   document.addEventListener('click', ev => { const b = ev.target.closest?.('[data-ex-server]'); if(!b) return; state.server = b.dataset.exServer; try{ localStorage.setItem('szo-shop-server', state.server === '免服' ? 'free' : 'month'); }catch(e){} state.more = 0; renderExchangePage(); });
   document.addEventListener('change', ev => { if(ev.target?.id === 'exMatSel'){ if(!ev.target.value) return; state.tab = MATS_TAB; state.pick = ev.target.value; state.map = ''; state.more = 0; renderExchangePage(); return; } if(ev.target?.id !== 'exVerSel') return; state.tab = ev.target.value || MATS_TAB; state.map = ''; state.pick = ''; state.more = 0; renderExchangePage(); });
