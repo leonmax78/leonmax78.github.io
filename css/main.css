@@ -6622,3 +6622,7 @@ html body .exgCell .exIcon{background:none!important;border:0!important;border-r
 .questBossList{margin:.2em 0 0;padding-left:1.2em}
 .questBossList li{margin:.15em 0;line-height:1.5}
 .questBossList small{color:var(--muted);margin-left:.2em}
+.questBossStep{margin:4px 0 2px;font-size:13.5px;line-height:1.9}
+.questBossStep>span{display:inline-block;font-size:11.5px;padding:0 7px;margin-right:6px;border-radius:6px;background:rgba(127,227,211,.14);color:#7fe3d3;font-weight:700}
+html[data-szo-tone~="light"] .questBossStep>span{color:var(--jade-ink)!important}
+.questBossStep small{color:var(--muted);margin-left:.2em}
