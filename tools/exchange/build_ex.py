@@ -56,20 +56,26 @@ def same_speaker(sp,names):
 def walk(block):
     owner=collections.defaultdict(dict)   # mid -> {nid: menu path}
     server={}                             # (mid, nid) -> 月服／免服 when the way there is server-only
+    reach_srv=collections.defaultdict(set)
     for nid in where:
         r=npcini.get(str(nid))
         if not r or not r.get('Talk',[''])[0].isdigit(): continue
-        root=int(r['Talk'][0]); q=deque([(root,[],None)]); seen={root}
+        # 2027-01-01：走訪狀態帶伺服器（None＝兩服都走得到）。同一句兩服都走得到就不標月服／免服；
+        # 已經是某一服的路，不能再走進另一服的分支（例：朝廷頒賞官的封獸冰獅禮券兩服都有，只有五派祕傳書袋限月服）
+        root=int(r['Talk'][0]); q=deque([(root,[],None)]); seen={(root,None)}
         names={x for x in (speaker(root), r.get('Name',[''])[0]) if x}
         while q:
             cur,path,sv=q.popleft()
-            if nid not in owner[cur]:
-                owner[cur][nid]=path
-                if sv: server[(cur,nid)]=sv
+            if nid not in owner[cur]: owner[cur][nid]=path
+            reach_srv[(cur,nid)].add(sv)
             for j,lab,s2 in links(cur):
-                if j>0 and j not in seen:
+                if s2 and sv and s2!=sv: continue
+                ns=s2 or sv
+                if j>0 and (j,ns) not in seen:
                     if block and block(j,names): continue
-                    seen.add(j); q.append((j,path+([lab] if lab else []),s2 or sv))
+                    seen.add((j,ns)); q.append((j,path+([lab] if lab else []),ns))
+    for k,v in reach_srv.items():
+        if len(v)==1 and None not in v: server[k]=next(iter(v))
     return owner,server
 from collections import deque
 first,_=walk(None)
