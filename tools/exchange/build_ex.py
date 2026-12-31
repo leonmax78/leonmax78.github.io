@@ -92,8 +92,8 @@ def parts(r,kind):
     return out
 CITY={'京城','祁州城','玄州城','鬼城'}
 # 血宮寶物商 (菩提聖原): groups 3–6 have no opening line in the client files; the owner confirmed in game
-# that they are his name-for-treasure lists (larger list = 免服).
-FORCED={'3':(8918,'月服'),'4':(8918,'免服'),'5':(8918,'月服'),'6':(8918,'免服')}
+# that they are his name-for-treasure lists. 2027-01-01 站長更正：較多項的那份是月服（之前寫反）。
+FORCED={'3':(8918,'免服'),'4':(8918,'月服'),'5':(8918,'免服'),'6':(8918,'月服')}
 rows=[]; orphan=[]
 for r in ex:
     g=r['Group'][0]

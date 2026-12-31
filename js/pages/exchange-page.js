@@ -18,6 +18,10 @@
   const mapOf = npc => { const st = [...new Set(npc.p.map(p => p[2]))]; return st.filter(s => CITIES.includes(s)).length >= 2 ? '三城共通' : (st.find(s => CITIES.includes(s)) || st[0] || ''); };
   const PAGE = 600;
   let dataPromise = null;
+  // V1134：月服／免服改成切換（分組名稱是「月服」「免服」或結尾「・月服」「・免服」）
+  const srvOf = h => { const m = /(?:^|・)(月服|免服)$/.exec(h || ''); return m ? m[1] : ''; };
+  let srvOn = false;  // 這次畫面有切換鈕：分組標題就不再寫月服／免服
+  const hLabel = h => srvOn ? String(h || '').replace(/・?(月服|免服)$/, '') : (h || '');
   const defaultServer = () => { try{ return localStorage.getItem('szo-shop-server') === 'free' ? '免服' : '月服'; }catch(e){ return '月服'; } };
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const norm = v => { v = String(v ?? ''); if(window.SZO_LANGUAGE) v = window.SZO_LANGUAGE.toSimple(v); return v.toLowerCase().replace(/[\s　]+/g, ''); };
@@ -265,7 +269,7 @@
     // 同一個 NPC 的同一個選單分類（與伺服器分組）是遊戲裡的一個兌換視窗
     const wins = new Map();
     for(const r of list){ const k = `${r.h || ''}\u0001${r.g || ''}`; if(!wins.has(k)) wins.set(k, []); wins.get(k).push(r); }
-    return [...wins].map(([k, rs]) => { const [h, g] = k.split('\u0001'); return exgWindowHTML(rs, [h, fourX(g)].filter(Boolean).join('・')); }).join('');
+    return [...wins].map(([k, rs]) => { const [h, g] = k.split('\u0001'); return exgWindowHTML(rs, [hLabel(h), fourX(g)].filter(Boolean).join('・')); }).join('');
   }
 
   function blocksHTML(data, rows, showVer, highFirst){
@@ -291,15 +295,15 @@
       const groups = new Map();
       for(const r of choices(list)){ if(shown >= limit) break; const g = r.h || ''; if(!groups.has(g)) groups.set(g, []); groups.get(g).push(r); shown += r.n || 1; }
       out += `<section class="exNpc"><header><h3>${esc(npc.n)}</h3>${showVer ? `<span class="exVer">${esc(list[0].v)}</span>` : ''}<div class="exPlaces">${placesHTML(npc)}</div></header>
-        ${[...groups].map(([g, rs]) => { const sort = x => highFirst || KEEP.has(p) ? collapse(x) : fewFirst(collapse(x)); const head = !!g; const ul = x => `<ul class="exRows">${sort(x).map(r => r.many ? manyHTML(r) : rowHTML(r)).join('')}</ul>`;
+        ${[...groups].map(([g, rs]) => { const sort = x => highFirst || KEEP.has(p) ? collapse(x) : fewFirst(collapse(x)); const head = !!hLabel(g); const ul = x => `<ul class="exRows">${sort(x).map(r => r.many ? manyHTML(r) : rowHTML(r)).join('')}</ul>`;
           // V842: 項目很多時照遊戲 NPC 選單的分類收合（例：上師藥班禪「淬煉身上持有之珍貴符咒」）
           const cats = new Map(); for(const r of rs){ const c = r.g || ''; if(!cats.has(c)) cats.set(c, []); cats.get(c).push(r); }
           const shown = [...cats.values()].reduce((t, x) => t + sort(x).length, 0);  // 合併「任一件」之後實際顯示的列數
           if(shown > 12 && cats.size >= 2 && cats.size <= 10 && cats.size * 3 <= shown && !cats.has('')){
             const label = c => fourX(c.replace(/^淬煉身上持有之/, '').replace(/[！!]$/, ''));
-            return `${head ? `<h4>${esc(fourX(g))}</h4>` : ''}${[...cats].map(([c, x]) => `<details class="exCat"${sort(x).length <= 2 ? ' open' : ''}><summary><span>${esc(label(c))}</span><b>${sort(x).length}</b></summary>${ul(x)}</details>`).join('')}`;
+            return `${head ? `<h4>${esc(fourX(hLabel(g)))}</h4>` : ''}${[...cats].map(([c, x]) => `<details class="exCat"${sort(x).length <= 2 ? ' open' : ''}><summary><span>${esc(label(c))}</span><b>${sort(x).length}</b></summary>${ul(x)}</details>`).join('')}`;
           }
-          return `${head ? `<h4>${esc(fourX(g))}</h4>` : ''}${ul(rs)}`; }).join('')}</section>`;
+          return `${head ? `<h4>${esc(fourX(hLabel(g)))}</h4>` : ''}${ul(rs)}`; }).join('')}</section>`;
     }
     if(rows.length > limit) out += `<button type="button" class="ghost exMore" data-ex-more>顯示更多（還有 ${rows.length - limit} 筆）</button>`;
     return out || '<div class="empty">沒有符合的兌換。</div>';
@@ -330,14 +334,24 @@
     if(!tabs.includes(state.tab)) state.tab = MATS_TAB;
     const q = norm(state.query);
     const limit = (data.limits || []).find(L => L.ver === state.tab);
-    let chips = '', mapChips = '', body = '', subTabs = '';
+    let chips = '', mapChips = '', body = '', subTabs = '', srvBar = '';
+    srvOn = false;
+    // 同時有月服、免服兩份的：上面放切換鈕，只列選的那一服（其他共通的照列）
+    const bySrv = rows => {
+      const has = new Set(rows.map(r => srvOf(r.h)).filter(Boolean));
+      if(has.size < 2) return rows;
+      if(state.server !== '月服' && state.server !== '免服') state.server = defaultServer();
+      srvOn = true;
+      srvBar = `<div class="exViewToggle exSrvToggle" role="group" aria-label="伺服器">${['月服', '免服'].map(x => `<button type="button" class="${x === state.server ? 'active' : ''}" data-ex-server="${x}" aria-pressed="${x === state.server}">${x}</button>`).join('')}</div>`;
+      return rows.filter(r => { const x = srvOf(r.h); return !x || x === state.server; });
+    };
     exgWins.clear();
     const matCounts = data.mats.map(([m]) => [m, data.rows.filter(r => !r.dup && r.r.some(x => x[0] === m)).length]).filter(([, n]) => n)
       .concat(MATS_SPECIAL.map(s => [s.key, s.rows(data).length]).filter(([, n]) => n));
     const matLabel = m => (MATS_SPECIAL.find(s => s.key === m) || {}).label || m;
     if(q){
       const hit = data.rows.filter(r => !r.dup && (r.m.some(x => norm(x[0]).includes(q)) || r.r.some(x => norm(x[0]).includes(q)) || norm(data.npcs[r.p].n).includes(q)));
-      body = `<p class="questCount">「${esc(state.query)}」找到 ${hit.length} 筆 <button type="button" class="ghost" data-ex-clear>清除搜尋</button></p>${blocksHTML(data, hit, true)}`;
+      body = `<p class="questCount">「${esc(state.query)}」找到 ${hit.length} 筆 <button type="button" class="ghost" data-ex-clear>清除搜尋</button></p>${blocksHTML(data, bySrv(hit), true)}`;
     }else if(state.tab === JIGUAN_TAB){
       // V1037：四間工坊各一張地圖，用地圖分頁切換，不要一路排下去
       const ws = (data.lottery || {}).jiguan || [];
@@ -357,7 +371,7 @@
       if(!matCounts.some(([m]) => m === state.pick)) state.pick = matCounts[0]?.[0] || '';
       const sp = MATS_SPECIAL.find(s => s.key === state.pick);
       const rows = sp ? sp.rows(data) : data.rows.filter(r => !r.dup && r.r.some(x => x[0] === state.pick));
-      body = `<p class="muted exHint">${sp ? esc(sp.hint) : `想要「${esc(state.pick)}」：拿左邊的東西去找 NPC 換。`}</p>${blocksHTML(data, rows, true, true)}`;
+      body = `<p class="muted exHint">${sp ? esc(sp.hint) : `想要「${esc(state.pick)}」：拿左邊的東西去找 NPC 換。`}</p>${blocksHTML(data, bySrv(rows), true, true)}`;
     }else if(limit){
       // 活動限定只有幾個 NPC：全部一起列，照公告順序（直接購買 → 材料兌換 → 寶石兌換）
       let rows = data.rows.filter(r => r.v === state.tab);
@@ -379,7 +393,7 @@
       for(const r of rows) if(mapOf(data.npcs[r.p]) === state.map) npcCount.set(r.p, (npcCount.get(r.p) || 0) + 1);
       if(state.pick === '' || !npcCount.has(Number(state.pick))) state.pick = String([...npcCount.keys()][0] ?? '');
       chips = [...npcCount].map(([p, n]) => `<button type="button" class="${String(p) === String(state.pick) ? 'active' : ''}" data-ex-pick="${p}">${esc(data.npcs[p].n)}<b>${n}</b></button>`).join('');
-      body = blocksHTML(data, rows.filter(r => String(r.p) === String(state.pick)), false);
+      body = blocksHTML(data, bySrv(rows.filter(r => String(r.p) === String(state.pick))), false);
     }
     if(editingInput?.id === 'exSearch' && !reader.contains(editingInput)) return;
     if(editingInput?.id !== 'exSearch') reader.innerHTML = `<section class="questPage exPage">
@@ -387,7 +401,7 @@
         <input id="exSearch" class="questSearch" type="search" placeholder="搜尋道具或 NPC（例如：皇龍虹鉻、藥煉之菁、敖姬）" value="${esc(state.query)}"></div>
       <div data-ex-results></div></section>`;
     const viewToggle = isLot(state.tab) && !q ? '' : `<div class="exViewToggle" role="group" aria-label="顯示方式"><button type="button" class="${state.view === 'list' ? 'active' : ''}" data-ex-view="list" aria-pressed="${state.view === 'list'}">列表</button><button type="button" class="${state.view === 'game' ? 'active' : ''}" data-ex-view="game" aria-pressed="${state.view === 'game'}">遊戲畫面</button></div>`;
-    body = viewToggle + body;
+    body = (viewToggle || srvBar ? `<div class="exToggles">${viewToggle}${srvBar}</div>` : '') + body;
     reader.querySelector('[data-ex-results]').innerHTML = `${q ? '' : `<div class="exTop"><label class="exVerPick${state.tab === MATS_TAB ? ' active' : ''}"><span>${esc(MATS_LABEL)}</span><select id="exMatSel" aria-label="選擇材料"><option value="">選擇材料…</option>${matCounts.map(([m, n]) => `<option value="${esc(m)}" ${state.tab === MATS_TAB && m === state.pick ? 'selected' : ''}>${esc(matLabel(m))}（${n}）</option>`).join('')}</select></label><label class="exVerPick${isLot(state.tab) ? ' active' : ''}"><span>常用抽獎</span><select id="exLotSel" aria-label="選擇抽獎"><option value="">選擇抽獎…</option>${LOTTERY.map(([k, label]) => `<option value="${k}" ${k === state.tab ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label><label class="exVerPick${state.tab !== MATS_TAB && !isLot(state.tab) ? ' active' : ''}"><span>依資料片</span><select id="exVerSel" aria-label="選擇資料片"><option value="">選擇資料片…</option>${data.vers.map(v => `<option value="${esc(v)}" ${v === state.tab ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>${(data.limits || []).length ? '<p class="exLimitHead">限時活動</p>' : ''}${(data.limits || []).map(L => `<button type="button" class="exLimitBtn${state.tab === L.ver ? ' active' : ''}" data-ex-limited="${esc(L.ver)}">${esc(L.label || L.ver)}</button>`).join('')}</div>
       ${state.tab === JIGUAN_TAB ? `<div class="exChips">${mapChips}</div>` : state.tab === MATS_TAB || isLot(state.tab) ? '' : limit ? (subTabs ? `<div class="exChips">${subTabs}</div>` : '') : `<div class="exChips">${mapChips}<div class="exChipRow"><span class="exChipLabel">NPC</span><div class="questGroups exNpcChips">${chips}</div></div></div>`}`}
       ${!q && limit ? `<p class="exLimitNote">${esc(limit.note || '')}</p>` : ''}<div class="exList">${body}</div>`;

@@ -6621,3 +6621,6 @@ html body .exgCell .exIcon{background:none!important;border:0!important;border-r
 /* V1133 打王那一步：怪物名稱後面的重生時間 */
 .questRespawn{display:inline-block;margin:0 .35em;padding:0 .5em;border-radius:6px;font-size:.8em;font-weight:700;line-height:1.6;vertical-align:.08em;background:rgba(127,227,211,.14);color:#7fe3d3;white-space:nowrap}
 html[data-szo-tone~="light"] .questRespawn{color:var(--jade-ink)!important;background:rgba(40,120,105,.1)}
+/* V1134 兌換頁：列表／遊戲畫面 與 月服／免服 切換並排 */
+.exToggles{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 12px}
+.exToggles .exViewToggle{margin:0}
