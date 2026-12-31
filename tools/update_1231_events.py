@@ -2,7 +2,7 @@
 - 新增一月迷你活動任務 21325「2027年1月活動」（MISSION.INI／MSG0.INI 101480～101498，NPC 12125 布行老闆娘、12126 小花貍）。
   客戶端今天已加入，但官方公告還沒寫開始日期，所以只先放任務資料，活動頁卡片等公告再加。
   NPC 不在地圖檔（MPC）裡，是伺服器生成，座標未知：步驟只寫地點，不加 NPC 連結。
-- 活動頁拿掉 12/31 維護前結束的十二月迷你活動卡片。
+- （12/31 午後官方說明：十二月迷你活動延長至 2027/01/07 維護前，卡片改由 data/events.json 保留，這裡不再刪除。）
 
 獎勵（MSG0 101497）：月服（條件 85 True）經驗 +1000億、紅豆糯米糕 ×3；免服 經驗 +335億、紅豆糯米糕 ×1；
 交出 10 個紅石（20310）；完成後 1380 分鐘（23 小時）可再接；接任務條件 等級 ≥ 30（101480 Trigger4：4,False,(4,30)）。
@@ -35,7 +35,6 @@ if '2027 年' not in groups:
 (ROOT / 'data/quests.json').write_text(json.dumps(quests, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
 events = json.loads((ROOT / 'data/events.json').read_text('utf-8'))
-events['events'] = [e for e in events['events'] if e.get('id') != 'mini-2026-12']
 events['updated'] = '2026-12-31'
 (ROOT / 'data/events.json').write_text(json.dumps(events, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-print('quest 21325 added; mini-2026-12 card removed')
+print('quest 21325 added')
