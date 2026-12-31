@@ -20,10 +20,12 @@
       // V1029：任務道具掉落機率（地圖事件的隨機條件，tools/build_quest_drop_rates.py）
       const drops = fetch('data/quest_drop_rates.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       // V1123：全地圖導覽的車站對照（遊戲地圖編號 → 車站名），給步驟旁的「怎麼去」用
+      // V1131：常用小王重生時間（data/boss_respawn.json，地圖檔 MPC 設定），顯示在相關任務最後
+      const bossRespawn = fetch('data/boss_respawn.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
       const wmNames = fetch('data/worldmap.json?v=' + v, { cache: 'force-cache' }).then(r => r.ok ? r.json() : {}).then(w => w.names || {}).catch(() => ({}));
       dataPromise = fetch('data/quests.json?v=' + v, { cache: 'force-cache' }).then(r => { if(!r.ok) throw Error('任務資料載入失敗'); return r.json(); })
         // V1040：每月迷你活動改放「活動與加倍」頁，任務查詢不再列
-        .then(async d => { d.quests = d.quests.filter(q => q.c !== '迷你任務'); d.cats = (d.cats || []).filter(c => c !== '迷你任務'); if(d.groups) delete d.groups['迷你任務']; d.byId = new Map(d.quests.map(q => [q.i, q])); d.wmNames = await wmNames; d.starts = await starts; d.hints = await hints; d.drops = await drops; const sj = await simple; d.simple = sj.s || sj; d.simpleMo = sj.mo || {}; d.simpleAll = sj.all || {}; return d; })
+        .then(async d => { d.quests = d.quests.filter(q => q.c !== '迷你任務'); d.cats = (d.cats || []).filter(c => c !== '迷你任務'); if(d.groups) delete d.groups['迷你任務']; d.byId = new Map(d.quests.map(q => [q.i, q])); d.wmNames = await wmNames; d.starts = await starts; d.hints = await hints; d.drops = await drops; d.bossRespawn = await bossRespawn; const sj = await simple; d.simple = sj.s || sj; d.simpleMo = sj.mo || {}; d.simpleAll = sj.all || {}; return d; })
         .catch(e => { dataPromise = null; throw e; });
     }
     return dataPromise;
@@ -308,7 +310,18 @@
       ${!inOverview && items ? `<div class="questMeta"><b>任務道具</b><div class="questItems">${items}</div></div>` : ''}
       ${!inOverview ? dropRatesHTML(q, data) : ''}
       ${q.r ? `<div class="questMeta"><b>獎勵${q.rx ? '<small class="questRewardNote">依選擇或結果不同，以下擇一</small>' : ''}</b><ul class="questRewards">${q.r.map(r => `<li>${rewardHTML(r, itemLinker(q.ri))}</li>`).join('')}</ul></div>` : ''}
+      ${bossRespawnHTML(q, data)}
     </div>`;
+  }
+
+  // V1131：任務最後加「小王重生時間」
+  function bossRespawnHTML(q, data){
+    const br = data && data.bossRespawn; const keys = br && br.quests && br.quests[String(q.i)];
+    if(!keys || !keys.length) return '';
+    const rows = keys.map(k => br.bosses[k]).filter(Boolean).map(b =>
+      `<li><b>${esc(b.name)}</b>：約 <b>${esc(b.time)}</b><small>（${esc(b.map)}${b.note ? '；' + esc(b.note) : ''}）</small></li>`).join('');
+    const src = [...new Set(keys.map(k => (br.bosses[k] || {}).src).filter(Boolean))].join('、');
+    return `<div class="questMeta questBoss"><b>小王重生時間<small class="questRewardNote">${esc(src)}</small></b><ul class="questBossList">${rows}</ul></div>`;
   }
 
   // V780: the closed card already tells level, where it starts, how long it is and what it pays
